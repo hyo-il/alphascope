@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { InlineSpinner } from './LoadingOverlay';
-import { CONTROL_H, PRIMARY_BUTTON_COLOR, TOUCH_FIELD, TOUCH_LIST_ROW } from '../ui/tokens';
+import { CONTROL_H, PRIMARY_BUTTON_COLOR, TOUCH_FIELD, TOUCH_FIELD_H, TOUCH_LIST_ROW } from '../ui/tokens';
+import Button from '../ui/Button';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 import type { StockSearchResult } from '../../types/toss';
 import { hasHangul, searchStocksApi } from '../../utils/stockSearch';
 
@@ -62,6 +64,13 @@ export default function SymbolSearch({
   hideSubmit = false,
 }: Props) {
   const [value, setValue] = useState(symbol);
+  /**
+   * 폰 · 패드(v2.85.0 · 점검 84 · 91 · 93 · 99): [조회] 는 공용 `Button`(입력 칸과 같은 44 · 누르는 칸 44) · 폰은 검색 목록 · 안내 상자가 폭 전체(고정 320 대신).
+   * 1280 은 그대로(직접 그린 단추 · 고정 폭 — 1280 정답 비교가 클래스까지 본다).
+   */
+  const mode = useLayoutMode();
+  const touch = mode !== 'desk';
+  const dropW = mode === 'phone' ? 'w-full' : 'w-80';
   const [results, setResults] = useState<StockSearchResult[]>([]);
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
@@ -244,7 +253,12 @@ export default function SymbolSearch({
             }`}
           />
         )}
-        {!hideSubmit && (
+        {!hideSubmit && touch && (
+          <Button type="submit" variant={compact ? 'secondary' : 'primary'} className={TOUCH_FIELD_H} data-search-submit>
+            {submitLabel}
+          </Button>
+        )}
+        {!hideSubmit && !touch && (
           <button
             type="submit"
             className={
@@ -260,7 +274,7 @@ export default function SymbolSearch({
 
       {open && results.length > 0 && (
         <ul
-          className={`absolute z-40 max-h-72 w-80 min-w-full overflow-y-auto rounded-lg bg-bg-elevated py-1 shadow-xl ${
+          className={`absolute z-40 max-h-72 ${dropW} min-w-full overflow-y-auto rounded-lg bg-bg-elevated py-1 shadow-xl ${
             /*
              * 좁은 패널(관심 목록)의 입력창은 패널 맨 아래에 있다 — 아래로 열면 화면 밖으로
              * 잘리고, 오른쪽으로도 넘친다. 위·오른쪽 기준으로 붙인다.
@@ -314,7 +328,7 @@ export default function SymbolSearch({
       {/* 아직 응답 전인데 "결과 없음" 을 띄우면 오해를 부른다 — searching 을 함께 본다. */}
       {open && searching && results.length === 0 && (
         <p
-          className={`absolute z-40 flex w-80 items-center gap-2 rounded-lg bg-bg-elevated px-3 py-2 text-xs text-text-muted shadow-xl ${
+          className={`absolute z-40 flex ${dropW} items-center gap-2 rounded-lg bg-bg-elevated px-3 py-2 text-xs text-text-muted shadow-xl ${
             up ? 'bottom-full right-0 mb-1' : 'left-0 top-full mt-1'
           }`}
         >
@@ -330,7 +344,7 @@ export default function SymbolSearch({
          * (드롭다운만 고치고 이 블록을 빠뜨려 "메시지가 잘린다" 는 신고가 있었다.)
          */
         <div
-          className={`absolute z-40 w-80 max-w-[calc(100vw-2rem)] space-y-1 rounded-lg bg-bg-elevated px-3 py-2 text-xs shadow-xl ${
+          className={`absolute z-40 ${dropW} max-w-[calc(100vw-2rem)] space-y-1 rounded-lg bg-bg-elevated px-3 py-2 text-xs shadow-xl ${
             up ? 'bottom-full right-0 mb-1' : 'left-0 top-full mt-1'
           }`}
         >

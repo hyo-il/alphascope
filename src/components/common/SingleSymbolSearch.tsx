@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import SymbolSearch from './SymbolSearch';
 import { InlineSpinner } from './LoadingOverlay';
 import { SkeletonCards } from './SkeletonLoader';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /**
  * 한 종목 검색 화면의 틀 — 매수 판단 「종목 검색」 과 급등 탐지 「종목 검색」 이 같은 배치를 쓴다.
@@ -27,11 +28,13 @@ export default function SingleSymbolSearch({
   children?: ReactNode;
   footer?: ReactNode;
 }) {
+  // 폰(v2.85.0 · 점검 85): 검색칸 384 가 폰 본문보다 넓었다 — 폰은 폭 전체 · 패드 · 1280 은 그대로
+  const phone = useLayoutMode() === 'phone';
   return (
     <div className="space-y-3">
       <p className="text-caption text-text-secondary">{intro}</p>
       <div className="flex items-center gap-2">
-        <div className="w-96 max-w-full">
+        <div className={phone ? 'min-w-0 flex-1' : 'w-96 max-w-full'}>
           <SymbolSearch symbol={queried ?? ''} onSubmit={onSubmit} />
         </div>
         {loading && <InlineSpinner />}

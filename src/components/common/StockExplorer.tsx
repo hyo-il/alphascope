@@ -5,6 +5,7 @@ import type { PaperPositionValued } from '../../types/paper';
 import type { Quote } from '../../types/toss';
 import { useQuotes } from '../../hooks/useQuotes';
 import SymbolSearch from './SymbolSearch';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { useStockNames } from '../../hooks/useStockNames';
 import { formatPercent, formatPrice } from '../../utils/formatters';
 import { STALE_QUOTE_TIP } from './quoteText';
@@ -253,6 +254,11 @@ function SymbolGrid({
   onRemove?: (symbol: string) => void;
   removeLabel?: string;
 }) {
+  /**
+   * 폰 · 패드(v2.85.0 · 점검 92 · 100): 카드 오른쪽 위에 겹쳐 둔 [×] 의 누르는 칸(44)이 카드 단추와 겹쳤다 —
+   * 손가락 화면은 [×] 를 카드 오른쪽 따로 칸(44)에 둔다(같은 바탕 · 카드를 누르면 차트 · [×] 는 삭제만). 1280 은 그대로.
+   */
+  const touch = useLayoutMode() !== 'desk';
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {symbols.map((symbol) => {
@@ -267,14 +273,18 @@ function SymbolGrid({
             겹쳐 지우려다 차트로 넘어간다. 관심 목록 패널과 같은 구조다
             (wrapper + 카드 버튼 + 삭제 버튼).
           */
-          <div key={symbol} className="relative">
+          <div key={symbol} className={touch ? 'flex rounded-xl bg-bg-secondary' : 'relative'} data-explore-card={touch ? symbol : undefined}>
           <button
             type="button"
             onClick={() => onSelect(symbol)}
-            className={`flex w-full flex-col items-start rounded-xl bg-bg-secondary px-3 py-2.5 text-left transition-colors hover:border-accent hover:bg-bg-tertiary ${
-              // 긴 이름이 휴지통 밑으로 들어가지 않게 자리를 비운다.
-              onRemove ? 'pr-8' : ''
-            }`}
+            className={
+              touch
+                ? 'flex min-w-0 flex-1 flex-col items-start rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-bg-tertiary'
+                : `flex w-full flex-col items-start rounded-xl bg-bg-secondary px-3 py-2.5 text-left transition-colors hover:border-accent hover:bg-bg-tertiary ${
+                    // 긴 이름이 휴지통 밑으로 들어가지 않게 자리를 비운다.
+                    onRemove ? 'pr-8' : ''
+                  }`
+            }
           >
             <span className="flex min-w-0 items-baseline gap-1.5">
               <span className="truncate text-sm font-semibold text-text-primary">
@@ -297,7 +307,12 @@ function SymbolGrid({
             <span className={`text-caption tabular-nums ${tone}`}>{formatPercent(rate)}</span>
           </button>
 
-          {onRemove && (
+          {onRemove && touch && (
+            <span className="flex w-11 shrink-0 items-center justify-center">
+              <ListRemoveButton onClick={() => onRemove(symbol)} name={nameOf(symbol) || symbol} label={removeLabel ?? '목록에서 삭제'} />
+            </span>
+          )}
+          {onRemove && !touch && (
             /* ⚠️ 항상 보인다 — 목록에서 삭제(×, 확인 창 없음 — 공통 동작 규칙) */
             <ListRemoveButton
               onClick={() => onRemove(symbol)}
