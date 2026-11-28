@@ -677,7 +677,8 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     afterStyle: 2500,
     stepWait: 0,
     snap: rootSnap,
-    norm: noColorLine,
+    // 버전 수는 차수마다 늘어 「보이는 수 = 전체 수」 만 견준다(1280 은 10개로 자르지 않음)
+    norm: (line) => noColorLine(line.replace(/^보이는 버전 (\d+) \/ (\d+)$/, (_m, a: string, b: string) => (a === b ? '보이는 버전 전부' : `보이는 버전 ${a} / ${b}`))),
     runs: [
       { hash: '#/settings-changelog', steps: [{ name: '업데이트 내역', snap: changelogSnap }] },
       { hash: '#/settings-app', steps: [{ name: '앱 기능 설정 기기 8대' }] },

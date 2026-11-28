@@ -63,7 +63,8 @@ export default function CreateAccountForm({ onCreate, onDone, onCancel }: Props)
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="계좌 이름 (예: 스윙 테스트)"
-        className="w-56" />
+        // 폰 · 패드는 이름 칸이 한 줄 전체 — 「초기 자금」 이 이름 칸 옆에 떠 금액 칸과 떨어져 보였다(캡처 검토 v2.88.0)
+        className={touch ? 'w-full' : 'w-56'} />
       <span className="text-xs text-text-muted">초기 자금</span>
       {PRESETS.map((value) => (
         <Chip key={value} selected={balance === value} onClick={() => setBalance(value)}>

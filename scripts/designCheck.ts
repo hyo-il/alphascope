@@ -321,7 +321,8 @@ export function targets(): Target[] {
       after: (page: Page) => setAccountsView(page, 'card'),
       open: async (page: Page) => {
         // 폰은 목록 보기도 카드(v2.88.0 — 끌기 없음 · ↑↓ 만)
-        await page.waitForSelector('tr[draggable=true], [data-card-list] [data-card]', { timeout: 8000 });
+        // 계좌가 하나면 끌 수 있는 줄이 없다(줄 자체는 role=button)
+        await page.waitForSelector('tr[draggable=true], tr[role="button"], [data-card-list] [data-card]', { timeout: 8000 });
         if (name !== 'account-목록-끄는중' || !(await page.locator('tr[draggable=true]').count())) return;
         await page.evaluate(() => {
           const rows = [...document.querySelectorAll('tr[draggable=true]')] as HTMLElement[];
@@ -1527,6 +1528,22 @@ export function targets(): Target[] {
         await page.waitForTimeout(1000);
         await click(/자동매매 처음 켜기/)(page);
         await click('있는 계좌 고르기')(page);
+        await click(/^다음$/)(page);
+        await click(/^다음$/)(page);
+      },
+    },
+    // v2.88.0 — 처음 켜기 4단계(확인 · 고정 경고 두 글 — 폰 · 패드는 한 상자). 사본 DB 의 첫 규칙을 고른다(켜기는 누르지 않음)
+    {
+      name: 'dialog-처음켜기-4확인',
+      hash: '#/portfolio/paper',
+      open: async (page) => {
+        await page.getByRole('button', { name: /계좌 모아보기/ }).first().click().catch(() => {});
+        await page.waitForTimeout(1000);
+        await click(/자동매매 처음 켜기/)(page);
+        await click('있는 계좌 고르기')(page);
+        await click(/^다음$/)(page);
+        await page.getByRole('dialog').locator('select').first().selectOption({ index: 1 });
+        await page.waitForTimeout(300);
         await click(/^다음$/)(page);
         await click(/^다음$/)(page);
       },
