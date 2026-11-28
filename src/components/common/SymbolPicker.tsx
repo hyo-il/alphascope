@@ -247,7 +247,8 @@ function SourcePickerDialog({ selected, onChange, dialogTitle, onClose, disabled
       closeOnBackdrop={false}
       size="xl"
       z={98}
-      bodyClassName="flex"
+      // 폰은 위 목록 · 아래 고른 종목(v2.88.0 · 점검 127 — 목록 창 `CatalogPickerDialog` 와 같은 모양)
+      bodyClassName="flex phone:flex-col"
       dirty={changed}
       footer={
         <>
@@ -261,7 +262,7 @@ function SourcePickerDialog({ selected, onChange, dialogTitle, onClose, disabled
         </>
       }
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-2 border-r border-border/40 p-3" data-picker-source>
+      <div className="flex min-w-0 flex-1 flex-col gap-2 border-r border-border/40 p-3 phone:min-h-0 phone:border-b phone:border-r-0" data-picker-source>
         <label className={`flex items-center gap-2 rounded-md bg-bg-tertiary px-2 ${CONTROL_H.md} ${TOUCH_FIELD_H}`}>
           <Search {...ICON_SM} className="shrink-0 text-text-muted" aria-hidden />
           {/* design-lint-ignore: 아이콘과 한 상자인 검색칸 — 바깥 상자가 입력칸 모양(높이·바탕)을 맡는다 */}
@@ -286,7 +287,7 @@ function SourcePickerDialog({ selected, onChange, dialogTitle, onClose, disabled
           {rows.length === 0 && <p className="px-2 py-1.5 text-caption text-text-muted keep-all">{q ? '맞는 종목이 없습니다.' : source.emptyText}</p>}
         </div>
       </div>
-      <div className="flex w-[300px] shrink-0 flex-col gap-2 p-3">
+      <div className="flex w-[300px] shrink-0 flex-col gap-2 p-3 phone:max-h-[40%] phone:w-full">
         <div className="flex items-center gap-2">
           <p className="text-xs font-semibold text-text-primary">고른 종목 {draft.length}개</p>
           {draft.length > 0 && <RemoveAllButton onClick={() => setDraft([])} className="ml-auto" />}

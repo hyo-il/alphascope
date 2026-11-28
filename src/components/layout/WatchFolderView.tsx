@@ -33,6 +33,7 @@ export default function WatchFolderView({
   compareMode = false,
   selectedSymbols = [],
   bare = false,
+  inSheet = false,
 }: {
   folder: WatchFolder;
   currentSymbol: string;
@@ -49,6 +50,8 @@ export default function WatchFolderView({
    * 이름의 폴더 머리줄을 두지 않는다. 접기도 없다(항상 펼침).
    */
   bare?: boolean;
+  /** 폰 · 패드 옆 판 — 폴더 머리줄 44 · 삭제 × 와 종목 줄 사이 12(누르는 칸 겹침 0 · 테마 6절). 1280 이상 오른쪽 패널은 그대로 */
+  inSheet?: boolean;
 }) {
   // 머리줄이 없으면 접을 수단도 없으므로 항상 펼친 것으로 다룬다.
   const collapsed = bare ? false : folder.collapsed;
@@ -60,7 +63,7 @@ export default function WatchFolderView({
         <button
           type="button"
           onClick={() => onToggle(folder.id)}
-          className="flex w-full items-center gap-1 bg-bg-tertiary/40 px-2 py-1.5 text-left text-caption font-medium text-text-secondary transition-colors hover:text-text-primary"
+          className={`flex w-full items-center gap-1 bg-bg-tertiary/40 px-2 ${inSheet ? 'min-h-11' : 'py-1.5'} text-left text-caption font-medium text-text-secondary transition-colors hover:text-text-primary`}
         >
           <span className="w-3 shrink-0">{folder.collapsed ? <ChevronRight {...ICON_SM} /> : <ChevronDown {...ICON_SM} />}</span>
           <span className="min-w-0 truncate">{folder.name}</span>
@@ -148,7 +151,7 @@ export default function WatchFolderView({
 
                   {canRemove && (
                     /* ⚠️ 항상 보인다 — 목록에서 삭제(×, 확인 창 없음 — 공통 동작 규칙) */
-                    <ListRemoveButton onClick={() => onRemoveSymbol?.(symbol)} name={nameOf(symbol) || symbol} label="관심 목록에서 삭제" className="mr-2" />
+                    <ListRemoveButton onClick={() => onRemoveSymbol?.(symbol)} name={nameOf(symbol) || symbol} label="관심 목록에서 삭제" className={inSheet ? 'ml-3 mr-3' : 'mr-2'} />
                   )}
                 </div>
               );

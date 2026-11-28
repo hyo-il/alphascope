@@ -650,6 +650,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
         onLogout={onLogout}
         pad={layout === 'pad'}
         onOpenWatch={layout === 'pad' ? () => setWatchOpen(true) : undefined}
+        onOpenSearch={layout === 'pad' ? () => setSearchOpen(true) : undefined}
       />
       )}
 

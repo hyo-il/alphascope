@@ -2664,9 +2664,18 @@ export function measure() {
     const MIN = 44;
     const hits: { el: Element; x: number; y: number; w: number; h: number }[] = [];
     const sel = 'button, a[href], [role="tab"], [role="radio"], [role="button"], [role="checkbox"], input:not([type="hidden"]), select, textarea';
+    // v2.88.0 — 창 · 옆 판(`aria-modal`)이 떠 있으면 그 밖의 요소는 덮개 아래라 손가락이 닿지 않는다(덮개가 누름을 받음) — 세지 않는다.
+    // 덮개 위에 따로 뜬 것(날짜 고르기 팝오버 등)은 그 자리 맨 위 요소가 자기라 그대로 센다.
+    const modals = [...document.querySelectorAll('[aria-modal="true"]')].filter((m) => m.getClientRects().length > 0);
+    const behindModal = (el: Element, r: DOMRect) => {
+      if (!modals.length || modals.some((m) => m.contains(el))) return false;
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !(top && (top === el || el.contains(top)));
+    };
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
       if ((el as HTMLButtonElement).disabled || el.closest('[inert], [aria-hidden="true"]')) continue;
       const r = el.getBoundingClientRect();
+      if (behindModal(el, r)) continue;
       if (r.width < 1 || r.height < 1 || r.right <= 0 || r.left >= innerWidth || getComputedStyle(el).visibility === 'hidden') continue;
       const after = getComputedStyle(el, '::after');
       const on = after.content !== 'none' && after.content !== 'normal' && after.position === 'absolute';

@@ -179,7 +179,8 @@ export default function WatchPanel({
             onClick={() => setTab(id)}
             data-tip={id === 'watch' ? '관심 목록' : id === 'recent' ? '최근 조회' : '모의투자 계좌'}
             /* 글자 탭 (디자인 규칙 2) — 아이콘 없이, 고른 탭만 흰 글자 + 밑줄. 파란 밑줄을 쓰지 않는다 */
-            className={`flex flex-1 items-center justify-center border-b-2 py-2.5 text-xs transition-colors ${
+            // 옆 판(폰 · 패드)은 손가락 누르는 칸 44(테마 6절) — 1280 이상 오른쪽 패널은 그대로
+            className={`flex flex-1 items-center justify-center border-b-2 ${inSheet ? 'h-11' : 'py-2.5'} text-xs transition-colors ${
               tab === id
                 ? 'border-text-primary font-medium text-text-primary'
                 : 'border-transparent text-text-secondary hover:text-text-primary'
@@ -190,9 +191,10 @@ export default function WatchPanel({
         ))}
         {/* 톱니는 관심 탭에만 — 다른 탭에서는 같은 폭의 빈 자리(보이지 않음 · 누를 수 없음 · 화면 읽기에 안 읽힘)를 두어 탭 줄이 옆으로 움직이지 않게 */}
         {tab === 'watch' ? (
-          <IconButton size="md" icon={Settings} label="관심 목록 관리 (폴더·순서)" onClick={() => setManaging(true)} />
+          // 옆 판은 탭과 톱니 사이 12 · 오른쪽 끝 8 — 톱니 누르는 칸 44 가 탭 · 판 끝과 겹치지 않게
+          <IconButton size="md" icon={Settings} label="관심 목록 관리 (폴더·순서)" onClick={() => setManaging(true)} className={inSheet ? 'ml-3 mr-2' : ''} />
         ) : (
-          <span aria-hidden="true" data-testid="watch-gear-slot" className={`shrink-0 ${ICON_BUTTON_BOX.md}`} />
+          <span aria-hidden="true" data-testid="watch-gear-slot" className={`shrink-0 ${ICON_BUTTON_BOX.md} ${inSheet ? 'ml-3 mr-2' : ''}`} />
         )}
         {!inSheet && <IconButton size="sm" icon={ChevronRight} label="접기" aria-label="관심 목록 패널 접기" onClick={onToggleCollapse} className="mr-1" />}
       </div>
@@ -229,6 +231,7 @@ export default function WatchPanel({
               quotes={quotes}
               nameOf={names}
               onSelect={onSelect}
+              inSheet={inSheet}
               onToggle={watch.toggleFolder}
               onRemoveSymbol={watch.remove}
               compareMode={compareMode}
@@ -298,7 +301,7 @@ export default function WatchPanel({
                 </button>
 
                 {/* ⚠️ 항상 보인다(hover 전용이면 있는 줄도 몰랐다) — 목록에서 삭제 ×, 확인 창 없음 */}
-                <ListRemoveButton onClick={() => onRemoveRecent(symbol)} name={symbol} label="최근 조회에서 삭제" keeps="관심 목록은 그대로" className="mr-2" />
+                <ListRemoveButton onClick={() => onRemoveRecent(symbol)} name={symbol} label="최근 조회에서 삭제" keeps="관심 목록은 그대로" className={inSheet ? 'ml-3 mr-3' : 'mr-2'} />
               </div>
             );
           })

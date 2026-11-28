@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NAV_GROUPS, type NavGroup, type NavGroupId, type NavPageId } from '../../types/nav';
-import { ChevronDown, ChevronLeft, ChevronRight, Star, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Search, Star, X } from 'lucide-react';
 import Sheet from '../ui/Sheet';
 import LogoMark from './LogoMark';
 import { LOGOUT_ICON, NAV_ICON } from './navIcons';
@@ -12,6 +12,8 @@ import IconButton from '../ui/IconButton';
  */
 const ICON_SLOT = 'inline-flex w-5 shrink-0 justify-center';
 const LogoutIcon = LOGOUT_ICON;
+/** 패드 접힌 메뉴 줄 위아래 — 손가락 누르는 칸 44 이상(아이콘 20 + 이름 한 줄 + 12)이면서 줄이 늘어도(찾기 · 관심) 패드 가로 높이 744 안에 들어가게 */
+const PAD_RAIL_PAD = 'py-1.5';
 
 /**
  * 왼쪽 내비게이션 — **대메뉴 → 소메뉴 2단**이다.
@@ -45,6 +47,8 @@ interface Props {
    */
   pad?: boolean;
   onOpenWatch?: () => void;
+  /** 패드 [종목 찾기](v2.88.0 · 점검 125) — 패드는 위쪽 막대가 없어 종목 머리줄을 숨기는 화면(계좌 · 설정)에서 찾을 곳이 없었다. 폰 위쪽 막대 [종목 찾기] 와 같은 함수 */
+  onOpenSearch?: () => void;
 }
 
 /** 위 목록 · 맨 아래 설정 — 폰 메뉴 서랍(`NavDrawer`)도 같은 나눔을 쓴다 */
@@ -60,6 +64,7 @@ export default function SideNav({
   onLogout,
   pad = false,
   onOpenWatch,
+  onOpenSearch,
 }: Props) {
   const [collapsedState, setCollapsed] = useState(false);
   /** 패드는 늘 접힌 메뉴 — 펼친 메뉴는 덮개 판(`overlayOpen`)으로 */
@@ -105,7 +110,7 @@ export default function SideNav({
           data-tip={item.badge ? `${item.label} (${item.badge})` : item.label}
           // 펼침 메뉴가 열린 동안 툴팁 숨김 — 툴팁이 펼침 메뉴 글자를 가리지 않게(공용 툴팁이 판단 · 닫히면 0.3초 뒤 다시)
           data-tip-off={flyout || undefined}
-          className={`flex w-full flex-col items-center gap-0.5 border-l-2 py-2.5 transition-colors ${
+          className={`flex w-full flex-col items-center gap-0.5 border-l-2 ${pad ? PAD_RAIL_PAD : 'py-2.5'} transition-colors ${
             group === item.id
               ? 'border-transparent bg-bg-tertiary text-text-primary'
               : 'border-transparent text-text-muted hover:bg-bg-tertiary/60 hover:text-text-primary'
@@ -142,7 +147,7 @@ export default function SideNav({
   };
 
   /** 펼친 상태의 대메뉴 한 칸 (아코디언) */
-  const expandedGroup = (item: NavGroup) => {
+  const expandedGroup = (item: NavGroup, touchRows = false) => {
     /*
      * 보고 있는 대메뉴도 **접을 수 있다** (2026-10-14 사용자 결정).
      * 접어도 그 대메뉴가 선택된 소메뉴와 같은 「밝은 바탕 + 흰 글자」 라 지금 어디에 있는지가 보인다.
@@ -167,7 +172,7 @@ export default function SideNav({
             else selectGroup(item.id);
           }}
           aria-expanded={single ? undefined : open}
-          className={`flex w-full items-center gap-1.5 rounded-md border-l-2 px-2.5 py-2 text-left text-xs transition-colors ${
+          className={`flex w-full items-center gap-1.5 rounded-md border-l-2 px-2.5 ${touchRows ? 'h-11' : 'py-2'} text-left text-xs transition-colors ${
             folded
               ? 'border-transparent bg-bg-tertiary font-medium text-text-primary'
               : open
@@ -196,7 +201,7 @@ export default function SideNav({
               key={sub.id}
               type="button"
               onClick={() => selectPage(sub.id)}
-              className={`block w-full whitespace-nowrap rounded-md py-1.5 pl-10 pr-2 text-left text-xs transition-colors ${
+              className={`block w-full whitespace-nowrap rounded-md ${touchRows ? 'h-11' : 'py-1.5'} pl-10 pr-2 text-left text-xs transition-colors ${
                 page === sub.id
                   ? 'bg-bg-tertiary font-medium text-text-primary'
                   : 'text-text-muted hover:bg-bg-tertiary/60 hover:text-text-primary'
@@ -216,7 +221,21 @@ export default function SideNav({
           접힌 상태에서도 **도형 자체가 홈 버튼**이다. 메뉴를 펼치는 `›` 는 옆에 따로 둔다 —
           로고에 펼치기를 겹쳐 두면 홈으로 갈 방법이 없어진다.
         */}
-        {/* 52px 폭 — 로고(22px) + 펼치기 아이콘 버튼(sm 24px)이 들어가게 좌우 2px */}
+        {/*
+          패드(v2.88.0 · 점검 124) — 손가락 누르는 칸 44 두 개가 52 폭 한 줄에 들어가지 않아(로고 23×22 · [메뉴 펼치기] 와 겹침) 두 줄:
+          [메뉴 펼치기](맨 위 — 테마 5-3) · 로고 [홈으로]. 1280 이상 접힌 메뉴는 아래 한 줄 그대로.
+        */}
+        {pad ? (
+          <div className="flex shrink-0 flex-col border-b border-border">
+            <div className="flex h-11 items-center justify-center">
+              <IconButton icon={ChevronRight} label="메뉴 펼치기" onClick={() => setOverlayOpen(true)} />
+            </div>
+            <button type="button" onClick={goHome} data-tip="홈으로" aria-label="홈으로" className="flex h-11 w-full items-center justify-center text-accent">
+              <LogoMark size={22} />
+            </button>
+          </div>
+        ) : (
+        /* 52px 폭 — 로고(22px) + 펼치기 아이콘 버튼(sm 24px)이 들어가게 좌우 2px */
         <div className="flex h-12 shrink-0 items-center border-b border-border px-0.5">
           <button
             type="button"
@@ -227,8 +246,9 @@ export default function SideNav({
           >
             <LogoMark size={22} />
           </button>
-          <IconButton size="sm" icon={ChevronRight} label="메뉴 펼치기" onClick={() => (pad ? setOverlayOpen(true) : setCollapsed(false))} />
+          <IconButton size="sm" icon={ChevronRight} label="메뉴 펼치기" onClick={() => setCollapsed(false)} />
         </div>
+        )}
 
         {/*
           ⚠️ 여기에 `overflow-y-auto` 를 두면 안 된다. 한 축이 visible 이 아니면 다른 축도
@@ -238,14 +258,26 @@ export default function SideNav({
         */}
         <div data-list className="flex-1 space-y-1 py-1">{MAIN_GROUPS.map(collapsedGroup)}</div>
 
-        {/* 패드 — [관심 목록](설정 위 · 다른 대메뉴와 같은 틀) → 관심 목록 옆 판 */}
+        {/* 패드 — [종목 찾기](폰 위쪽 막대와 같은 창) · [관심 목록](설정 위 · 다른 대메뉴와 같은 틀) → 관심 목록 옆 판 */}
+        {pad && onOpenSearch && (
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            data-tip="종목 찾기"
+            aria-label="종목 찾기"
+            className={`mt-auto flex w-full flex-col items-center gap-0.5 border-l-2 border-transparent ${PAD_RAIL_PAD} text-text-muted transition-colors hover:bg-bg-tertiary/60 hover:text-text-primary`}
+          >
+            <Search {...ICON_LG} />
+            <span className="text-caption leading-tight">찾기</span>
+          </button>
+        )}
         {pad && onOpenWatch && (
           <button
             type="button"
             onClick={onOpenWatch}
             data-tip="관심 목록"
             aria-label="관심 목록"
-            className="mt-auto flex w-full flex-col items-center gap-0.5 border-l-2 border-transparent py-2.5 text-text-muted transition-colors hover:bg-bg-tertiary/60 hover:text-text-primary"
+            className={`${onOpenSearch ? '' : 'mt-auto '}flex w-full flex-col items-center gap-0.5 border-l-2 border-transparent ${PAD_RAIL_PAD} text-text-muted transition-colors hover:bg-bg-tertiary/60 hover:text-text-primary`}
           >
             <Star {...ICON_LG} />
             <span className="text-caption leading-tight">관심</span>
@@ -256,23 +288,24 @@ export default function SideNav({
         {SETTINGS_GROUP && (
           <div className={pad && onOpenWatch ? 'border-t border-border' : 'mt-auto border-t border-border'}>
             {collapsedGroup(SETTINGS_GROUP)}
-            {/* 다른 대메뉴와 같은 틀 — 아이콘 + 아래 라벨 */}
+            {/* 다른 대메뉴와 같은 틀 — 아이콘 + 아래 라벨. 패드는 아이콘만(「로그아웃」 네 글자가 52 폭에 꽉 참 — 이름은 화면 읽기 · 누르면 뜨는 툴팁) · 줄 높이 44 */}
             <button
               type="button"
               onClick={onLogout}
               data-tip="로그아웃"
               aria-label="로그아웃"
-              className="flex w-full flex-col items-center gap-0.5 border-l-2 border-transparent py-2.5 text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary"
+              className={`flex w-full flex-col items-center gap-0.5 border-l-2 border-transparent ${pad ? 'h-11 justify-center' : 'py-2.5'} text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary`}
             >
               <LogoutIcon {...ICON_LG} />
-              <span className="text-caption leading-tight">로그아웃</span>
+              {!pad && <span className="text-caption leading-tight">로그아웃</span>}
             </button>
           </div>
         )}
         {/* 패드 — 펼친 메뉴를 본문 위에 덮어 연다(같은 목록 · 같은 이동 함수 · 고르면 닫힘) */}
         {pad && (
-          <Sheet open={overlayOpen} onClose={() => setOverlayOpen(false)} side="left" label="메뉴" header={false} widthClass="w-[156px]" testId="pad-nav-overlay">
-            {expandedNav('flex h-full w-full flex-col bg-bg-secondary', <IconButton size="sm" icon={X} label="닫기" onClick={() => setOverlayOpen(false)} data-sheet-close />)}
+          // 폭 200(v2.88.0 — 156 에서는 로고 [홈으로] 와 [닫기] 의 손가락 누르는 칸 44 가 겹쳤다) · 줄 높이 44
+          <Sheet open={overlayOpen} onClose={() => setOverlayOpen(false)} side="left" label="메뉴" header={false} widthClass="w-[200px]" testId="pad-nav-overlay">
+            {expandedNav('flex h-full w-full flex-col bg-bg-secondary', <IconButton icon={X} label="닫기" onClick={() => setOverlayOpen(false)} data-sheet-close className="mr-2" />, true)}
           </Sheet>
         )}
       </nav>
@@ -282,17 +315,18 @@ export default function SideNav({
   return expandedNav('flex w-[156px] shrink-0 flex-col border-r border-border bg-bg-secondary', <IconButton size="sm" icon={ChevronLeft} label="메뉴 접기" onClick={() => setCollapsed(true)} />);
 
   /** 펼친 메뉴 — 큰 화면 왼쪽 156 메뉴와 패드 덮개 메뉴가 같은 것(머리 오른쪽 단추만 다름: 접기 · 닫기) */
-  function expandedNav(navClass: string, headButton: ReactNode) {
+  /** `touchRows` = 패드 덮개 메뉴 — 줄 · 머리 높이 44(테마 6절). 1280 이상 왼쪽 메뉴는 그대로 */
+  function expandedNav(navClass: string, headButton: ReactNode, touchRows = false) {
   return (
     <nav className={navClass}>
       {/* 오른쪽 2px — [메뉴 접기](아이콘 버튼 sm 24px) 옆에 「AlphaScope」 가 말줄임 없이 들어가게(아이콘 자리는 전과 같음) */}
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border pl-3 pr-0.5">
+      <div className={touchRows ? 'flex h-[52px] shrink-0 items-center justify-between border-b border-border pl-3' : 'flex h-12 shrink-0 items-center justify-between border-b border-border pl-3 pr-0.5'}>
         <button
           type="button"
           onClick={goHome}
           data-tip="홈으로"
           aria-label="홈으로"
-          className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-text-primary transition-opacity hover:opacity-80"
+          className={`${touchRows ? 'h-11 ' : ''}flex min-w-0 items-center gap-1.5 text-sm font-semibold text-text-primary transition-opacity hover:opacity-80`}
         >
           <span className="text-accent">
             <LogoMark size={18} />
@@ -303,16 +337,16 @@ export default function SideNav({
       </div>
 
       {/* 목록 줄 사이 4px (디자인 기준표 「여백·목록」) */}
-      <div data-list className="flex-1 space-y-1 overflow-y-auto py-1">{MAIN_GROUPS.map(expandedGroup)}</div>
+      <div data-list className="flex-1 space-y-1 overflow-y-auto py-1">{MAIN_GROUPS.map((g) => expandedGroup(g, touchRows))}</div>
 
       {SETTINGS_GROUP && (
         <div data-list className="mt-auto space-y-1 border-t border-border py-1">
-          {expandedGroup(SETTINGS_GROUP)}
+          {expandedGroup(SETTINGS_GROUP, touchRows)}
           {/* 대메뉴 줄과 같은 틀(투명 border-l-2 · px-2.5 · py-2 · 고정 아이콘 칸) — 라벨 시작점이 한 줄에 선다 */}
           <button
             type="button"
             onClick={onLogout}
-            className="flex w-full items-center gap-1.5 rounded-md border-l-2 border-transparent px-2.5 py-2 text-left text-xs text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary"
+            className={`flex w-full items-center gap-1.5 rounded-md border-l-2 border-transparent px-2.5 ${touchRows ? 'h-11' : 'py-2'} text-left text-xs text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary`}
           >
             <span className={ICON_SLOT}>
               <LogoutIcon {...ICON} />
