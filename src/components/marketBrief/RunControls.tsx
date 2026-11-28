@@ -2,10 +2,12 @@ import { Button, InfoTip } from '../ui';
 import WarnIcon from '../ui/WarnIcon';
 import { EDITION_LABEL } from '../../utils/marketBrief';
 import type { MarketBriefStatus } from '../../types/marketBrief';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /** 제목 줄 오른쪽 — 판 안내 · 「시황 분석」(횟수 제한 없음 — Gemini 한도에 닿으면 그 판은 데이터만) */
 export default function RunControls({ status, starting, onRun }: { status: MarketBriefStatus; starting: boolean; onRun: () => void }) {
-  return (
+  const phone = useLayoutMode() === 'phone';
+  const body = (
     <>
       <span className="text-caption text-text-muted">
         {status.running
@@ -26,4 +28,6 @@ export default function RunControls({ status, starting, onRun }: { status: Marke
       </Button>
     </>
   );
+  // 폰(v2.85.0 · 점검 78): 머리 줄이 두 줄로 꺾이면 [ⓘ] 과 [시황 분석] 의 누르는 칸(44)이 위아래로 겹쳤다 — 줄 사이 24 · [ⓘ] 옆 24
+  return phone ? <div className="flex w-full flex-wrap items-center justify-end gap-x-6 gap-y-6" data-brief-run>{body}</div> : body;
 }

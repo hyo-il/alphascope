@@ -3,10 +3,13 @@ import { TriangleAlert } from 'lucide-react';
 import { COLLECT_ICON, DisclosureButton, ICON_SM, Panel } from '../ui';
 import { formatNumber } from '../../utils/formatters';
 import type { MarketBrief } from '../../types/marketBrief';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /** 수집 상태 — 소스마다 받음/실패 · AI 호출 · 모델 · 토큰 · 프롬프트 버전(접어 둔다) */
 export default function CollectStatus({ brief }: { brief: MarketBrief }) {
   const [open, setOpen] = useState(false);
+  // 폰(v2.85.0 · 점검 77): 이름 칸 고정 폭 256 이 폰 본문을 거의 다 차지했다 — 폰은 위 이름 · 아래 값(폭 전체)
+  const phone = useLayoutMode() === 'phone';
   // 서버 검사 줄(AI 문장 검사 · 대표 종목 거르기 — group 'check')은 받기 실패로 세지 않고 따로 알린다
   const failed = brief.sources.filter((s) => !s.ok && s.group !== 'check').length;
   const flagged = brief.sources.filter((s) => !s.ok && s.group === 'check');
@@ -33,11 +36,22 @@ export default function CollectStatus({ brief }: { brief: MarketBrief }) {
             return (
               <div key={i} className="flex items-start gap-2 text-xs">
                 <Icon {...ICON_SM} className={`mt-0.5 shrink-0 ${tone || 'text-text-muted'}`} />
-                <span className="w-64 shrink-0 text-text-secondary">{s.label}</span>
-                <span className={`min-w-0 break-keep ${tone || 'text-text-primary'}`}>
-                  {/* 검사 줄은 받기가 아니라 「확인함 · 확인 필요」 */}
-                  {check ? (s.ok ? '확인함' : '확인 필요') : s.ok ? '받음' : '실패'} · {s.detail}
-                </span>
+                {phone ? (
+                  <span className="min-w-0 flex-1" data-brief-source-stack>
+                    <span className="block text-text-secondary">{s.label}</span>
+                    <span className={`block break-keep ${tone || 'text-text-primary'}`}>
+                      {check ? (s.ok ? '확인함' : '확인 필요') : s.ok ? '받음' : '실패'} · {s.detail}
+                    </span>
+                  </span>
+                ) : (
+                  <>
+                    <span className="w-64 shrink-0 text-text-secondary">{s.label}</span>
+                    <span className={`min-w-0 break-keep ${tone || 'text-text-primary'}`}>
+                      {/* 검사 줄은 받기가 아니라 「확인함 · 확인 필요」 */}
+                      {check ? (s.ok ? '확인함' : '확인 필요') : s.ok ? '받음' : '실패'} · {s.detail}
+                    </span>
+                  </>
+                )}
               </div>
             );
           })}

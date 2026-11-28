@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import WarnIcon from '../ui/WarnIcon';
+import StackRow, { StackValue } from '../ui/StackRow';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { changeColor, formatNumber, formatPercent, formatSigned } from '../../utils/formatters';
 import { ASSET_LABEL, isIntradayBar, vixZone } from '../../utils/marketBrief';
 import type { BriefAsset, BriefAssetKey, MarketBrief } from '../../types/marketBrief';
@@ -22,6 +24,13 @@ export default function MarketDataCard({ brief }: { brief: MarketBrief }) {
 }
 
 const prevOf = (a: BriefAsset) => a.current - a.change;
+/**
+ * 폰(v2.85.0 · 테마 9-1 R10 · 9-2 58) — 묶음을 한 줄에 하나씩 두고, 줄은 「위 이름 · 아래 값」(`ui/StackRow`)으로 쌓는다.
+ * 두 칸 격자 안 다섯 · 여섯 칸 줄이 폰 폭에 들지 않아 이름 · 숫자가 겹쳤다. 패드 · 1280 은 격자 그대로.
+ */
+const PhoneStack = createContext(false);
+/** 바깥 격자 — 폰은 한 칸 */
+const groupsGrid = (phone: boolean) => (phone ? 'grid grid-cols-1 gap-y-4' : 'grid grid-cols-2 gap-x-6 gap-y-4');
 /** 묶음 안 지수 가운데 하나라도 흐름이 있으면 흐름 두 칸을 둔다(그 전 브리핑은 칸 없이 예전 모양) */
 const hasTrend = (...list: (BriefAsset | undefined)[]) => list.some((a) => a?.trend);
 /**
@@ -58,6 +67,7 @@ function Group({
   four?: boolean;
   children: ReactNode;
 }) {
+  const phone = useContext(PhoneStack);
   return (
     <div className="space-y-1" data-brief-group={title}>
       <div className="flex items-baseline justify-between gap-2 border-b border-border/60 pb-1 text-caption">
@@ -73,7 +83,11 @@ function Group({
           )
         )}
       </div>
-      <div className={`grid ${trendCols ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto_auto_auto]' : four ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto]' : 'grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]'} items-baseline gap-x-1.5 gap-y-1 text-xs tabular-nums`}>{children}</div>
+      {phone ? (
+        <div data-brief-stack>{children}</div>
+      ) : (
+        <div className={`grid ${trendCols ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto_auto_auto]' : four ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto]' : 'grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]'} items-baseline gap-x-1.5 gap-y-1 text-xs tabular-nums`}>{children}</div>
+      )}
     </div>
   );
 }
@@ -103,7 +117,21 @@ const TrendCell = ({ n, v }: { n: number; v: number | null | undefined }) => (
 
 /** 지수 — 원본처럼 「등락률% → 현재값」 + (trend 묶음이면) 5일 · 20일 두 칸 */
 function IndexRow({ label, a, trend = false, four = false }: { label: string; a?: BriefAsset; trend?: boolean; four?: boolean }) {
+  const phone = useContext(PhoneStack);
   if (!a) return null;
+  if (phone)
+    return (
+      <StackRow head={label}>
+        <StackValue name="등락률 → 값">
+          <span className={changeColor(a.change_pct)}>{formatPercent(a.change_pct)}</span> <span className="text-text-muted">→</span> <span className="text-text-primary">{formatNumber(a.current, 2)}</span>
+        </StackValue>
+        {trend && (
+          <StackValue name="5일 · 20일" muted>
+            {a.trend?.d5 == null ? '—' : formatPercent(a.trend.d5)} · {a.trend?.d20 == null ? '—' : formatPercent(a.trend.d20)}
+          </StackValue>
+        )}
+      </StackRow>
+    );
   return (
     <>
       <Row label={label} first={<span className={changeColor(a.change_pct)}>{formatPercent(a.change_pct)}</span>} second={formatNumber(a.current, 2)} move={trend ? <TrendCell n={5} v={a.trend?.d5} /> : undefined} four={four} />
@@ -145,19 +173,39 @@ function MoveRow({
   /** 바뀐 만큼을 등락률로(원/달러 — 원본과 같음) */
   pct?: boolean;
 }) {
+  const phone = useContext(PhoneStack);
   if (!a) return null;
   const ownDate = a.data_date && groupDate && a.data_date !== groupDate ? ` · ${dayLabel(a.data_date)}` : '';
+  const move = pct ? <Move value={a.change_pct} digits={2} suffix="%" /> : <Move value={a.change} digits={digits} suffix={moveSuffix ?? suffix} />;
+  if (phone)
+    return (
+      <StackRow head={`${label}${ownDate}`}>
+        <StackValue name="전 → 지금">
+          <span className="text-text-primary">{formatNumber(prevOf(a), digits, suffix)}</span> <span className="text-text-muted">→</span>{' '}
+          <span className="text-text-primary">{formatNumber(a.current, digits, suffix)}</span> {move}
+        </StackValue>
+      </StackRow>
+    );
   return (
     <Row
       label={`${label}${ownDate}`}
       first={<span className="text-text-primary">{formatNumber(prevOf(a), digits, suffix)}</span>}
       second={formatNumber(a.current, digits, suffix)}
-      move={pct ? <Move value={a.change_pct} digits={2} suffix="%" /> : <Move value={a.change} digits={digits} suffix={moveSuffix ?? suffix} />}
+      move={move}
     />
   );
 }
 
 function MarketData({ brief }: { brief: MarketBrief }) {
+  const phone = useLayoutMode() === 'phone';
+  return (
+    <PhoneStack.Provider value={phone}>
+      <MarketDataBody brief={brief} phone={phone} />
+    </PhoneStack.Provider>
+  );
+}
+
+function MarketDataBody({ brief, phone }: { brief: MarketBrief; phone: boolean }) {
   const a = brief.data.assets;
   const at = Date.parse(brief.data.collectedAt ?? brief.createdAt);
   const live = (k: BriefAssetKey) => isIntradayBar(k, a[k]?.data_date ?? null, at);
@@ -168,7 +216,7 @@ function MarketData({ brief }: { brief: MarketBrief }) {
     const lost = missing(newer ? ['KOSPI', 'KOSDAQ', 'SP500', 'NASDAQ', 'VIX', 'ES', 'NQ'] : ['KOSPI', 'KOSDAQ', 'VIX']);
     return (
       <div className="space-y-2">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+        <div className={groupsGrid(phone)}>
           <Group title="국내 지수" date={a.KOSPI?.data_date} intraday={live('KOSPI')} index trendCols={hasTrend(a.KOSPI, a.KOSDAQ)}>
             <IndexRow label="코스피" a={a.KOSPI} trend={hasTrend(a.KOSPI, a.KOSDAQ)} />
             <IndexRow label="코스닥" a={a.KOSDAQ} trend={hasTrend(a.KOSPI, a.KOSDAQ)} />
@@ -192,7 +240,7 @@ function MarketData({ brief }: { brief: MarketBrief }) {
   const rateDate = a.US10Y?.data_date ?? a.US2Y?.data_date;
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+      <div className={groupsGrid(phone)}>
         <Group title="미국 증시" date={a.SP500?.data_date} intraday={live('SP500')} index trendCols={hasTrend(a.SP500, a.NASDAQ, a.DOW, a.RUSSELL2000)}>
           <IndexRow label="S&P500" a={a.SP500} trend={hasTrend(a.SP500, a.NASDAQ, a.DOW, a.RUSSELL2000)} />
           <IndexRow label="나스닥" a={a.NASDAQ} trend={hasTrend(a.SP500, a.NASDAQ, a.DOW, a.RUSSELL2000)} />

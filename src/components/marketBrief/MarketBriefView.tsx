@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PageHeader } from '../ui';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { PANEL_PAD } from '../ui/tokens';
 import { SkeletonCards } from '../common/SkeletonLoader';
 import { toast } from '../../store/uiStore';
@@ -167,6 +168,7 @@ export default function MarketBriefView({ onSelectSymbol }: { onSelectSymbol: (s
   })();
   const selected = day?.selected ?? null;
   const firstLoad = !day && !error;
+  const once = useLayoutMode() !== 'desk';
 
   return (
     <div className="flex h-full flex-col" data-market-brief>
@@ -194,7 +196,7 @@ export default function MarketBriefView({ onSelectSymbol }: { onSelectSymbol: (s
             {selected ? (
               <BriefBody brief={selected} outlook={day?.outlook} onOpen={onSelectSymbol} />
             ) : (
-              <EmptyDay isToday={day.date === status?.today} status={status} onRun={run} />
+              <EmptyDay isToday={day.date === status?.today} status={status} onRun={run} once={once} />
             )}
           </div>
         )}
