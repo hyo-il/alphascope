@@ -4,7 +4,7 @@ import { HEATMAP_PAD_MAP_H, HEATMAP_PHONE_MAP_H, HEATMAP_SECTOR_LINE, HEATMAP_SE
 import { useLayoutMode, useTouchScreen } from '../../hooks/useLayoutMode';
 import { X } from 'lucide-react';
 import { Button, IconButton, InfoTip, PageTitle, ScrollRow, Segmented, Tabs } from '../ui';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { squarify, type Rect } from '../../utils/treemap';
 import { formatCompactMoney, formatPrice, formatSigned, MINUS } from '../../utils/formatters';
 import {
@@ -660,6 +660,8 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
       </span>
     </div>
   );
+  /** 폰 · 패드: 요약 줄의 「업종 + 등락」 은 한 덩어리로 줄을 바꿈(이름과 숫자가 다른 줄로 떨어지지 않게 · 1280 이상은 지금 그대로) */
+  const keepTogether = (node: ReactNode) => (stack ? <span className="whitespace-nowrap">{node}</span> : node);
   /** 칸 정보 줄 — 마우스 올림 상자(1280 이상)와 누름 판(손가락 화면 폰 · 패드)이 같은 글 */
   const cellLines = (cell: HeatmapCell) => (
     <>
@@ -725,15 +727,16 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
       {/* 한 줄 요약 — 지난 기간의 결과 */}
       {data && best && (
         <p className="mb-1 shrink-0 text-xs text-text-primary">
-          {marketLabel} {watchView ? '관심 종목' : '대형주'} {periodInfo.label}: 강세 1위 <b>{best.sector}</b>{' '}
-          <span className={best.capReturn >= 0 ? 'text-bullish' : 'text-bearish'}>{pct(best.capReturn)}</span>
+          {marketLabel} {watchView ? '관심 종목' : '대형주'} {periodInfo.label}: 강세 1위 {keepTogether(<><b>{best.sector}</b>{' '}
+          <span className={best.capReturn >= 0 ? 'text-bullish' : 'text-bearish'}>{pct(best.capReturn)}</span></>)}
           {worst && (
             <>
-              , 약세 1위 <b>{worst.sector}</b>{' '}
-              <span className={worst.capReturn >= 0 ? 'text-bullish' : 'text-bearish'}>{pct(worst.capReturn)}</span>
+              , 약세 1위 {keepTogether(<><b>{worst.sector}</b>{' '}
+              <span className={worst.capReturn >= 0 ? 'text-bullish' : 'text-bearish'}>{pct(worst.capReturn)}</span></>)}
             </>
           )}{' '}
-          <span className="text-text-muted">(시장 평균 {pct(data.marketReturn)})</span>
+          {/* 폰 · 패드: 「(시장 평균 …)」 은 한 덩어리로 줄을 바꿈(괄호 안에서 꺾이지 않게) */}
+          <span className={stack ? 'whitespace-nowrap text-text-muted' : 'text-text-muted'}>(시장 평균 {pct(data.marketReturn)})</span>
         </p>
       )}
 
