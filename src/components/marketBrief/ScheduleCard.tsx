@@ -7,6 +7,7 @@ import { scheduleItemMarket } from '../../utils/marketBrief';
 import type { BriefAi, BriefEarning, BriefScheduleItem, MarketBrief } from '../../types/marketBrief';
 import { BriefCard } from './BriefCard';
 import { clean, dayLabel } from './briefText';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /** 용어집 「발표됨」 — 오늘 시황 ② 일정의 미국 D+0 · 장 마감 뒤 */
 const RELEASED_LABEL = '발표됨';
@@ -82,16 +83,18 @@ function ScheduleRow({ item, earning, onOpen }: { item: BriefScheduleItem; earni
   const symbol = earning?.symbol ?? (item.ticker ? item.ticker.toUpperCase().replace(/\.(KS|KQ)$/, '') : null);
   // 날짜는 그 시장 날짜 — 서버 뒤처리와 같은 판정(`scheduleItemMarket`)으로 미국 일정에만 「미국 날짜」
   const usDate = scheduleItemMarket({ ticker: symbol ?? item.ticker, event: item.event }) === 'US';
+  // 폰 · 패드(v2.85.0): 날짜 칸의 「발표됨」 · 「미국 날짜」 와 종목 줄의 티커 · [ⓘ] 누르는 칸(44)이 서로 겹쳤다 — 사이 24. 1280 은 그대로
+  const touch = useLayoutMode() !== 'desk';
   return (
     <li className="flex gap-2 text-xs">
-      <span className="flex w-20 shrink-0 flex-col items-start gap-0.5 tabular-nums text-text-secondary">
+      <span className={`flex w-20 shrink-0 flex-col items-start ${touch ? 'gap-6' : 'gap-0.5'} tabular-nums text-text-secondary`}>
         {slotDate(item.date)}
         {/* 「발표됨」 — 만들 때 그 날 미국 장 마감이 지났다(서버가 정해 저장). 흐리게 하지 않는다(어젯밤 발표도 정보) */}
         {item.released && <ReleasedTag closeAt={item.usCloseAt} />}
         {usDate && <UsDateTag />}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className={`flex flex-wrap items-center ${touch ? 'gap-x-6 gap-y-6' : 'gap-x-2 gap-y-1'}`}>
           <span className="font-medium text-text-primary">{clean(item.event)}</span>
           {/* 회사 이름은 event(「마이크론 실적 발표」)에 이미 있다 — 링크는 티커만(이름 = 티커로 주면 StockName 이 티커만 적는다) */}
           {symbol && <SymbolChartLink symbol={symbol} name={symbol} onOpen={onOpen} className="text-caption" />}

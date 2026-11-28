@@ -3,9 +3,12 @@ import SymbolChartLink from '../common/SymbolChartLink';
 import type { BriefAi } from '../../types/marketBrief';
 import { BriefCard, LabeledLine } from './BriefCard';
 import { clean, LABEL_W, PASSIVE_TIP } from './briefText';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /** ⑦ 액션 포인트 (AI 가 있을 때만) — 매수 신호가 아니라는 안내는 화면 글자로 늘 보인다 */
 export default function ActionCard({ ai, onOpen }: { ai: BriefAi; onOpen: (symbol: string) => void }) {
+  // 폰 · 패드(v2.85.0): 후보 두 줄의 종목 이름 누르는 칸(44)이 위아래로 겹쳤다 — 줄 사이 28. 1280 은 그대로
+  const touch = useLayoutMode() !== 'desk';
   return (
     <BriefCard id="action" title="액션 포인트">
       <div className="space-y-2 text-xs">
@@ -21,7 +24,7 @@ export default function ActionCard({ ai, onOpen }: { ai: BriefAi; onOpen: (symbo
         {ai.portfolio_adjustment.swing_candidates.length > 0 && (
           <div className="flex gap-2">
             <span className={`${LABEL_W} shrink-0 text-caption text-text-muted`}>스윙 후보(참고)</span>
-            <ul className="min-w-0 space-y-1">
+            <ul className={`min-w-0 ${touch ? 'space-y-7' : 'space-y-1'}`}>
               {ai.portfolio_adjustment.swing_candidates.slice(0, 2).map((c, i) => (
                 <li key={i} className="flex gap-2 break-keep text-text-primary">
                   <span className="text-text-muted">•</span>

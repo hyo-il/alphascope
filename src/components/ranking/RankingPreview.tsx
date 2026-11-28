@@ -279,7 +279,8 @@ export default function RankingPreview({
 
   return (
     <section className="flex min-w-0 flex-1 flex-col rounded-xl bg-bg-secondary" aria-label="종목 미리보기">
-      <header className={`flex shrink-0 items-center gap-2 px-3 ${EDGE_Y.both}${phone ? ' flex-wrap' : ''}`}>
+      {/* 폰: 실적 글(「미국 날짜」 [ⓘ] 이 누르는 칸 44)과 위 봉 단추 줄 사이 24 */}
+      <header className={`flex shrink-0 items-center gap-2 px-3 ${EDGE_Y.both}${phone ? ' flex-wrap gap-y-6' : ''}`}>
         {row ? (
           <div className="min-w-0 flex-1">
             <StockName symbol={row.symbol} name={row.name ?? undefined} className="text-sm font-semibold text-text-primary" />

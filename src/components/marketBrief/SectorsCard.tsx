@@ -3,9 +3,11 @@ import SymbolChartLink from '../common/SymbolChartLink';
 import { BriefCard, LabeledLine } from './BriefCard';
 import { clean } from './briefText';
 import MismatchTag from './MismatchTag';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /** ③ 현재 주도 섹터 (AI 가 있을 때만) */
 export default function SectorsCard({ ai, onOpen }: { ai: BriefAi; onOpen: (symbol: string) => void }) {
+  const touch = useLayoutMode() !== 'desk';
   return (
     <BriefCard
       id="sectors"
@@ -27,8 +29,8 @@ export default function SectorsCard({ ai, onOpen }: { ai: BriefAi; onOpen: (symb
                 <MismatchTag ai={ai} field={`leading_sectors.${i}.reason`} />
               </p>
             )}
-            <Stocks label="국내" stocks={s.stocks_kr} onOpen={onOpen} />
-            <Stocks label="미국" stocks={s.stocks_us} onOpen={onOpen} />
+            <Stocks label="국내" stocks={s.stocks_kr} onOpen={onOpen} touch={touch} />
+            <Stocks label="미국" stocks={s.stocks_us} onOpen={onOpen} touch={touch} />
           </li>
         ))}
       </ul>
@@ -36,17 +38,21 @@ export default function SectorsCard({ ai, onOpen }: { ai: BriefAi; onOpen: (symb
   );
 }
 
-/** 대표 종목 — 목록이면 이름을 누르면 차트(`openChart`), 글자면 그 전에 만든 브리핑(AI 자유 글 그대로) */
-function Stocks({ label, stocks, onOpen }: { label: string; stocks: BriefSectorStock[] | string; onOpen: (symbol: string) => void }) {
+/**
+ * 대표 종목 — 목록이면 이름을 누르면 차트(`openChart`), 글자면 그 전에 만든 브리핑(AI 자유 글 그대로).
+ * `touch`(폰 · 패드 · v2.85.0): 국내 · 미국 두 줄과 꺾인 줄의 이름 단추 누르는 칸(44)이 위아래로 겹쳤다 — 줄 위아래 12 · 꺾인 줄 사이 24.
+ */
+function Stocks({ label, stocks, onOpen, touch = false }: { label: string; stocks: BriefSectorStock[] | string; onOpen: (symbol: string) => void; touch?: boolean }) {
   if (typeof stocks === 'string') return stocks ? <LabeledLine label={label}>{clean(stocks)}</LabeledLine> : null;
   if (!stocks.length) return null;
-  return (
+  const line = (
     <LabeledLine label={label}>
-      <span className="inline-flex flex-wrap gap-x-3 gap-y-1" data-brief-stocks={label}>
+      <span className={`inline-flex flex-wrap gap-x-3 ${touch ? 'gap-y-6' : 'gap-y-1'}`} data-brief-stocks={label}>
         {stocks.map((st) => (
           <SymbolChartLink key={st.symbol} symbol={st.symbol} name={st.name} onOpen={onOpen} />
         ))}
       </span>
     </LabeledLine>
   );
+  return touch ? <div className="py-3">{line}</div> : line;
 }

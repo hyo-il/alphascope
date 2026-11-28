@@ -6,7 +6,7 @@ import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /** 제목 줄 오른쪽 — 판 안내 · 「시황 분석」(횟수 제한 없음 — Gemini 한도에 닿으면 그 판은 데이터만) */
 export default function RunControls({ status, starting, onRun }: { status: MarketBriefStatus; starting: boolean; onRun: () => void }) {
-  const phone = useLayoutMode() === 'phone';
+  const mode = useLayoutMode();
   const body = (
     <>
       <span className="text-caption text-text-muted">
@@ -28,6 +28,11 @@ export default function RunControls({ status, starting, onRun }: { status: Marke
       </Button>
     </>
   );
-  // 폰(v2.85.0 · 점검 78): 머리 줄이 두 줄로 꺾이면 [ⓘ] 과 [시황 분석] 의 누르는 칸(44)이 위아래로 겹쳤다 — 줄 사이 24 · [ⓘ] 옆 24
-  return phone ? <div className="flex w-full flex-wrap items-center justify-end gap-x-6 gap-y-6" data-brief-run>{body}</div> : body;
+  // 폰 · 패드(v2.85.0 · 점검 78): [ⓘ] 과 옆 · 아래 [시황 분석] 의 누르는 칸(44)이 겹쳤다 — [ⓘ] 옆 24 · 폰은 꺾인 줄 사이 24. 1280 은 그대로
+  if (mode === 'desk') return body;
+  return (
+    <div className={`flex items-center gap-x-6 ${mode === 'phone' ? 'w-full flex-wrap justify-end gap-y-6' : ''}`} data-brief-run>
+      {body}
+    </div>
+  );
 }

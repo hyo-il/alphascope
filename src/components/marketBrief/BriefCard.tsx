@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { InfoTip, Panel, SectionTitle } from '../ui';
 import { clean, LABEL_W } from './briefText';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /** 칸 하나의 껍데기 — 제목(+ 곁말 · 설명) + 내용. `data-brief-card` = 칸 이름(점검이 찾는다) */
 export function BriefCard({ title, aside, info, children, id }: { title: string; aside?: ReactNode; info?: ReactNode; children: ReactNode; id: string }) {
@@ -16,8 +17,10 @@ export function BriefCard({ title, aside, info, children, id }: { title: string;
 
 /** 이름표 | 글 한 줄 */
 export function LabeledLine({ label, tip, children }: { label: string; tip?: string; children: ReactNode }) {
+  // 폰 · 패드(v2.85.0): 이름표 [ⓘ] 의 누르는 칸(44)이 위아래 줄의 [ⓘ] · 단추와 겹쳤다 — [ⓘ] 있는 줄만 위아래 10. 1280 은 그대로
+  const touch = useLayoutMode() !== 'desk';
   return (
-    <div className="flex gap-2">
+    <div className={tip && touch ? 'flex gap-2 py-2.5' : 'flex gap-2'}>
       <span className={`${LABEL_W} inline-flex shrink-0 items-start gap-1 text-caption text-text-muted`}>
         {label}
         {tip && <InfoTip label={label}>{tip}</InfoTip>}
