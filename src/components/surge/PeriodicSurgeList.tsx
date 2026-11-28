@@ -53,8 +53,8 @@ export default function PeriodicSurgeList({
   const later = results.filter((r) => r.daysUntilNext == null || r.daysUntilNext > IMMINENT_DAYS);
   const overdue = results.filter((r) => (r.overdueDays ?? 0) > RECENT_OVERDUE_DAYS);
 
-  /* 카드는 최소 320px 를 유지하며 화면이 넓으면 여러 열로 늘어선다 */
-  const gridClass = 'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]';
+  /* 카드는 최소 320px 를 유지하며 화면이 넓으면 여러 열로 늘어선다 · 폰은 한 열 폭 전체(v2.87.0 — 카드 최소 폭 없음) */
+  const gridClass = 'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))] phone:[grid-template-columns:minmax(0,1fr)]';
 
   const card = (detection: SurgeDetection) => (
     <SurgeCard

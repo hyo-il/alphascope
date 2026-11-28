@@ -19,9 +19,17 @@ import { modal, toast } from '../../store/uiStore';
 import { Trash2 } from 'lucide-react';
 import type { SurgeDetection } from '../../types/surge';
 import ScrollTable from '../ui/ScrollTable';
+import Badge from '../ui/Badge';
+import InfoTip from '../ui/InfoTip';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /** 탭 목록은 `types/nav.ts` 의 `PAGE_TABS` 한 곳 — 주소 `#/surge/{탭}` */
 type Tab = PageTab<'surge'>;
+
+/** 「테스트 기능」 안내 글 — 1280 상자와 폰 · 패드 [?] 가 같은 글을 쓴다 */
+const TEST_NOTE =
+  '이미 많이 오른 종목(상승률·거래량 상위)에서 출발하고, 하루 단위 데이터로 판단합니다. 매매 근거로 쓰기 전에 성과 검증이 필요합니다.';
+const EXCLUDED_NOTE = '자동매매 후보에서는 제외됨(2026-09-29, 진단 근거 — 급등 다음 날 매수 시 −5% 먼저 62%).';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'list', label: '주기적 급등 종목' },
@@ -50,6 +58,7 @@ export default function SurgeDashboard({
   const [tab, setTab] = usePageTab('surge');
   const detection = useSurgeDetection(watchlist);
   const paperBuy = usePaperQuickBuy();
+  const mode = useLayoutMode();
 
   return (
     <div className="flex h-full flex-col">
@@ -58,16 +67,26 @@ export default function SurgeDashboard({
         실제로 써 보니 탐지된 종목이 이미 급등한 뒤였는데, 구조상 당연하다 — 종목 풀이
         상승률·거래량 상위 랭킹이고 판정은 일봉의 과거 급등 간격 평균이다.
         지우지 않고 격하해 두는 이유는, 검증 뒤 되돌리기 쉽게 하기 위해서다.
+        폰 · 패드(v2.87.0 · 테마 9-1 R6)는 화면 위 한 번 · 한 줄 딱지 + [?](글 전부를 [?] 안으로) — 1280 이상은 지금 상자 그대로.
       */}
-      <p className={`shrink-0 border-b border-warning/40 bg-warning/10 ${PANEL_X} py-2 text-caption leading-relaxed text-warning`}>
-        <b>테스트 기능</b> — 이미 많이 오른 종목(상승률·거래량 상위)에서 출발하고, 하루 단위
-        데이터로 판단합니다. 매매 근거로 쓰기 전에 성과 검증이 필요합니다.
-        {/* 자동매매 후보에서 왜 빠졌는지 여기 남긴다 — "왜 없어졌지?" 를 막는다 */}
-        <br />
-        자동매매 후보에서는 제외됨(2026-09-29, 진단 근거 — 급등 다음 날 매수 시 −5% 먼저 62%).
-      </p>
+      {mode === 'desk' ? (
+        <p className={`shrink-0 border-b border-warning/40 bg-warning/10 ${PANEL_X} py-2 text-caption leading-relaxed text-warning`}>
+          <b>테스트 기능</b> — {TEST_NOTE}
+          {/* 자동매매 후보에서 왜 빠졌는지 여기 남긴다 — "왜 없어졌지?" 를 막는다 */}
+          <br />
+          {EXCLUDED_NOTE}
+        </p>
+      ) : (
+        // 손가락 화면은 줄 56(위 8 + 44 + 아래 4) — [?] 의 누르는 칸 44 가 아래 탭 줄과 겹치지 않게
+        <div className={`flex shrink-0 items-center gap-1.5 ${PANEL_X} pt-2 pb-1 touch:min-h-14`} data-surge-test-note>
+          <Badge tone="warning">검증 전 테스트 기능 — 자동매매 후보 아님</Badge>
+          <InfoTip label="테스트 기능 설명">
+            {TEST_NOTE} {EXCLUDED_NOTE}
+          </InfoTip>
+        </div>
+      )}
 
-      <PageHeader tabs={TABS} value={tab} onChange={setTab} tabsLabel="급등 탐지" />
+      <PageHeader tabs={TABS} value={tab} onChange={setTab} tabsLabel="급등 탐지" scrollTabs />
 
       <div className={`min-h-0 flex-1 overflow-auto ${PANEL_PAD}`} data-page-scroll>
         <ScrollTopShade />

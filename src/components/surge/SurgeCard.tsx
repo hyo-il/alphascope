@@ -6,6 +6,8 @@ import SurgeMiniChart from './SurgeMiniChart';
 import { GRADE_STYLE } from './gradeStyle';
 import { ORDER_BUY_COLOR } from '../ui/tokens';
 import NextSurgeDate from './NextSurgeDate';
+import Button from '../ui/Button';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 const SIGNAL_LABEL: Record<string, string> = {
   rsiOversold: 'RSI 과매도',
@@ -34,6 +36,15 @@ export default function SurgeCard({
   onAnalyze: (symbol: string) => void;
 }) {
   const grade = GRADE_STYLE[detection.grade];
+  const mode = useLayoutMode();
+  const actions: { key: string; label: string; onClick: () => void; disabled?: boolean; buy?: boolean }[] = [
+    { key: 'chart', label: '차트 보기', onClick: () => onSelectSymbol(detection.symbol) },
+    { key: 'watch', label: watched ? '관심 등록됨' : '관심 등록', onClick: () => onWatch(detection.symbol), disabled: watched },
+    { key: 'buy', label: '모의 매수', onClick: () => onPaperBuy(detection.symbol, detection.priceAtDetection), buy: true },
+    { key: 'ai', label: 'AI 분석', onClick: () => onAnalyze(detection.symbol) },
+  ];
+  // 버튼 옆에 한 번 더 적는다 — 카드만 보고 매수를 누르는 자리라서
+  const testNote = <span className="ml-auto self-center text-caption text-warning">테스트 기능</span>;
   const hits = Object.entries(detection.signals ?? {}).filter(([, on]) => on);
 
   return (
@@ -43,7 +54,7 @@ export default function SurgeCard({
      * 최소 높이를 두어 내용이 적은 카드도 찌그러지지 않게 한다.
      */
     <article
-      className="flex min-h-[260px] min-w-[320px] flex-col gap-3 rounded-xl bg-bg-secondary p-4 break-keep"
+      className="flex min-h-[260px] min-w-[320px] flex-col gap-3 rounded-xl bg-bg-secondary p-4 break-keep phone:min-w-0 pad:min-w-0"
     >
       <header className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 items-start gap-2">
@@ -104,31 +115,30 @@ export default function SurgeCard({
         <p className="text-caption leading-relaxed text-text-muted">{detection.reason}</p>
       )}
 
-      <div className="mt-auto flex flex-wrap gap-2 pt-1">
-        <button type="button" onClick={() => onSelectSymbol(detection.symbol)} className={BUTTON}>
-          차트 보기
-        </button>
-        <button
-          type="button"
-          onClick={() => onWatch(detection.symbol)}
-          disabled={watched}
-          className={BUTTON}
-        >
-          {watched ? '관심 등록됨' : '관심 등록'}
-        </button>
-        <button
-          type="button"
-          onClick={() => onPaperBuy(detection.symbol, detection.priceAtDetection)}
-          className={BUY_BUTTON}
-        >
-          모의 매수
-        </button>
-        <button type="button" onClick={() => onAnalyze(detection.symbol)} className={BUTTON}>
-          AI 분석
-        </button>
-        {/* 버튼 옆에 한 번 더 적는다 — 카드만 보고 매수를 누르는 자리라서 */}
-        <span className="ml-auto self-center text-caption text-warning">테스트 기능</span>
-      </div>
+      {/*
+        단추 넷 — 1280 이상은 지금 작은 단추 그대로 · 폰 · 패드는 공용 `Button`(md · 손가락 누르는 칸 44 — v2.87.0 · 테마 6절).
+        누르면 하는 일은 같은 함수 하나(`actions`) — 크기만 다르다.
+      */}
+      {mode === 'desk' ? (
+        <div className="mt-auto flex flex-wrap gap-2 pt-1">
+          {actions.map((a) => (
+            <button key={a.key} type="button" onClick={a.onClick} disabled={a.disabled} className={a.buy ? BUY_BUTTON : BUTTON}>
+              {a.label}
+            </button>
+          ))}
+          {testNote}
+        </div>
+      ) : (
+        // 넘치면 줄바꿈 · 줄 사이 12(누르는 칸 44 가 위아래로 겹치지 않게 — 테마 6절 「12 이상」)
+        <div className="mt-auto flex flex-wrap items-center gap-3 pt-1" data-surge-card-actions>
+          {actions.map((a) => (
+            <Button key={a.key} variant={a.buy ? 'buy' : 'secondary'} onClick={a.onClick} disabled={a.disabled}>
+              {a.label}
+            </Button>
+          ))}
+          {testNote}
+        </div>
+      )}
     </article>
   );
 }
@@ -143,8 +153,9 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-/** 「모의 매수」 — 다른 버튼과 같은 크기 · 색만 매수 색(`tokens.ts`) */
+/** 「모의 매수」(1280 이상) — 다른 버튼과 같은 크기 · 색만 매수 색(`tokens.ts`) */
 const BUY_BUTTON = `rounded px-2.5 py-1 text-caption transition-colors ${ORDER_BUY_COLOR}`;
 
+/** 1280 이상 카드 단추 */
 const BUTTON =
   'rounded bg-bg-tertiary px-2.5 py-1 text-caption text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50 disabled:hover:bg-bg-tertiary disabled:hover:text-text-secondary';
