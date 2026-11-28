@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { noColorLine } from './noColorClass';
 import { stockNamesReply } from './stockNamesReply';
+import { heatmapSample } from '../fixtures/mobileHeatmap/sample';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const json = (rel: string) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
@@ -200,6 +201,7 @@ const JUDGE_STATE = json('scripts/fixtures/mobileBuyJudge/state.json').state;
 const JUDGE_HIST = json('scripts/fixtures/mobileBuyJudge/history.json');
 const CHART_API: Record<string, unknown> = json('scripts/fixtures/mobileChart/api.json');
 const TABLE_API: Record<string, unknown> = json('scripts/fixtures/mobileTable/api.json');
+const EXPLORE_API: Record<string, unknown> = json('scripts/fixtures/mobileExplore/api.json');
 
 /** 증시 일정 견본(158차 — 7일 · 다른 달) */
 type CalendarSample = (u: string) => unknown;
@@ -531,6 +533,35 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
             act: (page: PageLike, h: Helpers) => h.assetScene(page, name),
             leave: (page: PageLike, h: Helpers) => h.assetLeave(page, name),
           })),
+        ],
+      },
+    ],
+  },  {
+    // 161차(v2.86.0) 종목 지도 — 폰 · 패드만 바꾼 차수의 1280 · 1440 그대로(정답은 기준 커밋 0a60e63 코드로 뜸 · 견본 `fixtures/mobileHeatmap/sample`)
+    id: 'heatmap',
+    from: { test: 'mobileheatmap:test', check: '[1]' },
+    fixed: '2026-11-28T03:00:00.000Z',
+    api: (u, method) => {
+      if (method !== 'GET') return NO_WRITE;
+      if (u.startsWith('/api/auth/me')) return { json: { loggedIn: true } };
+      if (u.startsWith('/api/heatmap?')) {
+        const q = new URL(u, 'http://x').searchParams;
+        return { json: heatmapSample(q.get('market') === 'us' ? 'us' : 'kr', q.get('view') === 'watch' ? 'watch' : 'market') };
+      }
+      return exactApi(EXPLORE_API)(u, method);
+    },
+    settle: 2500,
+    afterStyle: 300,
+    stepWait: 600,
+    snap: rootSnap,
+    norm: noColorLine,
+    runs: [
+      {
+        hash: '#/heatmap',
+        steps: [
+          { name: '종목 지도 국내' },
+          { name: '종목 지도 보기 펼침', act: (page, h) => press(page, h, /^보기:/), leave: (page) => page.keyboard.press('Escape') },
+          { name: '종목 지도 미국', act: (page, h) => press(page, h, '미국', 'radio') },
         ],
       },
     ],
