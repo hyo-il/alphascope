@@ -158,6 +158,11 @@ export const HEATMAP_SECTOR_PAD_Y = 4;
  * 업종 칸은 지도 아래(본문과 함께 밀어 봄).
  */
 export const HEATMAP_PHONE_MAP_H = 'h-[max(320px,calc((100dvh-92px-env(safe-area-inset-top))*0.6))]';
+/**
+ * 패드 종목 지도 높이(v2.86.0 · 점검 97) = (보이는 높이 − 시황 띠 40) × 0.65 · 최소 360.
+ * 업종 칸(섹터 강세 순위)은 지도 아래 폭 전체(본문과 함께 밀어 봄) — 옆 `w-72` 고정 칸이 지도 폭을 차지하지 않게.
+ */
+export const HEATMAP_PAD_MAP_H = 'h-[max(360px,calc((100dvh-40px)*0.65))]';
 export const HEATMAP_SECTOR_LINE = 16;
 
 /**

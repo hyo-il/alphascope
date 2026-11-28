@@ -561,6 +561,9 @@ try {
         const m2 = await box(page, '[data-tiles]');
         const root = await box(page, '[data-heatmap-root]');
         check('[147-11] 402 업종을 누르면 지도에서 강조 · 지도가 보이게 올라옴', focused >= 1 && m2 != null && root != null && m2.y >= root.y - 1 && m2.y < root.y + root.h, `강조 ${focused} · 지도 ${JSON.stringify(m2)} · 칸 ${JSON.stringify(root)}`);
+      } else if (size === PAD) {
+        // v2.86.0(161차 · 점검 97): 패드도 업종 칸은 지도 아래 폭 전체(옆 288 고정 칸 없음) — `mobileheatmap:test` [5 · 점검 97]
+        check('[147-11] 1133 업종 칸은 지도 아래 · 폭 = 지도 폭(v2.86.0 — 옆 288 고정 아님)', aside != null && map != null && aside.y >= map.y + map.h && Math.abs(aside.w - map.w) <= 1, `${JSON.stringify(map)} · ${JSON.stringify(aside)}`);
       } else {
         check(`[147-11] ${tag} 업종 칸은 지금처럼 지도 오른쪽(폭 288)`, aside != null && map != null && aside.x >= map.x + map.w && aside.w === 288 && Math.abs(aside.y - map.y) <= 1, `${JSON.stringify(map)} · ${JSON.stringify(aside)}`);
       }

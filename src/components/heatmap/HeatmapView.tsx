@@ -1,8 +1,9 @@
 import { formatTime } from '../../utils/dateFormat';
 import { PANEL_PAD } from '../ui/tokens';
-import { HEATMAP_PHONE_MAP_H, HEATMAP_SECTOR_LINE, HEATMAP_SECTOR_PAD_Y } from '../ui/tokens';
-import { useLayoutMode } from '../../hooks/useLayoutMode';
-import { Button, InfoTip, PageTitle, Segmented, Tabs } from '../ui';
+import { HEATMAP_PAD_MAP_H, HEATMAP_PHONE_MAP_H, HEATMAP_SECTOR_LINE, HEATMAP_SECTOR_PAD_Y } from '../ui/tokens';
+import { useLayoutMode, useTouchScreen } from '../../hooks/useLayoutMode';
+import { X } from 'lucide-react';
+import { Button, IconButton, InfoTip, PageTitle, ScrollRow, Segmented, Tabs } from '../ui';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { squarify, type Rect } from '../../utils/treemap';
 import { formatCompactMoney, formatPrice, formatSigned, MINUS } from '../../utils/formatters';
@@ -151,12 +152,14 @@ const HANGUL = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
  * 영문·숫자·`&`·`.` 가 이어진 덩어리(POSCO·SK·LG·HD·KB) 안에서는 끊지 않는다 — 글자 사이 아무 데서나 끊으면
  * "POSC / O홀딩스" 처럼 다른 이름으로 읽힌다. 덩어리가 칸보다 길면 그 칸은 이름을 그리지 않는다(말줄임·넘침 금지).
  * (화면은 나눈 두 줄을 따로 그린다 — `<wbr>`·`keep-all` 대신 자리를 직접 정해 폭 계산과 실제 줄이 어긋나지 않게)
+ * `wordOnly`(폰 · 패드 — v2.86.0 · 점검 82): **띄어쓰기 자리만** 나눈다(`word-break: keep-all` 과 같은 뜻) — 「삼/성SDI」 · 「셀트/리온」 처럼
+ * 한 단어 안에서 꺾이지 않는다. 한 줄에 안 들어가는 칸은 이름을 그리지 않고, 누르면 이름 · 값 판이 뜬다. 1280 이상은 지금 그대로(한글 글자 사이도 나눔).
  */
-function splitCandidates(label: string): [string, string][] {
+function splitCandidates(label: string, wordOnly = false): [string, string][] {
   const out: [string, string][] = [];
   for (let i = 1; i < label.length; i++) {
     if (label[i] === ' ') out.push([label.slice(0, i), label.slice(i + 1)]);
-    else if (label[i - 1] !== ' ' && HANGUL.test(label[i - 1]) && HANGUL.test(label[i])) out.push([label.slice(0, i), label.slice(i)]);
+    else if (!wordOnly && label[i - 1] !== ' ' && HANGUL.test(label[i - 1]) && HANGUL.test(label[i])) out.push([label.slice(0, i), label.slice(i)]);
   }
   return out;
 }
@@ -166,14 +169,14 @@ function splitCandidates(label: string): [string, string][] {
  * 국내(`twoLines`)는 한 줄에 안 들어가면 **두 줄**까지 나눠 본다(1280 폭 국내 상위 50 에서 이름 보이는 칸이 21/50 이었다).
  * 12px 최소·말줄임 없음·칸 밖으로 나가지 않음은 그대로 — 두 줄로도 안 들어가면 그리지 않는다(툴팁).
  */
-function fitLabel(label: string, rate: string, w: number, h: number, twoLines = false): LabelFit | null {
+function fitLabel(label: string, rate: string, w: number, h: number, twoLines = false, wordOnly = false): LabelFit | null {
   // 이름 + 등락률이 함께 들어가는 가장 큰 글자를 먼저 고른다 — 이름만 들어가는 가장 큰 글자를 고르면 그 높이 때문에 등락률 줄이 빠진다.
   // 함께 들어가는 크기가 없으면 이름만이라도
-  const both = fitLabelOnce(label, rate, w, h, twoLines, true);
-  return both ?? fitLabelOnce(label, rate, w, h, twoLines, false);
+  const both = fitLabelOnce(label, rate, w, h, twoLines, true, wordOnly);
+  return both ?? fitLabelOnce(label, rate, w, h, twoLines, false, wordOnly);
 }
 
-function fitLabelOnce(label: string, rate: string, w: number, h: number, twoLines: boolean, needRate: boolean): LabelFit | null {
+function fitLabelOnce(label: string, rate: string, w: number, h: number, twoLines: boolean, needRate: boolean, wordOnly: boolean): LabelFit | null {
   const room = w - TILE_PAD_X;
   const rateW = textWidth(rate, RATE_SIZE, 400);
   const ok = (f: LabelFit) => (needRate ? f.rate : true);
@@ -186,7 +189,7 @@ function fitLabelOnce(label: string, rate: string, w: number, h: number, twoLine
       // 두 줄 중 긴 줄이 가장 짧아지는 자리
       let best: [string, string] | null = null;
       let bestW = Infinity;
-      for (const pair of splitCandidates(label)) {
+      for (const pair of splitCandidates(label, wordOnly)) {
         const width = Math.max(textWidth(pair[0], size), textWidth(pair[1], size));
         if (width < bestW) {
           bestW = width;
@@ -269,13 +272,13 @@ const NEED_H_ONE = LABEL_MIN * LINE + RATE_SIZE * LINE + 4;
 const NEED_H_TWO = LABEL_MIN * LINE * 2 + RATE_SIZE * LINE + 4;
 
 /** 이름 + 등락률이 13px 로 들어가는 최소 칸(px) — 국내는 두 줄로 나눈 쪽이 넓이가 작으면 그쪽 */
-function labelNeed(c: HeatmapCell): { w: number; h: number } {
+function labelNeed(c: HeatmapCell, wordOnly: boolean): { w: number; h: number } {
   const label = tileLabel(c);
   const rateW = textWidth('−00.00%', RATE_SIZE, 400);
   const one = { w: Math.max(textWidth(label, LABEL_MIN), rateW) + TILE_PAD_X, h: NEED_H_ONE };
   if (!(c.currency === 'KRW' && c.name)) return one;
   let best = Infinity;
-  for (const pair of splitCandidates(label)) best = Math.min(best, Math.max(textWidth(pair[0], LABEL_MIN), textWidth(pair[1], LABEL_MIN)));
+  for (const pair of splitCandidates(label, wordOnly)) best = Math.min(best, Math.max(textWidth(pair[0], LABEL_MIN), textWidth(pair[1], LABEL_MIN)));
   if (best === Infinity) return one;
   const two = { w: Math.max(best, rateW) + TILE_PAD_X, h: NEED_H_TWO };
   return two.w * two.h < one.w * one.h ? two : one;
@@ -286,6 +289,7 @@ function layoutOnce(
   W: number,
   H: number,
   valueOf: (c: HeatmapCell) => number,
+  wordOnly: boolean,
 ): { tiles: Tile[]; sectors: SectorBox[] } {
   // 섹터 값 = 칸 값의 합 + 분야 이름 줄 넓이(값으로 바꿔서) — 값 ↔ 넓이 비율 k 를 몇 번 맞춘다
   const cellSum = new Map(groups.map(([name, cells]) => [name, cells.reduce((a, c) => a + valueOf(c), 0)] as const));
@@ -316,17 +320,18 @@ function layoutOnce(
     };
     for (const t of squarify(s.data.cells.map((c) => ({ value: valueOf(c), data: c })), inner)) {
       const twoLines = t.data.currency === 'KRW' && Boolean(t.data.name); // 국내 종목명만 두 줄 — 미국 티커는 한 줄
-      tiles.push({ rect: t.rect, cell: t.data, fit: fitLabel(tileLabel(t.data), pct(t.data.changeRate), t.rect.w, t.rect.h, twoLines) });
+      tiles.push({ rect: t.rect, cell: t.data, fit: fitLabel(tileLabel(t.data), pct(t.data.changeRate), t.rect.w, t.rect.h, twoLines, wordOnly) });
     }
   }
   return { tiles, sectors };
 }
 
-function layoutTiles(groups: [string, HeatmapCell[]][], W: number, H: number, sizeOf: (c: HeatmapCell) => number) {
+/** `wordOnly` — 폰 · 패드는 이름을 띄어쓰기 자리에서만 나눈다(`splitCandidates`) */
+function layoutTiles(groups: [string, HeatmapCell[]][], W: number, H: number, sizeOf: (c: HeatmapCell) => number, wordOnly = false) {
   const all = groups.flatMap(([, cells]) => cells);
   if (!all.length) return { tiles: [] as Tile[], sectors: [] as SectorBox[], passes: 0 };
   const raw = new Map(all.map((c) => [c, sizeOf(c)] as const));
-  const need = new Map(all.map((c) => [c, labelNeed(c)] as const));
+  const need = new Map(all.map((c) => [c, labelNeed(c, wordOnly)] as const));
   const capArea = (W * H * FLOOR_SHARE_MAX) / all.length;
   const floorArea = Math.min(Math.max(...[...need.values()].map((n) => n.w * n.h)) * FLOOR_MARGIN, capArea);
   // 값 → 넓이 비율 k0 — 바닥에 걸린 칸은 바닥 넓이를 **실제로** 차지하고 나머지 넓이를 시총 비율로 나누도록 맞춘다(고정점).
@@ -357,7 +362,7 @@ function layoutTiles(groups: [string, HeatmapCell[]][], W: number, H: number, si
   let passes = 0;
   for (let pass = 0; pass < LAYOUT_PASSES; pass++) {
     passes = pass + 1;
-    const r = layoutOnce(groups, W, H, (c) => area.get(c)!);
+    const r = layoutOnce(groups, W, H, (c) => area.get(c)!, wordOnly);
     // 고르는 기준: 이름이 보이는 칸 수, 같으면 등락률까지 보이는 칸 수
     const labeled = r.tiles.filter((t) => t.fit).length * 1000 + r.tiles.filter((t) => t.fit?.rate).length;
     if (labeled > bestLabeled) {
@@ -407,14 +412,20 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
   const [hover, setHover] = useState<{ cell: HeatmapCell; x: number; y: number } | null>(null);
   const [focusSector, setFocusSector] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  // 폰 모양(v2.74.0 · 사용자 결정 4 · 5) — 지도는 본문 폭 전체 · 업종 칸은 지도 아래(화면 전체가 함께 밀림). 패드 · 1280 이상은 옆 그대로
-  const phone = useLayoutMode() === 'phone';
-  /** 업종을 고르면 강조 — 폰에서 지도가 화면 위로 지나갔으면 지도가 보이게 올린다(부드럽게 · 움직임 줄이기면 바로) */
+  // 화면 모양 — 1280 이상(desk)은 지금 그대로. 폰(v2.74.0 · 사용자 결정 4 · 5) · 패드(v2.86.0 · 점검 97)는 지도 본문 폭 전체 · 업종 칸은 지도 아래
+  // 폭 전체(화면 전체가 함께 밀림) · 칸 이름은 단어 단위로만 꺾음(점검 82). 폰은 위 도구 줄 두 줄 · 색 구간 줄은 지도 바로 위(점검 83)
+  const mode = useLayoutMode();
+  const phone = mode === 'phone';
+  const stack = mode !== 'desk';
+  // 손가락 화면(폰 · 패드)은 칸을 누르면 이름 · 값 판(마우스 올림 상자 대신) — 판의 [차트 보기] 로 차트(1280 이상은 지금처럼 누르면 바로 차트)
+  const tapInfo = useTouchScreen() && stack;
+  const [pickedSymbol, setPickedSymbol] = useState<string | null>(null);
+  /** 업종을 고르면 강조 — 폰 · 패드에서 지도가 화면 위로 지나갔으면 지도가 보이게 올린다(부드럽게 · 움직임 줄이기면 바로) */
   const selectSector = (sector: string | null) => {
     setFocusSector(sector);
     const map = box.current;
     const scroller = map?.closest<HTMLElement>('[data-heatmap-root]');
-    if (!phone || !sector || !map || !scroller) return;
+    if (!stack || !sector || !map || !scroller) return;
     if (map.getBoundingClientRect().top < scroller.getBoundingClientRect().top) {
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       map.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
@@ -453,6 +464,7 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
     // 이전 오류도 지운다 — 남아 있으면 새 지도를 받는 동안 「그리는 중…」 대신 옛 오류만 보인다
     setError(null);
     setFocusSector(null);
+    setPickedSymbol(null);
   }, [market, period, view]);
 
   // 처음 한 번 + 탭이 다시 보일 때 — 단 1일 지도의 시장이 닫혀 있으면 다시 받지 않는다(값이 바뀌지 않는다)
@@ -528,9 +540,11 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
     // 칸 크기 — 관심 종목 탭의 「크기 차이 줄이기」 면 시가총액의 제곱근(보기일 뿐 — 섹터 강세 순위는 서버가 실제 시총으로 낸다)
     const sizeOf = (c: HeatmapCell) => (view === 'watch' && watchSize === 'sqrt' ? Math.sqrt(c.marketCap) : c.marketCap);
     // 작은 칸에도 이름이 들어가게 최소 크기를 둔다 (`layoutTiles`)
-    return layoutTiles([...groups.entries()], size.w, size.h, sizeOf);
-  }, [data, size, activeOff, view, watchSize]);
+    return layoutTiles([...groups.entries()], size.w, size.h, sizeOf, stack);
+  }, [data, size, activeOff, view, watchSize, stack]);
   const labeled = tiles.filter((t) => t.fit).length;
+  // 누른 칸 — 다시 받은 데이터의 같은 종목(값이 바뀌면 판도 새 값) · 지도에서 빠졌으면(분야 끔) 판을 닫는다
+  const picked = tapInfo && pickedSymbol ? tiles.find((t) => t.cell.symbol === pickedSymbol)?.cell ?? null : null;
 
   const periodInfo = HEATMAP_PERIODS.find((p) => p.id === period)!;
   const marketLabel = market === 'us' ? '미국' : '국내';
@@ -553,44 +567,160 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
     watchView ? (watchSize === 'sqrt' ? ' 크기 = 시가총액의 제곱근(크기 차이 줄인 보기).' : ' 크기 = 시가총액.') : ' 파란 테두리는 관심 종목.'
   } 작은 종목도 이름이 보이도록 칸에 최소 크기를 두었습니다 — 작은 칸은 실제 시가총액 비율보다 조금 큽니다.${period === '1d' ? ` 거래가 열려 있는 동안(${market === 'us' ? '주간거래 · 프리마켓 · 정규장 · 애프터마켓' : 'NXT 프리마켓 · 정규장 · NXT 애프터마켓'}) ${HEATMAP_LIVE_MS / 1000}초마다 새로고침(화면을 보고 있을 때만). ${market === 'us' ? ' 애프터마켓 처음 10분은 오늘 종가가 확정되기 전이라 전일 종가 대비입니다.' : ''} 시간표 밖이라도 방금 체결이 있으면 「장외 거래」 로 이어 받습니다. 거래가 모두 닫히면 「장 마감」 으로 보이고 1분마다 다시 열렸는지만 확인합니다.` : ''}`;
 
+  const tabs = (
+    <Tabs
+      label="지도 대상"
+      size="sm"
+      line={false}
+      value={view}
+      onChange={setView}
+      items={[
+        { id: 'market', label: '시장 상위' },
+        { id: 'watch', label: '내 관심 종목' },
+      ]}
+    />
+  );
+  // 폰 · 패드는 입력 칸 줄 높이(손가락 화면 44 — `fieldRow`) · [보기 ▾] 도 같은 높이
+  const marketSeg = (
+    <Segmented
+      label="시장"
+      size="sm"
+      fieldRow={stack}
+      value={market}
+      onChange={setMarket}
+      options={[
+        { value: 'us', label: '미국' },
+        { value: 'kr', label: '국내' },
+      ]}
+    />
+  );
+  const periodSeg = <Segmented label="기간" size="sm" fieldRow={stack} value={period} onChange={setPeriod} options={HEATMAP_PERIODS.map((p) => ({ value: p.id, label: p.label }))} />;
+  const viewMenu = (
+    <HeatmapViewMenu
+      mode={mode}
+      top={watchView ? null : top}
+      onTopChange={setTop}
+      sectors={sectorCounts}
+      off={activeOff}
+      onOffChange={setOff}
+      watchSize={watchView ? watchSize : null}
+      onWatchSizeChange={setWatchSize}
+    />
+  );
+  /* 색 범례 — 기간마다 구간이 다르다. 머리줄이 아니라 지도 아래(1280 폭에서 머리줄이 두 줄이 되지 않게) · 폰은 지도 바로 위 한 줄(폭 전체 · 점검 83) */
+  const legendEl = (
+    <span
+      data-heatmap-legend={stack || undefined}
+      className={phone ? 'flex w-full shrink-0 items-center gap-0.5 text-caption text-text-muted' : 'flex items-center gap-0.5 text-caption text-text-muted'}
+      aria-label={`색 구간: 0% 회색, 0~±${bins[0]}% 옅은 색, ±${bins.join('·')}%`}
+    >
+      {legend.map((v) => (
+        <span
+          key={v.key}
+          data-tip={v.title}
+          style={{ textShadow: TILE_TEXT_SHADOW }}
+          className={`flex h-4 ${phone ? 'min-w-0 flex-1' : 'w-8'} items-center justify-center text-text-primary ${v.cls}`}
+        >
+          {v.text}
+        </span>
+      ))}
+      <span className="ml-0.5">%</span>
+    </span>
+  );
+  /* 지도 아래 한 줄: 범례 · 대상·기준 시각 · (제곱근 안내) · 읽는 법 — 폰 · 패드는 지도 바로 아래(업종 칸 위) · 줄 높이 44(읽는 법 [ⓘ] 누르는 칸이 줄 안) */
+  const infoLine = (
+    <div className={stack ? 'flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1' : 'mt-1 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1'}>
+      {!phone && legendEl}
+      {/* 대상·기준 시각 — 머리줄이 아니라 이 줄(1280 폭에서 머리줄이 두 줄이 되지 않게) */}
+      {data && (
+        <span className="text-caption text-text-muted">
+          {/* 거른 것이 없으면 「시총 상위 50종목」 · 「국내 관심 2종목」 한 번만(1280 에서 세션 문구와 읽는 법이 한 줄에 들어가게) */}
+          {watchView && tiles.length === data.cells.length
+            ? `${marketLabel} 관심 ${data.cells.length}종목 · `
+            : !watchView && tiles.length === data.cells.length && data.cells.length === (data.top ?? top)
+            ? `시총 상위 ${data.cells.length}종목 · `
+            : `${watchView ? `${marketLabel} 관심 종목` : `시총 상위 ${data.top ?? top}`} · ${tiles.length < data.cells.length ? `${tiles.length}/${data.cells.length}` : data.cells.length}종목 · `}
+          {period === '1d'
+            ? data.marketOpen
+              ? data.session && data.session !== 'regular'
+                ? `${data.sessionLabel} · ${updatedAgo(tick, data.asOf)} · ${data.basisLabel}`
+                : `${updatedAgo(tick, data.asOf)} · ${formatTime(data.asOf)} 기준`
+              : `장 마감 · ${formatTime(data.asOf)} 기준`
+            : `최근 종가 기준 ${periodInfo.bars}거래일`}
+          {loading && ' · 새로고침 중…'}
+        </span>
+      )}
+      {watchView && watchSize === 'sqrt' && (
+        <span className="text-caption text-warning">칸 크기는 시가총액의 제곱근에 비례합니다(크기 차이를 줄인 보기)</span>
+      )}
+      {/* 읽는 법 — 화면 폭과 상관없이 정보 아이콘(문구는 그대로, 키보드 포커스로도 열린다) */}
+      <span className="ml-auto flex items-center gap-1 text-caption text-text-muted">
+        읽는 법
+        <InfoTip label="지도 읽는 법">{guide}</InfoTip>
+      </span>
+    </div>
+  );
+  /** 칸 정보 줄 — 마우스 올림 상자(1280 이상)와 누름 판(손가락 화면 폰 · 패드)이 같은 글 */
+  const cellLines = (cell: HeatmapCell) => (
+    <>
+      <p className="truncate font-medium text-text-primary">
+        {cell.name ?? cell.symbol} <span className="text-text-muted">{cell.symbol}</span>
+      </p>
+      <p className="text-text-secondary">
+        {cell.price != null ? formatPrice(cell.price, cell.currency) : '—'}
+        {period !== '1d' && <span className="text-text-muted"> (종가)</span>}{' '}
+        <span className={(cell.changeRate ?? 0) >= 0 ? 'text-bullish' : 'text-bearish'}>
+          {periodInfo.label} {cell.changeRate == null ? '— (기간 데이터 없음)' : pct(cell.changeRate)}
+        </span>
+      </p>
+      <p className="text-text-muted">
+        {cell.sector} · 시총 {formatCompactMoney(cell.marketCap, cell.currency)}
+        {cell.watch && ' · 관심 종목'}
+      </p>
+    </>
+  );
+
   return (
-    <div className={phone ? '@container flex h-full flex-col overflow-y-auto pb-3' : `@container flex h-full flex-col ${PANEL_PAD}`} data-heatmap-root={phone || undefined}>
+    <div
+      className={phone ? '@container flex h-full flex-col overflow-y-auto pb-3' : stack ? `@container flex h-full flex-col overflow-y-auto ${PANEL_PAD}` : `@container flex h-full flex-col ${PANEL_PAD}`}
+      data-heatmap-root={stack || undefined}
+    >
       {/* 제목 줄 / 탭 줄을 나눈다 (디자인 규칙 7) */}
       <PageTitle className="shrink-0 pb-2 text-base font-semibold text-text-primary">종목 지도</PageTitle>
-      <header className="mb-2 flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60">
-        {/* 탭 — 시장·기간은 두 탭이 함께 쓴다. 탭은 글자 + 밑줄, 시장·기간은 회색 묶음 버튼 */}
-        <Tabs
-          label="지도 대상"
-          size="sm"
-          line={false}
-          value={view}
-          onChange={setView}
-          items={[
-            { id: 'market', label: '시장 상위' },
-            { id: 'watch', label: '내 관심 종목' },
-          ]}
-        />
-        <Segmented
-          label="시장"
-          size="sm"
-          value={market}
-          onChange={setMarket}
-          options={[
-            { value: 'us', label: '미국' },
-            { value: 'kr', label: '국내' },
-          ]}
-        />
-        <Segmented label="기간" size="sm" value={period} onChange={setPeriod} options={HEATMAP_PERIODS.map((p) => ({ value: p.id, label: p.label }))} />
-        <HeatmapViewMenu
-          top={watchView ? null : top}
-          onTopChange={setTop}
-          sectors={sectorCounts}
-          off={activeOff}
-          onOffChange={setOff}
-          watchSize={watchView ? watchSize : null}
-          onWatchSizeChange={setWatchSize}
-        />
-      </header>
+      {phone ? (
+        // 폰(점검 83 · 89): 한 줄 = 탭(넘치면 가로 밀기 + 끝 흐림 R7) + 오른쪽 [보기 ▾] · 다음 줄 = [시장] [기간] — 모두 44 · 겹침 0
+        // ([시장] [기간] [보기] 를 한 줄에 두면 402 에서 본문보다 12px 넓어 [보기] 를 탭 줄 끝으로 — v2.86.0 보고 「다르게 한 것」)
+        <header data-heatmap-tools className="mb-2 flex shrink-0 flex-col gap-3">
+          <div className="flex items-end gap-3 border-b border-border/60">
+            <ScrollRow className="min-w-0 flex-1" innerClassName="flex items-end">
+              {tabs}
+            </ScrollRow>
+            <div className="pb-1.5">{viewMenu}</div>
+          </div>
+          <div className="flex items-center gap-3">
+            {marketSeg}
+            {periodSeg}
+          </div>
+        </header>
+      ) : stack ? (
+        // 패드(점검 95 · 96): 한 줄 그대로 · 칸 높이 44 · 사이 12
+        <header data-heatmap-tools className="mb-2 flex shrink-0 flex-wrap items-end gap-x-3 gap-y-2 border-b border-border/60">
+          {tabs}
+          <div className="flex flex-wrap items-center gap-3 pb-1.5">
+            {marketSeg}
+            {periodSeg}
+            {viewMenu}
+          </div>
+        </header>
+      ) : (
+        <header className="mb-2 flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60">
+          {/* 탭 — 시장·기간은 두 탭이 함께 쓴다. 탭은 글자 + 밑줄, 시장·기간은 회색 묶음 버튼 */}
+          {tabs}
+          {marketSeg}
+          {periodSeg}
+          {viewMenu}
+        </header>
+      )}
 
       {/* 한 줄 요약 — 지난 기간의 결과 */}
       {data && best && (
@@ -622,14 +752,19 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
         </p>
       )}
 
-      <div className={phone ? 'flex shrink-0 flex-col gap-2' : 'flex min-h-0 flex-1 gap-2'}>
+      {phone && <div className="mb-1.5 mt-1">{legendEl}</div>}
+      <div className={stack ? 'flex shrink-0 flex-col gap-2' : 'flex min-h-0 flex-1 gap-2'}>
         <div
           ref={box}
           data-tiles={tiles.length}
           data-labeled={labeled}
           data-passes={passes}
           data-rated={tiles.filter((t) => t.fit?.rate).length}
-          className={phone ? `relative w-full shrink-0 overflow-hidden rounded-xl bg-bg-secondary ${HEATMAP_PHONE_MAP_H}` : 'relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl bg-bg-secondary'}
+          className={
+            stack
+              ? `relative w-full shrink-0 overflow-hidden rounded-xl bg-bg-secondary ${phone ? HEATMAP_PHONE_MAP_H : HEATMAP_PAD_MAP_H}`
+              : 'relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl bg-bg-secondary'
+          }
         >
           {empty && (
             <p className="p-4 text-xs text-text-secondary">
@@ -652,10 +787,12 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
               {s.rect.w > 40 && (
                 <span
                   data-tip-clip={s.name}
+                  data-sector-name={stack ? s.name : undefined}
                   style={{ paddingTop: HEATMAP_SECTOR_PAD_Y, paddingBottom: HEATMAP_SECTOR_PAD_Y }}
+                  // 폰 · 패드(점검 87): 칸 폭이 되면 다 보이고, 모자라면 말줄임 + 누르면 전체(이름 글만 누름을 받는다 — 분야 틀은 칸 누름을 막지 않게 그대로)
                   className={`block truncate px-1 text-caption font-medium leading-4 ${
                     focusSector === s.name ? 'text-accent' : 'text-text-secondary'
-                  }`}
+                  }${stack ? ' pointer-events-auto' : ''}`}
                 >
                   {s.name}
                 </span>
@@ -668,21 +805,29 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
               <button
                 key={cell.symbol}
                 type="button"
-                onClick={() => onSelectSymbol(cell.symbol)}
-                onMouseMove={(e) => {
-                  const r = box.current!.getBoundingClientRect();
-                  setHover({ cell, x: e.clientX - r.left, y: e.clientY - r.top });
-                }}
-                onMouseLeave={() => setHover(null)}
+                data-heatmap-tile={stack || undefined}
+                data-tile-label={stack ? tileLabel(cell) : undefined}
+                aria-pressed={tapInfo ? picked?.symbol === cell.symbol : undefined}
+                onClick={() => (tapInfo ? setPickedSymbol(cell.symbol) : onSelectSymbol(cell.symbol))}
+                onMouseMove={
+                  tapInfo
+                    ? undefined
+                    : (e) => {
+                        const r = box.current!.getBoundingClientRect();
+                        setHover({ cell, x: e.clientX - r.left, y: e.clientY - r.top });
+                      }
+                }
+                onMouseLeave={tapInfo ? undefined : () => setHover(null)}
                 className={`absolute flex flex-col items-center justify-center overflow-hidden border border-bg-primary/70 text-center transition-[filter,opacity] hover:brightness-125 ${colorOf(cell.changeRate, period)} ${
                   cell.watch && !watchView ? 'ring-1 ring-inset ring-accent/70' : ''
-                } ${dimmed ? 'opacity-25' : ''}`}
+                } ${dimmed ? 'opacity-25' : ''}${stack ? ' keep-all' : ''}${picked?.symbol === cell.symbol ? ' z-[2] ring-2 ring-inset ring-text-primary' : ''}`}
                 style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, textShadow: TILE_TEXT_SHADOW }}
                 aria-label={`${cell.name ?? cell.symbol} ${pct(cell.changeRate)}`}
               >
                 {fit?.lines.map((line, i) => (
                   <span
                     key={i}
+                    data-tile-line={stack || undefined}
                     className="max-w-full whitespace-nowrap px-0.5 font-semibold leading-[1.2] text-text-primary"
                     style={{ fontSize: fit.size }}
                   >
@@ -701,28 +846,30 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
                 top: Math.min(hover.y + 12, Math.max(0, size.h - 90)),
               }}
             >
-              <p className="truncate font-medium text-text-primary">
-                {hover.cell.name ?? hover.cell.symbol} <span className="text-text-muted">{hover.cell.symbol}</span>
-              </p>
-              <p className="text-text-secondary">
-                {hover.cell.price != null ? formatPrice(hover.cell.price, hover.cell.currency) : '—'}
-                {period !== '1d' && <span className="text-text-muted"> (종가)</span>}{' '}
-                <span className={(hover.cell.changeRate ?? 0) >= 0 ? 'text-bullish' : 'text-bearish'}>
-                  {periodInfo.label} {hover.cell.changeRate == null ? '— (기간 데이터 없음)' : pct(hover.cell.changeRate)}
-                </span>
-              </p>
-              <p className="text-text-muted">
-                {hover.cell.sector} · 시총 {formatCompactMoney(hover.cell.marketCap, hover.cell.currency)}
-                {hover.cell.watch && ' · 관심 종목'}
-              </p>
+              {cellLines(hover.cell)}
               <p className="text-text-muted">누르면 차트로</p>
+            </div>
+          )}
+          {/* 손가락 화면(폰 · 패드) — 누른 칸의 이름 · 값 판(지도 아래쪽) · [차트 보기] · [닫기] 는 누르는 칸 44 */}
+          {picked && (
+            <div
+              data-heatmap-pick
+              role="group"
+              aria-label={`${picked.name ?? picked.symbol} 정보`}
+              className="absolute inset-x-2 bottom-2 z-10 flex items-center gap-3 rounded-lg bg-bg-elevated py-2 pl-3 pr-2 text-caption shadow-lg"
+            >
+              <div className="min-w-0 flex-1">{cellLines(picked)}</div>
+              <Button onClick={() => onSelectSymbol(picked.symbol)}>차트 보기</Button>
+              <IconButton icon={X} label="닫기" onClick={() => setPickedSymbol(null)} />
             </div>
           )}
         </div>
 
+        {stack && infoLine}
+
         {/* 섹터 강세 순위 — 설명용 */}
-        <aside className={phone ? 'flex w-full shrink-0 flex-col rounded-xl bg-bg-secondary' : 'flex w-72 shrink-0 flex-col overflow-hidden rounded-xl bg-bg-secondary'}>
-          <div className="flex shrink-0 items-center gap-1.5 px-3 pb-2 pt-3">
+        <aside className={stack ? 'flex w-full shrink-0 flex-col rounded-xl bg-bg-secondary' : 'flex w-72 shrink-0 flex-col overflow-hidden rounded-xl bg-bg-secondary'}>
+          <div className={stack ? 'flex min-h-11 shrink-0 items-center gap-1.5 px-3 pb-2 pt-3' : 'flex shrink-0 items-center gap-1.5 px-3 pb-2 pt-3'}>
             <p className="text-xs font-semibold text-text-primary">
               섹터 강세 순위 · {periodInfo.label}
               {watchView && <span className="ml-1.5 font-normal text-text-secondary">관심 종목 기준</span>}
@@ -733,7 +880,7 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
               {activeOff.size > 0 && ' 흐린 줄은 지도에서 끈 분야입니다.'}
             </InfoTip>
           </div>
-          <div className={phone ? '' : 'min-h-0 flex-1 overflow-y-auto'}>
+          <div className={stack ? '' : 'min-h-0 flex-1 overflow-y-auto'}>
             {data ? (
               <SectorRanking sectors={data.sectors} selected={focusSector} onSelect={selectSector} dimmed={activeOff} />
             ) : (
@@ -751,50 +898,7 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
           )}
         </aside>
       </div>
-      {/* 지도 아래 한 줄: 범례 · 대상·기준 시각 · (제곱근 안내) · 읽는 법 */}
-      <div className="mt-1 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
-  {/* 색 범례 — 기간마다 구간이 다르다. 머리줄이 아니라 지도 아래(1280 폭에서 머리줄이 두 줄이 되지 않게) */}
-      <span className="flex items-center gap-0.5 text-caption text-text-muted" aria-label={`색 구간: 0% 회색, 0~±${bins[0]}% 옅은 색, ±${bins.join('·')}%`}>
-        {legend.map((v) => (
-          <span
-            key={v.key}
-            data-tip={v.title}
-            style={{ textShadow: TILE_TEXT_SHADOW }}
-            className={`flex h-4 w-8 items-center justify-center text-text-primary ${v.cls}`}
-          >
-            {v.text}
-          </span>
-        ))}
-        <span className="ml-0.5">%</span>
-      </span>
-        {/* 대상·기준 시각 — 머리줄이 아니라 이 줄(1280 폭에서 머리줄이 두 줄이 되지 않게) */}
-        {data && (
-          <span className="text-caption text-text-muted">
-            {/* 거른 것이 없으면 「시총 상위 50종목」 · 「국내 관심 2종목」 한 번만(1280 에서 세션 문구와 읽는 법이 한 줄에 들어가게) */}
-            {watchView && tiles.length === data.cells.length
-              ? `${marketLabel} 관심 ${data.cells.length}종목 · `
-              : !watchView && tiles.length === data.cells.length && data.cells.length === (data.top ?? top)
-              ? `시총 상위 ${data.cells.length}종목 · `
-              : `${watchView ? `${marketLabel} 관심 종목` : `시총 상위 ${data.top ?? top}`} · ${tiles.length < data.cells.length ? `${tiles.length}/${data.cells.length}` : data.cells.length}종목 · `}
-            {period === '1d'
-              ? data.marketOpen
-                ? data.session && data.session !== 'regular'
-                  ? `${data.sessionLabel} · ${updatedAgo(tick, data.asOf)} · ${data.basisLabel}`
-                  : `${updatedAgo(tick, data.asOf)} · ${formatTime(data.asOf)} 기준`
-                : `장 마감 · ${formatTime(data.asOf)} 기준`
-              : `최근 종가 기준 ${periodInfo.bars}거래일`}
-            {loading && ' · 새로고침 중…'}
-          </span>
-        )}
-        {watchView && watchSize === 'sqrt' && (
-          <span className="text-caption text-warning">칸 크기는 시가총액의 제곱근에 비례합니다(크기 차이를 줄인 보기)</span>
-        )}
-        {/* 읽는 법 — 화면 폭과 상관없이 정보 아이콘(문구는 그대로, 키보드 포커스로도 열린다) */}
-        <span className="ml-auto flex items-center gap-1 text-caption text-text-muted">
-          읽는 법
-          <InfoTip label="지도 읽는 법">{guide}</InfoTip>
-        </span>
-      </div>
+      {!stack && infoLine}
       {watchView && data && data.missingCap.length > 0 && (
         <p className="mt-1 shrink-0 text-caption text-text-muted">
           크기 정보가 없어 빠진 종목 {data.missingCap.length}개: {data.missingCap.map((m) => m.name ?? m.symbol).join(', ')} (하루 한 번

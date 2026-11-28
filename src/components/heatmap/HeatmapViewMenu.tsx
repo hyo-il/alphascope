@@ -1,7 +1,12 @@
 import Button from '../ui/Button';
+import Checkbox from '../ui/Checkbox';
+import Dialog from '../ui/Dialog';
+import Segmented from '../ui/Segmented';
 import { ICON_SM } from '../ui/icon';
+import { TOUCH_FIELD_H } from '../ui/tokens';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { LayoutMode } from '../../hooks/useLayoutMode';
 
 /**
  * 종목 지도 [보기 ▾] — 상위 N(시장 보기만)과 분야(섹터) 체크.
@@ -9,6 +14,8 @@ import { useEffect, useRef, useState } from 'react';
  * - 분야를 끄면 지도에서 빠진다(다시 배치). 섹터 강세 순위에서는 지우지 않고 흐리게만 둔다 — 그 처리는 부모가 한다.
  * - 마지막 하나는 끌 수 없다("분야를 하나 이상 골라 주세요"). [전체 해제] 도 가장 큰 분야 하나는 남긴다.
  * - 바깥 클릭·Esc 로 닫는다(`IndicatorDropdown` 과 같은 방식).
+ * - 화면 모양(v2.86.0 · 점검 86 · 88 · 95): 1280 이상(desk)은 지금 그대로. 폰은 [보기 ▾](44)를 누르면 **아래 판**(공용 `Dialog`) ·
+ *   패드는 지금처럼 펼침(폭 320). 폰 · 패드 펼침 안은 공용 부품(`Segmented` · `Button` · `Checkbox` — 누르는 칸 44)이다. 고르는 값 · 동작은 같다.
  */
 
 export const TOP_CHOICES = [30, 50, 100] as const;
@@ -17,6 +24,8 @@ export type TopChoice = (typeof TOP_CHOICES)[number];
 const NEED_ONE = '분야를 하나 이상 골라 주세요';
 
 interface Props {
+  /** 화면 모양(`hooks/useLayoutMode`) — desk 는 지금 모양 그대로 */
+  mode?: LayoutMode;
   /** null 이면 상위 N 고르기를 감춘다(관심 종목 보기) */
   top: TopChoice | null;
   onTopChange: (top: TopChoice) => void;
@@ -29,13 +38,14 @@ interface Props {
   onWatchSizeChange?: (size: 'cap' | 'sqrt') => void;
 }
 
-export default function HeatmapViewMenu({ top, onTopChange, sectors, off, onOffChange, watchSize = null, onWatchSizeChange }: Props) {
+export default function HeatmapViewMenu({ mode = 'desk', top, onTopChange, sectors, off, onOffChange, watchSize = null, onWatchSizeChange }: Props) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    // 폰 아래 판은 공용 창이 닫기(× · 덮개 · Esc · 아래로 밀기)를 맡는다
+    if (!open || mode === 'phone') return;
     const onPointerDown = (e: MouseEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -48,7 +58,7 @@ export default function HeatmapViewMenu({ top, onTopChange, sectors, off, onOffC
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, mode]);
 
   useEffect(() => {
     if (!open) setNotice(null);
@@ -93,6 +103,103 @@ export default function HeatmapViewMenu({ top, onTopChange, sectors, off, onOffC
     onOffChange(next);
   };
 
+  const changed = onCount < sectors.length || (top !== null && top !== 50) || watchSize === 'sqrt';
+
+  if (mode !== 'desk') {
+    // 폰 · 패드 펼침 안 — 공용 부품만(누르는 칸 44)
+    const body = (
+      <div className="flex flex-col gap-4 text-caption">
+        {top !== null && (
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 font-medium text-text-primary">종목 수 (시총 순)</legend>
+            <Segmented
+              label="종목 수"
+              size="sm"
+              fieldRow
+              full
+              value={top}
+              onChange={onTopChange}
+              options={TOP_CHOICES.map((n) => ({ value: n, label: `상위 ${n}` }))}
+            />
+          </fieldset>
+        )}
+        {watchSize !== null && (
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 font-medium text-text-primary">칸 크기</legend>
+            <Segmented
+              label="칸 크기"
+              size="sm"
+              fieldRow
+              full
+              value={watchSize}
+              onChange={(v) => onWatchSizeChange?.(v)}
+              options={[
+                { value: 'cap', label: '시가총액 그대로' },
+                { value: 'sqrt', label: '크기 차이 줄이기' },
+              ]}
+            />
+            <p className="text-text-muted">크기 차이 줄이기 = 시가총액의 제곱근. 섹터 순위 계산은 실제 시총 그대로입니다.</p>
+          </fieldset>
+        )}
+        <div>
+          <div className="mb-1 flex items-center gap-3">
+            <span className="mr-auto font-medium text-text-primary">분야</span>
+            <Button variant="secondary" onClick={selectAll}>
+              전체 선택
+            </Button>
+            <Button variant="secondary" onClick={clearAll}>
+              전체 해제
+            </Button>
+          </div>
+          {sectors.length === 0 ? (
+            <p className="text-text-muted">지도를 불러온 뒤 고를 수 있습니다.</p>
+          ) : (
+            <ul className={mode === 'phone' ? '' : 'max-h-72 overflow-y-auto [scrollbar-gutter:stable]'}>
+              {sectors.map((s) => (
+                <li key={s.name}>
+                  <label className="flex min-h-11 items-center gap-2.5">
+                    <Checkbox checked={!off.has(s.name)} onChange={() => toggle(s.name)} />
+                    <span className={off.has(s.name) ? 'text-text-muted' : 'text-text-primary'}>{s.name}</span>
+                    <span className="tabular-nums text-text-muted">{s.count}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          {notice && (
+            <p role="alert" className="mt-1.5 text-warning">
+              {notice}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+    return (
+      <div ref={rootRef} className={mode === 'phone' ? 'shrink-0' : 'relative'}>
+        <Button
+          variant="secondary"
+          className={TOUCH_FIELD_H}
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-label={mode === 'phone' ? label : undefined}
+        >
+          {mode === 'phone' ? '보기' : label} <ChevronDown {...ICON_SM} />
+        </Button>
+        {open &&
+          (mode === 'phone' ? (
+            <Dialog title="지도 보기 설정" onClose={() => setOpen(false)}>
+              {body}
+            </Dialog>
+          ) : (
+            <div role="dialog" aria-label="지도 보기 설정" className="absolute left-0 top-full z-40 mt-1 w-80 rounded-lg bg-bg-elevated p-3 shadow-xl">
+              {body}
+            </div>
+          ))}
+      </div>
+    );
+  }
+
   return (
     <div ref={rootRef} className="relative">
       <button
@@ -101,7 +208,7 @@ export default function HeatmapViewMenu({ top, onTopChange, sectors, off, onOffC
         aria-expanded={open}
         aria-haspopup="dialog"
         className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-caption transition-colors ${
-          open || onCount < sectors.length || (top !== null && top !== 50) || watchSize === 'sqrt'
+          open || changed
             ? 'bg-bg-elevated text-text-primary'
             : 'bg-bg-tertiary text-text-secondary hover:text-text-primary'
         }`}
