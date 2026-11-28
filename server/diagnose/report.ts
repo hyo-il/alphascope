@@ -430,12 +430,19 @@ async function geminiAccuracy(symbols: string[]) {
 /**
  * 출력 위치 — 맥은 관리 루트(`docs/analysis/`), 오라클은 앱 폴더 안 `~/projects/alphascope/app/reports/`.
  * 오라클에는 관리 루트가 없다.
+ * 환경 변수 `DIAGNOSE_OUTPUT_DIR` 이 있으면 그 자리 — 시험 서버만 준다(`scripts/lib/testServerEnv.ts` · 코드 폴더 `reports/diagnose-test`).
  */
 export function outputDir(): { dir: string; server: string } {
-  const server = os.hostname().toLowerCase().includes('mac') || process.platform === 'darwin' ? 'mac' : 'oracle';
   // cwd 가 아니라 이 파일 위치로 잡는다 — 서버 프로세스(pm2)는 다른 곳에서 뜰 수 있다
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-  const dir = server === 'mac' ? path.resolve(root, '../../docs/analysis') : path.resolve(root, 'reports');
+  return outputDirFor({ hostname: os.hostname(), platform: process.platform, root, envDir: process.env.DIAGNOSE_OUTPUT_DIR });
+}
+
+/** `outputDir()` 의 판단 — 기기 · 환경 변수를 인자로 받는다(시험이 맥 · 오라클 두 경우를 본다) */
+export function outputDirFor(o: { hostname: string; platform: string; root: string; envDir?: string }): { dir: string; server: string } {
+  const server = o.hostname.toLowerCase().includes('mac') || o.platform === 'darwin' ? 'mac' : 'oracle';
+  if (o.envDir) return { dir: path.resolve(o.envDir), server };
+  const dir = server === 'mac' ? path.resolve(o.root, '../../docs/analysis') : path.resolve(o.root, 'reports');
   return { dir, server };
 }
 

@@ -2711,17 +2711,25 @@ async function main() {
     await ctx.addCookies([{ name: 'as_session', value: token!, url: BASE }]);
     // tsx(esbuild) 가 함수에 넣는 __name 도우미 — 브라우저에는 없어서 측정 함수가 깨진다
     await ctx.addInitScript('window.__name = (f) => f');
-    const page = await ctx.newPage();
     let consoleErrors: string[] = [];
-    page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text().slice(0, 160)));
-    page.on('pageerror', (e) => consoleErrors.push(String(e).slice(0, 160)));
-    await page.goto(`${BASE}/#/home`);
-    await page.waitForTimeout(2500);
-    // 종목이 있어야 의미가 있는 화면(차트·AI 분석) — 홈 첫 카드(애플)를 골라 둔다(주소에는 종목이 없다)
-    await page.getByRole('button', { name: /애플/ }).first().click().catch(() => {});
-    await page.waitForTimeout(1500);
+    // v2.85.0 — 장면마다 새 페이지(앞 장면의 창 · 판 — 시황 창 · 메뉴 서랍 · 관심 판 · 아래 판 — 이 남은 채 찍히지 않게 · 사용자 결정 2026-11-28).
+    // 같은 context 라 로그인 쿠키 · localStorage(고른 종목 등)는 이어진다
+    const openFresh = async () => {
+      const pg = await ctx.newPage();
+      pg.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text().slice(0, 160)));
+      pg.on('pageerror', (e) => consoleErrors.push(String(e).slice(0, 160)));
+      await pg.goto(`${BASE}/#/home`);
+      await pg.waitForTimeout(2500);
+      // 시험 서버가 옛 코드면 「서버가 옛 버전」 띠가 사진 · 측정에 들어간다 — 이번 코드로 다시 켜고 찍는다(그 사진은 쓰지 않음)
+      if ((await pg.getByText(/서버가 옛 버전\(/).count()) > 0) throw new Error('「서버가 옛 버전」 띠가 보입니다 — 시험 서버를 이번 코드로 다시 켜고 찍으세요');
+      // 종목이 있어야 의미가 있는 화면(차트·AI 분석) — 홈 첫 카드(애플)를 골라 둔다(주소에는 종목이 없다)
+      await pg.getByRole('button', { name: /애플/ }).first().click().catch(() => {});
+      await pg.waitForTimeout(1500);
+      return pg;
+    };
     for (const t of targets().filter((x) => !process.env.ONLY || new RegExp(process.env.ONLY).test(x.name))) {
       consoleErrors = [];
+      const page = await openFresh();
       // 마우스를 화면 구석으로 — 앞 화면에서 누른 자리에 남아 있으면 새 화면의 줄에 올라가 있는 상태(마우스 오버 미리보기 등)로 찍힌다
       await page.mouse.move(0, 0);
       if (t.before) {
@@ -2740,6 +2748,7 @@ async function main() {
       if (t.after) await t.after(page).catch(() => {});
       // v2.72.2 — 값을 넣은 창 · 화면이 남으면 다음 장면으로 갈 때 「저장하지 않고 닫을까요?」 가 막는다 — 남은 확인 창 · 창을 정리
       await closeLeftovers(page);
+      await page.close();
       console.log(`${size.w} ${t.name}: ${issues.length}건${consoleErrors.length ? ` · 콘솔 오류 ${consoleErrors.length}` : ''}`);
     }
     await ctx.close();
