@@ -14,6 +14,10 @@ import { RECENT_KEY, WATCHLIST_KEYS } from '../../hooks/useWatchlist';
 import { CHANGELOG } from '../../data/changelog';
 import { modal, toast } from '../../store/uiStore';
 import { AUTH_REQUIRED_EVENT } from '../../hooks/useAuth';
+import { useLayoutMode, useTouchScreen } from '../../hooks/useLayoutMode';
+
+/** 폰 · 패드 로그인 기기 처음에 보이는 수(테마 9-4 · 사용자 결정 2026-11-27) — [더 보기] 로 나머지 */
+const TOUCH_DEVICES = 5;
 
 interface Props {
   isMock: boolean;
@@ -45,6 +49,7 @@ import ClockResetSetting from '../settings/ClockResetSetting';
 import ScrollTable from '../ui/ScrollTable';
 
 export default function Settings({ isMock, engineDown, section }: Props) {
+  const touchScreen = useTouchScreen();
   const [health, setHealth] = useState<Health | null>(null);
   /**
    * 상태 확인이 끝났는지 — 응답 전에 "연결 실패·중지됨·응답 없음" 을 그리면
@@ -183,14 +188,19 @@ export default function Settings({ isMock, engineDown, section }: Props) {
       </section>
 
       <section className="max-w-2xl">
-        <h3 className="mb-1.5 text-xs font-medium text-text-secondary">단축키 · 조작</h3>
+        {/* 손가락 화면(테마 9-1 R9)은 휠 · 드래그 · 키 · 오른쪽 클릭 줄을 숨기고 손가락으로도 쓰는 줄만 */}
+        <h3 className="mb-1.5 text-xs font-medium text-text-secondary">{touchScreen ? '조작' : '단축키 · 조작'}</h3>
         <ul className="space-y-1 text-xs text-text-muted">
-          <li>· 휠: 커서 위치 기준 확대/축소</li>
-          <li>· 드래그: 차트 좌우 이동</li>
-          <li>· Esc: 드로잉 도구 해제 · Delete: 선택한 드로잉 삭제</li>
-          <li>· 드로잉 우클릭: 삭제 메뉴 · 드로잉 클릭: 삭제 버튼</li>
+          {!touchScreen && (
+            <>
+              <li>· 휠: 커서 위치 기준 확대/축소</li>
+              <li>· 드래그: 차트 좌우 이동</li>
+              <li>· Esc: 드로잉 도구 해제 · Delete: 선택한 드로잉 삭제</li>
+              <li>· 드로잉 우클릭: 삭제 메뉴 · 드로잉 클릭: 삭제 버튼</li>
+            </>
+          )}
           <li>· 관심 목록 설정 버튼: 폴더 · 순서 · 삭제 관리</li>
-          <li>· 차트 하단 탭 경계 드래그: 높이 조절 · 더블클릭: 기본 높이</li>
+          {!touchScreen && <li>· 차트 하단 탭 경계 드래그: 높이 조절 · 더블클릭: 기본 높이</li>}
         </ul>
       </section>
 
@@ -227,6 +237,9 @@ interface LoginSession {
  * 서버에 들어가지 않고 끊고 싶을 때가 있다 (PC 방에서 쓴 것 같을 때 등). 한 대만 끊으려면 표의 [로그아웃].
  */
 function AuthSection() {
+  /** 폰 · 패드는 처음 5대 + [더 보기](받은 목록을 화면에서만 나눔 — 요청 · 로그아웃 동작은 그대로) · 1280 이상은 모두 */
+  const touch = useLayoutMode() !== 'desk';
+  const [showAll, setShowAll] = useState(false);
   /** null = 아직 응답 전(스켈레톤) · 'error' = 못 읽음 */
   const [sessions, setSessions] = useState<LoginSession[] | 'error' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -329,7 +342,7 @@ function AuthSection() {
             </tr>
           </thead>
           <tbody>
-            {sessions.map((s) => (
+            {(touch && !showAll ? sessions.slice(0, TOUCH_DEVICES) : sessions).map((s) => (
               <tr key={s.id} className={`border-b border-border/30 last:border-b-0 ${LIST_TABLE_ROW}`}>
                 <td className="pr-4">
                   <span className="inline-flex items-center gap-2 whitespace-nowrap">
@@ -350,6 +363,11 @@ function AuthSection() {
           </tbody>
         </table>
         </ScrollTable>
+      )}
+      {touch && !showAll && Array.isArray(sessions) && sessions.length > TOUCH_DEVICES && (
+        <Button variant="secondary" size="md" className="mt-2 w-full" data-testid="devices-more" onClick={() => setShowAll(true)}>
+          더 보기 ({sessions.length - TOUCH_DEVICES}대)
+        </Button>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {/* 음수 여백(design:lint 허용 목록): 글자 시작을 표 왼쪽 끝에 맞춘다(글자형 버튼 안쪽 여백 px-3) */}

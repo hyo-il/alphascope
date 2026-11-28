@@ -204,6 +204,42 @@ const CHART_API: Record<string, unknown> = json('scripts/fixtures/mobileChart/ap
 const TABLE_API: Record<string, unknown> = json('scripts/fixtures/mobileTable/api.json');
 const EXPLORE_API: Record<string, unknown> = json('scripts/fixtures/mobileExplore/api.json');
 
+/** 설정 묶음(163차) — 로그인 기기 8대(만든 값 · 1280 은 모두 보임 · 폰 · 패드는 5대 + [더 보기]) */
+const SESSIONS_8 = Array.from({ length: 8 }, (_, i) => ({
+  id: `s${i}0000000000`.slice(0, 12),
+  device: ['맥 · 크롬', '아이폰 · 사파리', '아이패드 · 사파리', '윈도 · 엣지'][i % 4],
+  createdAt: `2026-11-${String(10 + i).padStart(2, '0')}T01:00:00.000Z`,
+  lastSeenAt: `2026-11-${String(17 + i).padStart(2, '0')}T05:00:00.000Z`,
+  current: i === 0,
+}));
+/**
+ * 업데이트 내역(163차) — 버전이 늘 때마다 줄이 하나 늘어 #root 전체를 견주면 매 차수 정답이 바뀐다.
+ * 그래서 「제목 · 안내 글 자리」 + 「앞 두 줄의 모양(클래스 · 가로 자리 · 폭 — 높이는 제목 길이에 따라 바뀌어 뺌)」 + 「모든 버전이 보임(1280 은 10개로 자르지 않음)」 만 잰다.
+ */
+const CHANGELOG_COUNT = (fs.readFileSync(path.join(ROOT, 'src/data/changelog.ts'), 'utf8').match(/^ {4}version: 'v/gm) ?? []).length;
+const changelogSnap = (page: PageLike): Promise<string[]> =>
+  page.evaluate((count: number) => {
+    const out: string[] = [];
+    const cls = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/).filter((c) => c && !/^(touch:|phone:|pad:)/.test(c)).sort().join(' ');
+    const list = document.querySelector('[data-measure-skip]');
+    const sections = list ? [...list.children].filter((x) => x.tagName === 'SECTION') : [];
+    out.push(`보이는 버전 ${sections.length} / ${count}`);
+    out.push(`더 보기 단추 ${document.querySelectorAll('[data-testid="changelog-more"]').length}`);
+    const main = list?.parentElement;
+    for (const el of main ? [...main.children].filter((x) => x !== list).slice(0, 2) : []) {
+      const r = el.getBoundingClientRect();
+      out.push(`${el.tagName}|${cls(el)}|${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)}`);
+    }
+    for (const s of sections.slice(0, 2)) {
+      for (const el of [s, ...s.querySelectorAll('*')]) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) continue;
+        out.push(`${el.tagName}|${cls(el)}|${Math.round(r.x)},${Math.round(r.width)}`);
+      }
+    }
+    return out;
+  }, CHANGELOG_COUNT);
+
 /** 실험실 묶음(162차) — 미국 정규장 안(10:00 ET) · 급등 설정 만든 값 */
 export const LAB_FIXED = '2026-11-25T15:00:00.000Z';
 export const SURGE_SETTINGS_REPLY = {
@@ -627,6 +663,25 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
       ['급등 설정', '#/surge/settings'],
       ['거래정지', '#/ushalts'],
     ].map(([name, hash]) => ({ hash, steps: [{ name }] })),
+  },
+  {
+    // 163차(v2.88.0) — 설정(업데이트 내역 · 앱 기능 설정 기기 8대) 1280 그대로. 정답은 앱 코드를 고치기 전(4c5f295)에 떴다
+    id: 'settings',
+    from: { test: 'desktop:test', check: '[163-1]' },
+    fixed: '2026-11-25T06:00:00.000Z',
+    api: (u, method) => {
+      if (method === 'GET' && u.startsWith('/api/auth/sessions')) return { json: { sessions: SESSIONS_8 } };
+      return exactApi(TABLE_API)(u, method);
+    },
+    settle: 300,
+    afterStyle: 2500,
+    stepWait: 0,
+    snap: rootSnap,
+    norm: noColorLine,
+    runs: [
+      { hash: '#/settings-changelog', steps: [{ name: '업데이트 내역', snap: changelogSnap }] },
+      { hash: '#/settings-app', steps: [{ name: '앱 기능 설정 기기 8대' }] },
+    ],
   },
 ];
 
