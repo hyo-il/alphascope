@@ -1,6 +1,7 @@
 import { Segmented } from '../ui';
 import { PREVIEW_CHART_MIN_H, PREVIEW_CHART_MIN_H_TOUCH } from '../ui/tokens';
-import { useLayoutMode } from '../../hooks/useLayoutMode';
+import { useLayoutMode, useTouchScreen } from '../../hooks/useLayoutMode';
+import { panVerb } from '../chart/panVerb';
 import { useEffect, useRef, useState } from 'react';
 import LiteCandleChart, { LITE_CHART_MAS } from '../chart/LiteCandleChart';
 import { InlineSpinner } from '../common/LoadingOverlay';
@@ -130,6 +131,7 @@ export default function RankingPreview({
   const keyRef = useRef('');
   const [earnings, setEarnings] = useState<NextEarnings | null | undefined>(undefined);
   const mode = useLayoutMode();
+  const touchScreen = useTouchScreen();
   /** 폰: 실적 글은 머리 아래 한 줄 */
   const phone = mode === 'phone';
 
@@ -345,7 +347,7 @@ export default function RankingPreview({
       </div>
       <footer className={`flex shrink-0 items-center px-3 ${EDGE_Y.both}`}>
         <span className="min-w-0 text-caption text-text-muted">
-          {PREVIEW_TIMEFRAMES.find((t) => t.id === timeframe)!.label}봉 · 캔들 + 거래량 + 이동평균(5·20·60) · 왼쪽으로 끌면 과거 봉
+          {PREVIEW_TIMEFRAMES.find((t) => t.id === timeframe)!.label}봉 · 캔들 + 거래량 + 이동평균(5·20·60) · 왼쪽으로 {panVerb(touchScreen)} 과거 봉
         </span>
       </footer>
     </section>

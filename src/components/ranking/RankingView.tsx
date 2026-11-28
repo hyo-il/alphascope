@@ -17,7 +17,8 @@ import { changeColor, formatCompact, formatCompactMoney, formatPercent, formatPr
 import RankingPreview, { isPreviewTimeframe, type PreviewTimeframe } from './RankingPreview';
 import { marketByKstTime } from '../../utils/marketDate';
 import ScrollTable from '../ui/ScrollTable';
-import { useLayoutMode } from '../../hooks/useLayoutMode';
+import { useLayoutMode, useTouchScreen } from '../../hooks/useLayoutMode';
+import { panVerb } from '../chart/panVerb';
 
 /**
  * 📶 실시간 순위 — 토스 거래대금·거래량·상승률·하락률 상위 100(`/api/rankings/live`, 서버 30초 캐시).
@@ -39,6 +40,7 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
   // 열 때마다 한국 시간으로 고른다(08:00 ~ 미국 프리장 시작(서머타임 17:00 · 아니면 18:00) 국내, 그 밖 미국) — 직접 바꾸면 이 화면에 있는 동안만 유지
   /** 폰 · 패드(v2.85.0 · 점검 90 · 98): 고르기 줄이 꺾일 때 줄 사이 24 · 표 줄 44 — 누르는 칸(44)이 위아래로 겹치지 않게. 1280 은 그대로 */
   const touch = useLayoutMode() !== 'desk';
+  const touchScreen = useTouchScreen();
   const [market, setMarket] = useState<LiveRankingMarket>(() => marketByKstTime());
   const [kind, setKind] = useState<LiveRankingKind>('amount');
   const [data, setData] = useState<LiveRankingResponse | null>(null);
@@ -288,7 +290,12 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
       {/* ⚠️ 고정 문구 — 지우지 않는다. 조작법만 정보 아이콘으로 */}
       <p className="mt-2 flex shrink-0 items-center gap-1 text-caption text-text-secondary">
         순위는 둘러보기용입니다. 급등 다음 날 추격 매수는 이 앱의 과거 진단에서 불리했습니다.
-        <InfoTip label="조작법">행을 누르거나 Enter 를 누르면 미리보기에서 고른 봉으로 차트를 엽니다. ↑↓ 로 행을 옮깁니다. 미리보기 차트를 왼쪽 끝까지 끌면 옛날 봉을 이어 받습니다.</InfoTip>
+        {/* 손가락 화면은 키 안내를 빼고 「밀면」(테마 9-1 R9 · 손짓 이름은 `chart/panVerb` 한 곳) */}
+        <InfoTip label="조작법">
+          {touchScreen
+            ? `행을 누르면 미리보기에서 고른 봉으로 차트를 엽니다. 미리보기 차트를 왼쪽 끝까지 ${panVerb(true)} 옛날 봉을 이어 받습니다.`
+            : `행을 누르거나 Enter 를 누르면 미리보기에서 고른 봉으로 차트를 엽니다. ↑↓ 로 행을 옮깁니다. 미리보기 차트를 왼쪽 끝까지 ${panVerb(false)} 옛날 봉을 이어 받습니다.`}
+        </InfoTip>
       </p>
     </div>
   );
