@@ -110,6 +110,7 @@
     "mobilequant:test": "tsx scripts/mobileQuantSelfTest.ts",
     "mobileexplore:test": "tsx scripts/mobileExploreSelfTest.ts",
     "mobileheatmap:test": "tsx scripts/mobileHeatmapSelfTest.ts",
+    "surgebuy:test": "tsx scripts/surgeBuySelfTest.ts",
     "tidy:test": "tsx scripts/tidySelfTest.ts",
     "machinecheck:test": "tsx scripts/machineCheckSelfTest.ts",
     "hooks:test": "tsx scripts/hooksSelfTest.ts",

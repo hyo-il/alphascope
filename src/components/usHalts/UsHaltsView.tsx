@@ -1079,7 +1079,8 @@ function HaltCard({
   watched: boolean;
   rank?: ReactNode;
   status: ReactNode;
-  cells: [string, ReactNode][];
+  /** 2 × 2 칸(이름 · 값 · 값이 길면 줄바꿈할지 — 사유처럼 긴 글) */
+  cells: [string, ReactNode, boolean?][];
   extra?: ReactNode;
   onSelectSymbol: (symbol: string) => void;
 }) {
@@ -1098,11 +1099,12 @@ function HaltCard({
         <span className="shrink-0">{status}</span>
       </div>
       <div className={DATA_CARD_GRID} data-card-values>
-        {cells.map(([label, value]) => (
+        {cells.map(([label, value, long]) => (
           <span key={label} className="flex min-w-0 items-baseline justify-between gap-2">
             <span className="shrink-0 text-caption text-text-secondary">{label}</span>
-            {/* 덩어리(시각 · 「재개(공지)」)는 끊지 않고 덩어리 사이에서만 줄바꿈 — 「재개(」 「공지)」 로 끊기면 시각과 겹쳤다 */}
-            <span className="min-w-0 break-keep text-right text-xs text-text-primary [&_span]:whitespace-nowrap">{value}</span>
+            {/* 덩어리(시각 · 「재개(공지)」)는 끊지 않고 덩어리 사이에서만 줄바꿈 — 「재개(」 「공지)」 로 끊기면 시각과 겹쳤다.
+                긴 글(사유 「나스닥 추가 정보 요청」)은 낱말 사이에서 줄바꿈 — 한 줄로 두면 옆 칸 이름 「정지」 에 붙었다 */}
+            <span className={`min-w-0 break-keep text-right text-xs text-text-primary ${long ? '[&_span]:whitespace-normal' : '[&_span]:whitespace-nowrap'}`}>{value}</span>
           </span>
         ))}
       </div>
@@ -1153,7 +1155,7 @@ function HaltCards({
             rank={hit ? <span className="shrink-0"><RankCell hit={hit} showSide={rankView === 'top'} /></span> : undefined}
             status={<Badge tone="warning">정지 중</Badge>}
             cells={[
-              ['사유', <ReasonText key="r" h={h} />],
+              ['사유', <ReasonText key="r" h={h} />, true],
               ['정지', <span key="t" className="tabular-nums" data-tip={etTitle(h.rawHaltDate, h.rawHaltTime)}>{kstClockText(h.haltAtMs)}</span>],
               ['며칠째', '오늘'],
               ['재개', <ResumeCell key="z" resume={expectedResume({ ...h, rawReasonCode: codeOf(h) }, now)} />],
@@ -1202,7 +1204,7 @@ function OngoingCards({
             )
           }
           cells={[
-            ['사유', <ReasonText key="r" h={h} />],
+            ['사유', <ReasonText key="r" h={h} />, true],
             ['정지', <span key="t" className="tabular-nums" data-tip={etTitle(h.rawHaltDate, h.rawHaltTime)}>{kstMonthDayTime(h.haltAtMs)}</span>],
             ['며칠째', <span key="d" className="tabular-nums">{h.daysHalted}일째</span>],
             [

@@ -252,7 +252,8 @@ function SurgeHistoryTable({ running, onDeleted }: { running: boolean; onDeleted
                       <StockName symbol={row.symbol} name={row.name} wrap />
                     </td>
                     <td className="pl-4 pr-2 text-right tabular-nums">{row.surgeScore}</td>
-                    <td className="pr-4 text-text-secondary">
+                    {/* 폰 · 패드는 한 줄(표가 상자 안에서 밀린다 — 「이미 / 경과 / 있음」 처럼 글자 단위로 접혀 줄 높이가 들쭉날쭉했다 · v2.87.0) */}
+                    <td className={`pr-4 text-text-secondary ${TABLE_ONE_LINE_TOUCH}`}>
                       <NextSurgeDate
                         date={row.nextEstimatedDate}
                         daysUntil={row.daysUntilNext}
