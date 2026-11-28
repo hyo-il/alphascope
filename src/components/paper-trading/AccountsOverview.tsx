@@ -16,6 +16,8 @@ import FeatureOff from '../ui/FeatureOff';
 import { useTradingRules } from '../../hooks/useTradingRules';
 import { ruleSafetyText } from '../../utils/ruleText';
 import ScrollTable from '../ui/ScrollTable';
+import DataCard, { DataCardList, DataCardRow } from '../ui/DataCard';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /**
  * 계좌 **모아보기** — 계좌 관리에 들어가면 먼저 보이는 화면.
@@ -86,6 +88,8 @@ export default function AccountsOverview({
   onReorder: (ids: number[]) => Promise<void>;
 }) {
   const [busyId, setBusyId] = useState<number | null>(null);
+  /** 폰 — 목록 보기를 표 대신 4-1 카드로(v2.88.0 · 테마 9-2 31 — 줄 글이 겹쳤다). 패드 · 1280 이상은 표 그대로 */
+  const phone = useLayoutMode() === 'phone';
   /*
    * 계좌 순서 바꾸기 (사용자 결정: 카드 보기 = 끌어 옮기기 · 목록 보기 = 끌어 옮기기 + ↑↓). 두 보기가 같은 함수(`moveAccount`)를 쓴다. 관심 목록 편집 창과 같은 끌기 방식·피드백
    * (끄는 원래 자리 = 점선 · 놓을 자리 = 파란 줄 · FLIP 미끄러짐). 바꾸는 즉시 서버에 저장하고, 저장하는 동안은 화면에 새 순서를 먼저 보인다.
@@ -244,6 +248,104 @@ export default function AccountsOverview({
    * 좁을 때는 규칙 이름 칸을 숨긴다(목록 폭 56rem 미만 — 1280 창에서 두 패널을 편 폭 842px 이 여기 든다. 큰 금액 + 긴 규칙 이름이면 이름 칸이 말줄임 「…」 만 남았다).
    * 컨테이너 기준이라 왼쪽 메뉴·오른쪽 패널을 접으면 보인다. 이름은 넘치면 말줄임 + title(최소 4rem 은 보인다).
    */
+  /**
+   * 폰 목록 보기 — 계좌 하나에 카드 한 장(4-1). 값 · 동작은 표 줄과 같은 함수(`onOpen` · `toggle` · `moveAccount`)다.
+   * 줄 1 계좌 이름 + 「현재 계좌」 | 평가금액 · 줄 2 통화 · 자동매매 딱지 | 손익(수익률) · 카드 아래(누르는 곳 밖) 규칙 이름 | [켜기/끄기] ↑↓.
+   * 끌어 옮기기는 없다(손가락 화면 — ↑↓ 로).
+   */
+  const renderPhoneList = (list: AccountOverviewItem[]) => {
+    const many = list.length > 1;
+    const serverOff = (strategies ?? []).some((s) => s.status?.serverEnabled === false);
+    return (
+      <>
+        {serverOff && (
+          <p className="mb-2 px-2 py-1 text-caption">
+            <FeatureOff what={AUTO_TRADING_OFF_WHAT} />
+          </p>
+        )}
+        <DataCardList>
+          {list.map((item, index) => {
+            const found = strategyOf(item.account.id);
+            const strategy = found?.strategy;
+            const on = Boolean(strategy?.enabled);
+            const view = autoTradeView(strategy, found?.status);
+            const currency = item.account.currency;
+            const pnl = item.totalPnl ?? 0;
+            const busy = busyId === item.account.id;
+            const rule = strategy ? ruleName(strategy.ruleId) : null;
+            return (
+              <DataCard
+                key={item.account.id}
+                label={`${item.account.name} 계좌 열기`}
+                onOpen={() => onOpen(item.account.id)}
+                after={
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <span className="min-w-0 break-keep text-caption text-text-secondary">{rule != null ? `규칙 「${rule}」` : ''}</span>
+                    <span className="flex shrink-0 items-center gap-3">
+                      <Button variant="secondary" size="sm" busy={busy} disabled={busy || !strategy} onClick={() => void toggle(item, !on)}>
+                        {busy ? (on ? '끄는 중…' : '켜는 중…') : on ? '끄기' : '켜기'}
+                      </Button>
+                      {many && (
+                        <>
+                          <IconButton icon={ArrowUp} size="sm" label="위로" disabled={index === 0 || savingOrder} onClick={() => void moveAccount(item.account.id, index - 1)} />
+                          <IconButton icon={ArrowDown} size="sm" label="아래로" disabled={index === list.length - 1 || savingOrder} onClick={() => void moveAccount(item.account.id, index + 2)} />
+                        </>
+                      )}
+                    </span>
+                  </div>
+                }
+              >
+                <DataCardRow
+                  left={
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="min-w-0 break-keep text-sm font-semibold text-text-primary">{item.account.name}</span>
+                      {item.account.id === selectedId && (
+                        <span className="shrink-0 rounded bg-bg-tertiary px-1.5 py-0.5 text-caption font-medium text-text-secondary">현재 계좌</span>
+                      )}
+                    </span>
+                  }
+                  right={
+                    item.error ? (
+                      <span data-tone="error" className="text-caption text-danger">
+                        평가 실패
+                      </span>
+                    ) : (
+                      <span className="text-sm font-semibold tabular-nums text-text-primary">{formatPrice(item.totalValue ?? 0, currency)}</span>
+                    )
+                  }
+                />
+                <DataCardRow
+                  left={
+                    <span className="flex items-center gap-2">
+                      <span className="text-caption text-text-secondary">{currency}</span>
+                      {strategies === null ? (
+                        <Skeleton className="h-5 w-14" />
+                      ) : (
+                        <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-caption font-medium ${BADGE[view.state]}`}>
+                          <AutoTradeIcon view={view} />
+                          <span>{view.label}</span>
+                        </span>
+                      )}
+                    </span>
+                  }
+                  right={
+                    item.error ? null : (
+                      <span className={`text-xs tabular-nums ${pnl > 0 ? 'text-bullish' : pnl < 0 ? 'text-bearish' : 'text-text-secondary'}`}>
+                        {formatSignedMoney(pnl, currency)} ({formatSigned(item.totalReturn ?? 0, 2, '%')})
+                      </span>
+                    )
+                  }
+                />
+                {item.error && <p className="text-caption text-text-secondary">{item.error}</p>}
+                {view.reason && <p className="text-caption text-text-secondary">{view.reason}</p>}
+              </DataCard>
+            );
+          })}
+        </DataCardList>
+      </>
+    );
+  };
+
   const renderList = (list: AccountOverviewItem[]) => {
     const many = list.length > 1;
     // 서버 스위치(AUTO_TRADING_ENABLED=false) 안내는 줄마다가 아니라 목록 위에 한 번만
@@ -431,7 +533,7 @@ export default function AccountsOverview({
         // 보기를 받는 동안 — 카드로 그렸다가 목록으로 바뀌는 깜빡임을 막는다
         <SkeletonCards count={accounts.length} className={CARD_GRID} />
       ) : shownView === 'list' && accounts.length > 0 ? (
-        renderList(shown ?? [])
+        phone ? renderPhoneList(shown ?? []) : renderList(shown ?? [])
       ) : (
       <div className={`grid gap-3 ${CARD_GRID}`}>
         {(shown ?? []).map((item, index, list) => {

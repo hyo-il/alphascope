@@ -8,6 +8,7 @@ import LoadingOverlay from '../common/LoadingOverlay';
 import { useLeaveGuard } from '../../hooks/useLeaveGuard';
 import { CASH_MAX, type PaperAccount } from '../../types/paper';
 import { formatPrice } from '../../utils/formatters';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 export interface CreateAccountInput {
   name: string;
@@ -35,6 +36,8 @@ export default function CreateAccountForm({ onCreate, onDone, onCancel }: Props)
   const [balance, setBalance] = useState(10_000_000);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** 폰 · 패드 — 단추 줄은 다음 줄 오른쪽에 [취소] → [만들기](공통 3-2 · 테마 3-5 · 9-2 32 — v2.88.0). 1280 이상은 그대로 */
+  const touch = useLayoutMode() !== 'desk';
 
   const submit = async () => {
     setBusy(true);
@@ -81,18 +84,34 @@ export default function CreateAccountForm({ onCreate, onDone, onCancel }: Props)
         aria-label="초기 자금"
         value={String(balance)}
         onValue={(raw) => setBalance(raw === '' ? 0 : Number(raw))} />
-      {/* 손가락 화면 — [만들기] · [취소] 는 다음 줄(높이 44 인 입력 칸과 32 단추가 한 줄에 섞이지 않게) · 마우스 화면은 그리지 않음 */}
-      <span aria-hidden className="hidden touch:block touch:basis-full" />
-      <Button variant="primary" size="md"
-        onClick={() => void submit()}
-        disabled={busy}>
-        만들기
-      </Button>
-      {onCancel && (
-        <Button variant="secondary" size="md"
-          onClick={onCancel}>
-          취소
-        </Button>
+      {touch ? (
+        // 입력 칸(44)과 단추(32)가 한 줄에 섞이지 않게 다음 줄 · 사이 12(누르는 칸 44 겹침 0)
+        <div className="flex basis-full justify-end gap-3">
+          {onCancel && (
+            <Button variant="secondary" size="md" onClick={onCancel}>
+              취소
+            </Button>
+          )}
+          <Button variant="primary" size="md" onClick={() => void submit()} disabled={busy}>
+            만들기
+          </Button>
+        </div>
+      ) : (
+        <>
+          {/* 손가락 화면 — [만들기] · [취소] 는 다음 줄(높이 44 인 입력 칸과 32 단추가 한 줄에 섞이지 않게) · 마우스 화면은 그리지 않음 */}
+          <span aria-hidden className="hidden touch:block touch:basis-full" />
+          <Button variant="primary" size="md"
+            onClick={() => void submit()}
+            disabled={busy}>
+            만들기
+          </Button>
+          {onCancel && (
+            <Button variant="secondary" size="md"
+              onClick={onCancel}>
+              취소
+            </Button>
+          )}
+        </>
       )}
       {error && <span data-tone="error" className="text-xs text-danger">{error}</span>}
     </div>

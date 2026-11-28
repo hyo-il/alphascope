@@ -16,6 +16,10 @@ import Radio from '../ui/Radio';
 import { TOUCH_LIST_ROW } from '../ui/tokens';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 
+/** 4단계 고정 문구(지우지 않는다) — 1280 상자 둘 · 폰 · 패드 한 상자가 같은 글을 쓴다 */
+const WIZARD_PAPER_NOTE = '모의투자입니다 — 실제 돈은 움직이지 않습니다.';
+const WIZARD_PROFIT_NOTE = '어느 방법도 이 앱에서 돈을 번다고 확인된 적은 없습니다.';
+
 /**
  * 자동매매 **처음 켜기** 4단계 안내 — 계좌 → **매매 규칙** → 종목 → 확인.
  *
@@ -65,7 +69,9 @@ export default function AutoTradeWizard({
   const [busy, setBusy] = useState(false);
   const { rules } = useTradingRules();
   /** 폰 — 단계는 「1/4 · 계좌」 + 점(지금 · 지난 · 남은) · 제목 한 줄(넘치면 말줄임)은 폰 창(`ui/Dialog` 아래 판)이 맡는다 */
-  const phone = useLayoutMode() === 'phone';
+  const layout = useLayoutMode();
+  const phone = layout === 'phone';
+  const touch = layout !== 'desk';
 
   const accountId = choice === 'new' ? (created?.id ?? null) : existingId;
   const accountName =
@@ -309,11 +315,20 @@ export default function AutoTradeWizard({
                 {draft.dailyLossLimitPercent > 0 &&
                   ` 하루에 계좌가 ${draft.dailyLossLimitPercent}% 넘게 줄면 그날은 새로 매수하지 않습니다.`}
               </p>
-              {/* ⚠️ 고정 문구 — 지우지 않는다 */}
-              <p className="rounded-md bg-warning/10 px-3 py-1.5 text-caption text-warning">모의투자입니다 — 실제 돈은 움직이지 않습니다.</p>
-              <p className="rounded-md bg-warning/10 px-3 py-1.5 text-caption text-warning">
-                어느 방법도 이 앱에서 돈을 번다고 확인된 적은 없습니다.
-              </p>
+              {/* ⚠️ 고정 문구 — 지우지 않는다. 폰 · 패드는 두 글을 한 상자에(줄만 나눔 · v2.88.0 · 테마 R6 — 주황 상자 둘이 쌓였다) · 1280 이상은 상자 둘 그대로 */}
+              {touch ? (
+                <div className="space-y-1 rounded-md bg-warning/10 px-3 py-1.5 text-caption text-warning">
+                  <p>{WIZARD_PAPER_NOTE}</p>
+                  <p>{WIZARD_PROFIT_NOTE}</p>
+                </div>
+              ) : (
+                <>
+                  <p className="rounded-md bg-warning/10 px-3 py-1.5 text-caption text-warning">{WIZARD_PAPER_NOTE}</p>
+                  <p className="rounded-md bg-warning/10 px-3 py-1.5 text-caption text-warning">
+                    {WIZARD_PROFIT_NOTE}
+                  </p>
+                </>
+              )}
               <Button variant="secondary" size="sm"
                 onClick={() => setDetailOpen(true)}>
                 자세한 설정 열기

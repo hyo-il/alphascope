@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { LoaderCircle, Lock, PiggyBank, RefreshCw, Settings } from 'lucide-react';
-import { Button, Checkbox, ICON_SM, IconButton, PageHeader, Panel, ScrollTopShade, Segmented, SectionTitle } from '../ui';
+import { Button, Checkbox, ICON_SM, IconButton, InfoTip, PageHeader, Panel, ScrollTopShade, Segmented, SectionTitle } from '../ui';
 import { LIST_TABLE_ROW, PANEL_PAD, PHONE_DONUT_PX, PHONE_SUMMARY_VALUE, TABLE_HEAD_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
 import { useLayoutMode, useTouchScreen } from '../../hooks/useLayoutMode';
 import { Skeleton, SkeletonTable } from '../common/SkeletonLoader';
@@ -8,7 +8,7 @@ import LoadingOverlay from '../common/LoadingOverlay';
 import { usePolling } from '../../hooks/usePolling';
 import { useAssetIdleLock } from '../../hooks/useAssetIdleLock';
 import { changeColor, formatNumber, formatPrice, formatSigned, formatSignedMoney } from '../../utils/formatters';
-import { formatDate, formatDateTime } from '../../utils/dateFormat';
+import { formatDate, formatDateTime, formatTime } from '../../utils/dateFormat';
 import type { AssetCashManualRequest, AssetCashManualResult, AssetCashTradeExtra, AssetCashTradeOutcome, AssetDailyChange, AssetHistoryPoint, AssetHistoryRange, AssetHistoryResponse, AssetHolding, AssetSection, AssetSettings, AssetSheetData, AssetSheetFailure, AssetSummary, AssetTargetRatio, AssetNewHoldingPlan, AssetNewHoldingRequest, AssetNewHoldingResult, AssetNewHoldingTarget, AssetTradeRequest, AssetTradeSide, PurchaseActionResult } from '../../types/asset';
 import { RATIO_TAB_NOTICE } from '../../types/asset';
 import { modal } from '../../store/uiStore';
@@ -489,12 +489,12 @@ export default function AssetDashboard({
           phone ? (
             // 폰 — 본문 맨 위 한 줄: 왼쪽 읽은 시각 · 오른쪽 아이콘 단추 넷(툴팁 = 1280 의 글 · 누르는 칸 44 는 IconButton)
             <div className="flex min-w-0 flex-1 items-center gap-2" data-testid="asset-phone-head">
-              {/* 좁아 한 줄에 다 들어가지 않으면 「읽은 시각」 / 날짜 · 시각 두 줄(날짜 중간에서 꺾이지 않게 — 캡처 검토) */}
-              <span className="flex min-w-0 flex-wrap gap-x-1 text-caption leading-tight text-text-secondary tabular-nums">
+              {/* 한 줄 — 「읽은 시각 00:13」 + [?] 안에 날짜까지(v2.88.0 — 날짜 · 시각이 두 줄로 꺾였다) */}
+              <span className="flex min-w-0 items-center gap-1 text-caption text-text-secondary tabular-nums">
                 {summary && (
                   <>
-                    <span className="whitespace-nowrap">읽은 시각</span>
-                    <span className="whitespace-nowrap">{formatDateTime(summary.readAt)}</span>
+                    <span className="whitespace-nowrap">읽은 시각 {formatTime(summary.readAt)}</span>
+                    <InfoTip label="읽은 날짜">시트를 {formatDateTime(summary.readAt)} 에 읽었습니다.</InfoTip>
                   </>
                 )}
               </span>
@@ -764,6 +764,8 @@ function HistoryPanel({ pension, noteDisabled, onLocked }: { pension: boolean; n
   const [range, setRange] = useState<AssetHistoryRange>('1m');
   /** 손가락 화면 — 안내 글 「누르면」(R9) */
   const touch = useTouchScreen();
+  /** 폰 — 기간 고르기를 제목 아래 한 줄(폭 전체)로(v2.88.0 — 제목 옆에서는 카드 오른쪽 끝 밖으로 잘렸다) · 카드 높이 288 */
+  const phone = useLayoutMode() === 'phone';
   const [state, setState] = useState<{ points: AssetHistoryPoint[]; rows: AssetDailyChange[]; since: string | null } | { error: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -810,14 +812,20 @@ function HistoryPanel({ pension, noteDisabled, onLocked }: { pension: boolean; n
   const since = state && 'points' in state ? state.since : null;
   return (
     <>
-      <Panel className="flex h-64 flex-col gap-2">
+      <Panel className={`flex ${phone ? 'h-72' : 'h-64'} flex-col gap-2`}>
         <SectionTitle
           aside={busy && state != null ? <LoaderCircle {...ICON_SM} className="animate-spin" aria-label="받는 중" /> : undefined}
           info={`미국 애프터마켓이 끝난 뒤(두 시장이 모두 닫힌 때) 하루 한 번 총 자산을 기록합니다. 서버가 꺼져 있던 날은 비어 있습니다. ${touch ? '점을 누르면' : '점에 마우스를 올리면'} 그날 정확한 금액과 전날 기록 대비가 보입니다.`}
-          right={<Segmented size="sm" label="기간" options={RANGES} value={range} onChange={setRange} />}
+          right={phone ? undefined : <Segmented size="sm" label="기간" options={RANGES} value={range} onChange={setRange} />}
         >
           총 자산 추이
         </SectionTitle>
+        {/* 제목 [ⓘ] 과 사이 12 더(누르는 칸 44 겹침 0) */}
+        {phone && (
+          <div className="mt-3">
+            <Segmented size="sm" full label="기간" options={RANGES} value={range} onChange={setRange} />
+          </div>
+        )}
         <div className="relative min-h-0 flex-1">
           {state == null && <Skeleton className="h-full rounded-lg" />}
           {state && 'error' in state && <ErrorLine message={state.error} busy={busy} onRetry={() => void load()} />}

@@ -320,8 +320,9 @@ export function targets(): Target[] {
       before: (page: Page) => setAccountsView(page, 'list'),
       after: (page: Page) => setAccountsView(page, 'card'),
       open: async (page: Page) => {
-        await page.waitForSelector('tr[draggable=true]', { timeout: 8000 });
-        if (name !== 'account-목록-끄는중') return;
+        // 폰은 목록 보기도 카드(v2.88.0 — 끌기 없음 · ↑↓ 만)
+        await page.waitForSelector('tr[draggable=true], [data-card-list] [data-card]', { timeout: 8000 });
+        if (name !== 'account-목록-끄는중' || !(await page.locator('tr[draggable=true]').count())) return;
         await page.evaluate(() => {
           const rows = [...document.querySelectorAll('tr[draggable=true]')] as HTMLElement[];
           if (rows.length < 2) return;

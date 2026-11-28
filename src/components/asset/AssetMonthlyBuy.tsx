@@ -219,7 +219,7 @@ function AccountRow({ mb, a, writeEnabled, busyKey, note, onPress, onLinkPlan, p
           {a.name}
         </span>
         <StatusBadge status={a.status} at={a.at} />
-        <span className="ml-auto flex shrink-0 items-center justify-end gap-1 phone:basis-full phone:flex-wrap phone:gap-3" data-purchase-actions>
+        <span className="ml-auto flex shrink-0 items-center justify-end gap-1 phone:flex-wrap phone:gap-3" data-purchase-actions>
           <Actions
             status={a.status}
             canDone
@@ -238,7 +238,8 @@ function AccountRow({ mb, a, writeEnabled, busyKey, note, onPress, onLinkPlan, p
         <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${TOUCH_WRAP_GAP} pl-4 text-xs text-text-secondary ${LIST_ROW}`} data-testid="purchase-next" data-status={a.next.status}>
           <span className="tabular-nums">다음 차례 {dayText(mb.nextDay)}</span>
           {a.next.status !== 'todo' && <StatusBadge status={a.next.status} at={a.next.at} />}
-          <span className="ml-auto flex shrink-0 items-center justify-end gap-1 phone:basis-full phone:flex-wrap phone:gap-3" data-purchase-actions>
+          {/* 폰도 자리가 되면 「다음 차례」 글 옆 오른쪽(v2.88.0 — 단추만 혼자 한 줄을 차지해 빈칸이 컸다) · 모자라면 다음 줄 오른쪽 */}
+          <span className="ml-auto flex shrink-0 items-center justify-end gap-1 phone:flex-wrap phone:gap-3" data-purchase-actions>
             <Actions
               status={a.next.status}
               canDone={a.next.canDone}
