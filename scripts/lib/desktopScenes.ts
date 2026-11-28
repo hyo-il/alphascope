@@ -552,16 +552,32 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     },
     settle: 2500,
     afterStyle: 300,
-    stepWait: 600,
+    stepWait: 1200,
     snap: rootSnap,
     norm: noColorLine,
     runs: [
       {
         hash: '#/heatmap',
+        // 칸 이름 폭은 글꼴로 재는데(canvas) 글꼴 조각이 지도를 처음 그린 뒤에 오면 첫 지도는 대체 글꼴 폭이다(그 뒤 다시 그릴 때부터 바름 —
+        // `HeatmapView` measure). 글꼴이 다 온 뒤 시장을 바꿔 다시 그린 지도만 잰다(미국 → 국내 — 정답이 글꼴 도착 시각에 흔들리지 않게)
         steps: [
-          { name: '종목 지도 국내' },
+          {
+            name: '종목 지도 미국',
+            act: async (page, h) => {
+              // 견본 이름 · 업종 글자의 글꼴 조각을 모두 받아 둔다(칸에 안 그린 이름의 조각은 저절로 오지 않는다)
+              const text = (['kr', 'us'] as const).flatMap((m) => heatmapSample(m).cells.flatMap((c) => [c.name ?? '', c.symbol, c.sector])).join(' ');
+              await h.step('글꼴 조각 받기', () =>
+                page.evaluate(async (t: string) => {
+                  const family = getComputedStyle(document.body).fontFamily;
+                  await Promise.all([400, 500, 600].map((w) => document.fonts.load(`${w} 16px ${family}`, t)));
+                  await document.fonts.ready;
+                }, text),
+              );
+              await press(page, h, '미국', 'radio');
+            },
+          },
+          { name: '종목 지도 국내', act: (page, h) => press(page, h, '국내', 'radio') },
           { name: '종목 지도 보기 펼침', act: (page, h) => press(page, h, /^보기:/), leave: (page) => page.keyboard.press('Escape') },
-          { name: '종목 지도 미국', act: (page, h) => press(page, h, '미국', 'radio') },
         ],
       },
     ],
