@@ -57,6 +57,8 @@ export const TABLE_HEAD_ROW_PX = 36;
  * 평소에는 미리보기가 본문 칸의 40% 이고, 화면이 낮아 이 칸이 200px 보다 작아질 때만 미리보기가 커지고 목록이 그만큼 준다.
  */
 export const PREVIEW_CHART_MIN_H = 'min-h-[200px]';
+/** 폰 · 패드(v2.85.0 · 점검 81) — 미리보기 차트 칸 최소 240(테마 폰 차트 최소 `PHONE_CHART_MIN_PX` 와 같은 값 · 1280 은 위 200 그대로) */
+export const PREVIEW_CHART_MIN_H_TOUCH = 'min-h-[240px]';
 
 /**
  * 표 (기준표 「표」 규칙) — **화면은 꽉 채우되 숫자 칸은 내용 폭 + 고정 여백**, 남는 폭은 이름(종목) 칸이 가져간다.

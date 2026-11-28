@@ -1,5 +1,6 @@
 import { Segmented } from '../ui';
-import { PREVIEW_CHART_MIN_H } from '../ui/tokens';
+import { PREVIEW_CHART_MIN_H, PREVIEW_CHART_MIN_H_TOUCH } from '../ui/tokens';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { useEffect, useRef, useState } from 'react';
 import LiteCandleChart, { LITE_CHART_MAS } from '../chart/LiteCandleChart';
 import { InlineSpinner } from '../common/LoadingOverlay';
@@ -75,13 +76,15 @@ const earningsMemo = new Map<string, NextEarnings>();
 /** 스윙 "실적 14일 이내" 경고와 같은 기준 */
 const EARNINGS_WARN_DAYS = 14;
 
-function EarningsLine({ info, symbol }: { info: NextEarnings | null | undefined; symbol: string }) {
-  if (info === undefined) return <p className="text-caption text-text-muted">실적일 확인 중…</p>;
-  if (!info || !info.date || info.daysUntil == null) return <p className="text-caption text-text-muted/70">실적일 정보 없음</p>;
+/** `line`(폰 · v2.85.0 · 점검 80) — 봉 단추 줄 아래 폭 전체 한 줄(말줄임 없이 · 봉 단추 옆에서 4줄로 꺾이던 것) */
+function EarningsLine({ info, symbol, line = false }: { info: NextEarnings | null | undefined; symbol: string; line?: boolean }) {
+  const at = line ? ' basis-full whitespace-nowrap' : '';
+  if (info === undefined) return <p className={`text-caption text-text-muted${at}`} data-earnings-line>실적일 확인 중…</p>;
+  if (!info || !info.date || info.daysUntil == null) return <p className={`text-caption text-text-muted/70${at}`} data-earnings-line>실적일 정보 없음</p>;
   const when = info.daysUntil === 0 ? '오늘' : `D−${info.daysUntil}`;
   const soon = info.daysUntil <= EARNINGS_WARN_DAYS;
   return (
-    <p className={`text-caption ${soon ? 'font-medium text-warning' : 'text-text-secondary'}`}>
+    <p className={`text-caption ${soon ? 'font-medium text-warning' : 'text-text-secondary'}${at}`} data-earnings-line>
       {/* 날짜는 시장 날짜 문자열(YYYY-MM-DD) 그대로 — 앱 공통 표기 */}
       실적 발표 {info.date}
       {/* 미국 종목은 미국 날짜(D−N 도 미국 날짜로 센다 — 서버 /api/earnings/next) · 문장 안 모양 · 양쪽 공백 한 칸 */}
@@ -126,6 +129,9 @@ export default function RankingPreview({
   const refreshCtl = useRef<AbortController | null>(null);
   const keyRef = useRef('');
   const [earnings, setEarnings] = useState<NextEarnings | null | undefined>(undefined);
+  const mode = useLayoutMode();
+  /** 폰: 실적 글은 머리 아래 한 줄 */
+  const phone = mode === 'phone';
 
   useEffect(() => {
     if (!symbol) return;
@@ -273,7 +279,7 @@ export default function RankingPreview({
 
   return (
     <section className="flex min-w-0 flex-1 flex-col rounded-xl bg-bg-secondary" aria-label="종목 미리보기">
-      <header className={`flex shrink-0 items-center gap-2 px-3 ${EDGE_Y.both}`}>
+      <header className={`flex shrink-0 items-center gap-2 px-3 ${EDGE_Y.both}${phone ? ' flex-wrap' : ''}`}>
         {row ? (
           <div className="min-w-0 flex-1">
             <StockName symbol={row.symbol} name={row.name ?? undefined} className="text-sm font-semibold text-text-primary" />
@@ -281,7 +287,7 @@ export default function RankingPreview({
               <span className="text-text-primary">{price != null ? formatPrice(price, row.currency) : '—'}</span>{' '}
               {changeRate != null && <span className={changeColor(changeRate)}>{formatPercent(changeRate)}</span>}
             </p>
-            <EarningsLine info={earnings} symbol={row.symbol} />
+            {!phone && <EarningsLine info={earnings} symbol={row.symbol} />}
           </div>
         ) : (
           <p className="flex flex-1 items-center gap-1.5 text-xs text-text-muted">
@@ -295,6 +301,7 @@ export default function RankingPreview({
           </p>
         )}
         <Segmented label="봉" size="sm" value={timeframe} onChange={onTimeframeChange} options={PREVIEW_TIMEFRAMES.map((t) => ({ value: t.id, label: t.label }))} />
+        {phone && row && <EarningsLine info={earnings} symbol={row.symbol} line />}
       </header>
       {/* 범례 — 아래 여백 = 헤더 위 여백(EDGE_Y · 차트에 붙지 않게). 이름은 그리는 봉 간격으로(분봉 = 5봉선) — 메인 차트 · 기업 비교와 같은 함수 */}
       <div className={`flex shrink-0 gap-2 px-3 pt-1 ${EDGE_Y.bottom} text-caption`}>
@@ -305,7 +312,7 @@ export default function RankingPreview({
         ))}
       </div>
       {/* 캔들 + 거래량 칸 — 최소 높이(`PREVIEW_CHART_MIN_H`). 바깥 칸들이 min-h-0 이 아니어서 이 최소 높이가 미리보기 높이를 밀어 올린다 */}
-      <div className={`relative ${PREVIEW_CHART_MIN_H} flex-1`}>
+      <div className={`relative ${mode === 'desk' ? PREVIEW_CHART_MIN_H : PREVIEW_CHART_MIN_H_TOUCH} flex-1`}>
         {/*
           차트는 종목이 없어도 마운트해 둔다 — 인스턴스 하나를 계속 쓴다.
           absolute 로 띄운다 — 캔버스 높이가 칸의 최소 높이(내용 크기)로 올라가면 한번 커진 차트가 줄지 않는다(40% 가 깨짐)
@@ -318,6 +325,7 @@ export default function RankingPreview({
             datasetKey={key}
             onReachStart={loadOlder}
             livePrice={shown.key === key ? live?.close : null}
+            touchLabels={mode !== 'desk'}
           />
         </div>
         {loadingOlder && (

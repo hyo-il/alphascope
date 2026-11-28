@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CandlestickSeries,
   HistogramSeries,
@@ -37,6 +37,8 @@ import { liveCandle } from '../../utils/liveCandle';
  * - 분봉이면 시간축 · 십자선 시각을 메인 차트와 같은 모양으로(`dateTimeOptions`). 일 · 주 · 월은 라이브러리 기본 그대로.
  *   ⚠️ 십자선 시각(`timeFormatter`)은 한 번 넣으면 라이브러리 기본으로 되돌릴 수 없다(옵션 합치기가 undefined 를 건너뜀) —
  *   그래서 분봉 ↔ 일·주·월이 **바뀔 때만** 차트를 새로 만든다(봉 버튼을 누를 때뿐 · 종목을 훑을 때는 그대로 하나).
+ * - `touchLabels`(폰 · 패드 — 실시간 순위 미리보기 · v2.85.0 · 점검 81): 일 · 주 · 월도 십자선 시각을 앱 형식(`dateTimeOptions`)으로,
+ *   십자선 가격 칸은 오른쪽 축(현재가 칸과 같은 자리 — 가렸다) 대신 차트 **왼쪽**에 그린다. 1280 은 그대로(이 값 없이 그리는 DOM 도 같음).
  */
 
 /** 이동평균은 비교용이라 프런트에서 낸다 — 지표 엔진(5001)을 네 번 부르지 않는다. */
@@ -69,6 +71,7 @@ export default function LiteCandleChart({
   datasetKey,
   onReachStart,
   livePrice,
+  touchLabels = false,
 }: {
   candles: Candle[];
   barSpacing?: number;
@@ -82,7 +85,11 @@ export default function LiteCandleChart({
   onReachStart?: () => void;
   /** 현재가 — 마지막 봉 종가 · 고가 · 저가를 고친다(20% 넘게 다르면 무시). 이 `candles` 와 같은 종목 값만 넘긴다 */
   livePrice?: number | null;
+  /** 폰 · 패드 — 십자선 시각 앱 형식 · 십자선 가격 칸은 왼쪽(위 머리글) */
+  touchLabels?: boolean;
 }) {
+  /** 왼쪽 십자선 가격 칸(touchLabels) — 십자선이 가격 칸(위 칸) 안에 있을 때만 */
+  const [cross, setCross] = useState<{ y: number; text: string } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -109,7 +116,8 @@ export default function LiteCandleChart({
       timeScale: { ...BASE_CHART_OPTIONS.timeScale, barSpacing, rightOffset: 2 },
       autoSize: true,
     });
-    if (intraday) chart.applyOptions(dateTimeOptions(true));
+    if (intraday || touchLabels) chart.applyOptions(dateTimeOptions(intraday));
+    if (touchLabels) chart.applyOptions({ crosshair: { horzLine: { labelVisible: false } } });
     drawnRef.current = { key: undefined, count: 0, first: null };
     interactedRef.current = false;
 
@@ -151,6 +159,15 @@ export default function LiteCandleChart({
     container.addEventListener('wheel', mark, { passive: true });
     container.addEventListener('touchstart', mark, { passive: true });
 
+    if (touchLabels)
+      chart.subscribeCrosshairMove((param) => {
+        const y = param.point?.y;
+        const paneH = chart.panes()[0]?.getHeight() ?? 0;
+        const price = y != null && y >= 0 && y <= paneH ? candleSeries.coordinateToPrice(y) : null;
+        setCross(price == null || y == null ? null : { y, text: candleSeries.priceFormatter().format(price) });
+      });
+    setCross(null);
+
     chartRef.current = chart;
     candleSeriesRef.current = candleSeries;
     volumeSeriesRef.current = volumeSeries;
@@ -166,7 +183,7 @@ export default function LiteCandleChart({
       maSeriesRef.current = [];
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- barSpacing 은 처음 값만 쓴다
-  }, [intraday]);
+  }, [intraday, touchLabels]);
 
   // 데이터 갱신
   // 가격 자릿수는 통화로 — 원화는 소수점 없이
@@ -234,5 +251,19 @@ export default function LiteCandleChart({
     series.update({ time: toChartTime(next.timestamp), open: next.open, high: next.high, low: next.low, close: next.close });
   }, [livePrice, candles, intraday]);
 
-  return <div ref={containerRef} data-testid="lite-candle-chart" className="h-full w-full" />;
+  if (!touchLabels) return <div ref={containerRef} data-testid="lite-candle-chart" className="h-full w-full" />;
+  return (
+    <div className="relative h-full w-full">
+      <div ref={containerRef} data-testid="lite-candle-chart" className="h-full w-full" />
+      {cross && (
+        <span
+          data-testid="lite-cross-price"
+          className="pointer-events-none absolute left-1 z-[2] rounded bg-bg-elevated px-1 text-caption tabular-nums text-text-primary"
+          style={{ top: Math.max(0, cross.y - 9) }}
+        >
+          {cross.text}
+        </span>
+      )}
+    </div>
+  );
 }

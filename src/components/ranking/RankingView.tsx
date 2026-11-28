@@ -17,6 +17,7 @@ import { changeColor, formatCompact, formatCompactMoney, formatPercent, formatPr
 import RankingPreview, { isPreviewTimeframe, type PreviewTimeframe } from './RankingPreview';
 import { marketByKstTime } from '../../utils/marketDate';
 import ScrollTable from '../ui/ScrollTable';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /**
  * 📶 실시간 순위 — 토스 거래대금·거래량·상승률·하락률 상위 100(`/api/rankings/live`, 서버 30초 캐시).
@@ -36,6 +37,8 @@ const PREVIEW_HEIGHT = 'basis-[40%]';
 
 export default function RankingView({ onOpen }: { onOpen: (symbol: string, timeframe: PreviewTimeframe) => void }) {
   // 열 때마다 한국 시간으로 고른다(08:00 ~ 미국 프리장 시작(서머타임 17:00 · 아니면 18:00) 국내, 그 밖 미국) — 직접 바꾸면 이 화면에 있는 동안만 유지
+  /** 폰 · 패드(v2.85.0 · 점검 90 · 98): 고르기 줄이 꺾일 때 줄 사이 24 · 표 줄 44 — 누르는 칸(44)이 위아래로 겹치지 않게. 1280 은 그대로 */
+  const touch = useLayoutMode() !== 'desk';
   const [market, setMarket] = useState<LiveRankingMarket>(() => marketByKstTime());
   const [kind, setKind] = useState<LiveRankingKind>('amount');
   const [data, setData] = useState<LiveRankingResponse | null>(null);
@@ -138,7 +141,7 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
     <div className={`flex h-full flex-col ${PANEL_PAD}`}>
       {/* 제목 줄 / 고르기 줄을 나눈다 (디자인 규칙 7) */}
       <PageTitle className="shrink-0 pb-2 text-base font-semibold text-text-primary">실시간 순위</PageTitle>
-      <header className="mb-2 flex shrink-0 flex-wrap items-center gap-2">
+      <header className={`mb-2 flex shrink-0 flex-wrap items-center ${touch ? 'gap-x-2 gap-y-6' : 'gap-2'}`}>
         <Segmented
           label="시장"
           size="sm"
@@ -233,7 +236,7 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
                     onClick={() => open(row.symbol)}
                     className={`cursor-pointer border-b border-border/30 transition-colors hover:bg-bg-tertiary/60 ${
                       active === index ? 'bg-bg-tertiary' : ''
-                    }`}
+                    }${touch ? ' h-11' : ''}`}
                   >
                     <td className="py-2.5 pl-2 pr-1 text-right tabular-nums text-text-muted">{row.rank}</td>
                     <td className="text-center">
@@ -275,7 +278,7 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
           {data && data.rows.length > FIRST_PAGE && (
             <Button variant="secondary" size="sm"
               onClick={() => setShowAll((v) => !v)}
-              className="w-full">
+              className={touch ? 'mt-2 w-full' : 'w-full'}>
               {showAll ? '50위까지만 보기' : `더 보기 (+${data.rows.length - FIRST_PAGE})`}
             </Button>
           )}
