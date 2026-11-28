@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge, InfoTip, NumberField, PageHeader, SectionTitle, Select } from '../ui';
 import { LIST_TABLE_ROW, LIST_TABLE_ROW_H, PANEL_PAD, TABLE_HEAD_ROW, TABLE_HEAD_ROW_PX, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP, TABLE_NUM_GAP_TIGHT } from '../ui/tokens';
 import StockName from '../common/StockName';
@@ -35,6 +35,9 @@ import { changeColor, formatSigned, formatUsdShort } from '../../utils/formatter
 import { MIN_TURNOVER_MAX, US_HALTS_FAIL_WARN, type UsHaltFetchStatus, type UsHaltRow, type UsHaltsResponse, type UsOngoingHaltRow } from '../../types/usHalts';
 import type { LiveRankingResponse } from '../../types/ranking';
 import ScrollTable from '../ui/ScrollTable';
+import DataCard, { DataCardList } from '../ui/DataCard';
+import { DATA_CARD, DATA_CARD_GRID } from '../ui/tokens';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /**
  * 실험실 > 거래정지 (v2.55.0) — **미국 정규장에** **지금 멈춰 있는** 미국 종목(오늘 · 며칠째) · 사유 · 정지 시각 · 예상 재개(한국 시간) · 방향(추정) · 오늘 최대 5분 거래대금.
@@ -194,6 +197,8 @@ export default function UsHaltsView({ onSelectSymbol }: { onSelectSymbol: (symbo
   /** 화면을 처음 받은 서버 시각 */
   const openedAt = useRef<number | null>(null);
   const { watchlist } = useWatchlist();
+  /** 폰은 표 대신 카드(v2.87.0 · 테마 4-1 「거래정지」) — 패드 · 1280 이상은 표 그대로 */
+  const phone = useLayoutMode() === 'phone';
   /** 숨긴 줄을 이 화면에서만 잠시 다 보임(저장하지 않음) */
   const [showHidden, setShowHidden] = useState(false);
   /** 숨기기 기준 — 저장에 성공한 값(처음은 서버 값). undefined = 아직 모름 */
@@ -347,11 +352,17 @@ export default function UsHaltsView({ onSelectSymbol }: { onSelectSymbol: (symbo
               <div className="mt-4 mb-6 space-y-2" data-ongoing-section>
                 <SectionTitle>며칠째 정지 중 ({ongoing.groups.length})</SectionTitle>
                 {notice(ongoing.hiddenCount)}
-                {ongoing.shown.length > 0 && <OngoingTable groups={ongoing.shown} watchlist={watchlist} onSelectSymbol={onSelectSymbol} />}
+                {ongoing.shown.length > 0 &&
+                  (phone ? (
+                    <OngoingCards groups={ongoing.shown} watchlist={watchlist} onSelectSymbol={onSelectSymbol} />
+                  ) : (
+                    <OngoingTable groups={ongoing.shown} watchlist={watchlist} onSelectSymbol={onSelectSymbol} />
+                  ))}
                 <p className="text-caption text-text-muted">
                   최근 30일 안에 시작된 정지만 보입니다(그보다 오래된 정지는 저장하지 않습니다).
                   {/* 칸이 5줄에서 끝나 보여 — 숨은 줄이 있다고 글자로도 적는다(이 줄은 늘 있어 칸 아래 「지금 정지 중」 표 자리가 바뀌지 않는다) */}
-                  {ongoing.shown.length > ONGOING_ROWS && ` 5줄씩 보입니다 — 칸 안에서 스크롤하면 나머지 ${ongoing.shown.length - ONGOING_ROWS}줄이 보입니다.`}
+                  {/* 폰 카드는 칸 안 스크롤이 없다(모두 보임) */}
+                  {!phone && ongoing.shown.length > ONGOING_ROWS && ` 5줄씩 보입니다 — 칸 안에서 스크롤하면 나머지 ${ongoing.shown.length - ONGOING_ROWS}줄이 보입니다.`}
                 </p>
               </div>
             );
@@ -389,7 +400,8 @@ export default function UsHaltsView({ onSelectSymbol }: { onSelectSymbol: (symbo
               <>
                 {/* 며칠째 정지 중 — 오늘 표 위 */}
                 {ongoingSection}
-                <div className="mb-2">
+                {/* 폰 — 제목 [ⓘ] 의 누르는 칸 44 가 아래 카드와 겹치지 않게 사이 12 */}
+                <div className="mb-2 phone:mb-3">
                   {/* 받기 실패 중 · 순위를 아직 모르면 개수를 적지 않는다 — 「(0)」 과 「알 수 없습니다」 가 엇갈리지 않게 */}
                   <SectionTitle info={HALTS_DELAY_TIP}>{fetchBad(data.status) || hits === undefined || unknown ? '지금 정지 중' : `지금 정지 중 (${today.groups.length})`}</SectionTitle>
                 </div>
@@ -419,9 +431,13 @@ export default function UsHaltsView({ onSelectSymbol }: { onSelectSymbol: (symbo
                   </p>
                 )}
                 {hits !== undefined && today.hiddenCount > 0 && <div className="mb-2">{notice(today.hiddenCount)}</div>}
-                {hits !== undefined && today.shown.length > 0 && (
-                  <HaltTable groups={today.shown} now={now} watchlist={watchlist} hits={hits} rankView={rankView.view} onSelectSymbol={onSelectSymbol} />
-                )}
+                {hits !== undefined &&
+                  today.shown.length > 0 &&
+                  (phone ? (
+                    <HaltCards groups={today.shown} now={now} watchlist={watchlist} hits={hits} rankView={rankView.view} onSelectSymbol={onSelectSymbol} />
+                  ) : (
+                    <HaltTable groups={today.shown} now={now} watchlist={watchlist} hits={hits} rankView={rankView.view} onSelectSymbol={onSelectSymbol} />
+                  ))}
               </>
             );
           })()}
@@ -577,7 +593,8 @@ function RankFilter({
   const session =
     closed?.open != null && closed.close != null ? `한국 ${kstClockText(closed.open).slice(0, 5)}~${kstClockText(closed.close).slice(0, 5)}` : '미국 09:30~16:00 ET';
   return (
-    <div className="flex items-center gap-2" data-rank-filter data-rank-closed={closed ? '' : undefined}>
+    // 손가락 화면 — [ⓘ] 의 누르는 칸 44 가 옆 고르기 칸과 겹치지 않게 사이 16(v2.87.0 · 테마 6절)
+    <div className="flex items-center gap-2 touch:gap-4" data-rank-filter data-rank-closed={closed ? '' : undefined}>
       {/* 흐린 칸 위 마우스 → 툴팁(흐린 칸 자체는 마우스 이벤트를 받지 않는다) */}
       <div className="flex items-center gap-2" onMouseEnter={() => closed && setHover(true)} onMouseLeave={() => setHover(false)}>
       <Select
@@ -1039,5 +1056,170 @@ function OngoingTable({
         <div aria-hidden className="pointer-events-none absolute bottom-0 left-0 right-2 h-8 rounded-bl-lg bg-gradient-to-t from-bg-primary to-transparent" data-ongoing-more />
       )}
     </div>
+  );
+}
+
+/**
+ * 폰 거래정지 카드(v2.87.0 · 테마 4-1 「거래정지」) — 오늘 표 · 며칠째 표가 같이 쓴다.
+ * - 줄 1: (순위가 있으면 「상승 3위 · +45.2%」) 종목 이름 + 코드 · 관심 · 보유 | 상태 딱지.
+ * - 줄 2: 2 × 2 칸 — 사유 · 정지 · 며칠째 · 재개(매수 판단 카드와 같은 모양 `DATA_CARD_GRID`).
+ * - 줄 3: 표에 있던 나머지 값(방향(추정) · 거래대금 — 표 칸을 잃지 않게).
+ * - 카드를 누르면 표의 종목 이름을 누른 것과 같은 일(`onSelectSymbol` — 차트). 토스에 없는 종목은 표처럼 누를 수 없다(카드가 단추가 아님).
+ */
+function HaltCard({
+  h,
+  watched,
+  rank,
+  status,
+  cells,
+  extra,
+  onSelectSymbol,
+}: {
+  h: UsHaltRow;
+  watched: boolean;
+  rank?: ReactNode;
+  status: ReactNode;
+  cells: [string, ReactNode][];
+  extra?: ReactNode;
+  onSelectSymbol: (symbol: string) => void;
+}) {
+  const symbol = h.rawIssueSymbol.trim();
+  const name = h.inToss ? h.catalogName ?? (h.rawIssueName.trim() || null) : h.rawIssueName.trim() || null;
+  const body = (
+    <>
+      {/* 줄 1 — 이름은 말줄임 대신 줄바꿈(폰 폭에서 긴 영문 이름이 「Very Long…」 로 잘려 종목을 알아보기 어려웠다 · 테마 9-1 R10) */}
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          {rank}
+          <StockName symbol={symbol} name={name} wrap className={`text-sm font-semibold ${h.inToss ? 'text-text-primary' : 'text-text-secondary'}`} />
+          {watched && <Badge>관심</Badge>}
+          {h.held && <Badge>보유</Badge>}
+        </span>
+        <span className="shrink-0">{status}</span>
+      </div>
+      <div className={DATA_CARD_GRID} data-card-values>
+        {cells.map(([label, value]) => (
+          <span key={label} className="flex min-w-0 items-baseline justify-between gap-2">
+            <span className="shrink-0 text-caption text-text-secondary">{label}</span>
+            {/* 덩어리(시각 · 「재개(공지)」)는 끊지 않고 덩어리 사이에서만 줄바꿈 — 「재개(」 「공지)」 로 끊기면 시각과 겹쳤다 */}
+            <span className="min-w-0 break-keep text-right text-xs text-text-primary [&_span]:whitespace-nowrap">{value}</span>
+          </span>
+        ))}
+      </div>
+      {extra != null && <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-caption text-text-secondary">{extra}</div>}
+    </>
+  );
+  if (!h.inToss)
+    return (
+      <div className={DATA_CARD} data-card data-halt-card={symbol} data-tip="토스에 없는 종목" aria-disabled="true">
+        {body}
+      </div>
+    );
+  return (
+    <div data-halt-card={symbol}>
+      <DataCard label={`${symbol} 차트 보기`} onOpen={() => onSelectSymbol(symbol)}>
+        {body}
+      </DataCard>
+    </div>
+  );
+}
+
+/** 폰 「지금 정지 중」 카드 목록 — 표(`HaltTable`)와 같은 줄 · 같은 값 */
+function HaltCards({
+  groups,
+  now,
+  watchlist,
+  hits,
+  rankView,
+  onSelectSymbol,
+}: {
+  groups: HaltGroup<UsHaltRow>[];
+  now: number;
+  watchlist: string[];
+  hits: Map<string, HaltRankHit> | null;
+  rankView: HaltRankView;
+  onSelectSymbol: (symbol: string) => void;
+}) {
+  return (
+    <DataCardList>
+      {groups.map(({ latest: h, earlier }) => {
+        const symbol = h.rawIssueSymbol.trim();
+        const hit = hits ? rankHitOf(hits, symbol) : null;
+        return (
+          <HaltCard
+            key={h.id}
+            h={h}
+            watched={watchlist.includes(symbol)}
+            rank={hit ? <span className="shrink-0"><RankCell hit={hit} showSide={rankView === 'top'} /></span> : undefined}
+            status={<Badge tone="warning">정지 중</Badge>}
+            cells={[
+              ['사유', <ReasonText key="r" h={h} />],
+              ['정지', <span key="t" className="tabular-nums" data-tip={etTitle(h.rawHaltDate, h.rawHaltTime)}>{kstClockText(h.haltAtMs)}</span>],
+              ['며칠째', '오늘'],
+              ['재개', <ResumeCell key="z" resume={expectedResume({ ...h, rawReasonCode: codeOf(h) }, now)} />],
+            ]}
+            extra={
+              <>
+                <span className="inline-flex items-center gap-1">방향 <DirectionText h={h} /></span>
+                <span className="inline-flex items-center gap-1">거래대금 <TurnoverText halts={[h, ...earlier]} /></span>
+              </>
+            }
+            onSelectSymbol={onSelectSymbol}
+          />
+        );
+      })}
+    </DataCardList>
+  );
+}
+
+/** 폰 「며칠째 정지 중」 카드 목록 — 표(`OngoingTable`)와 같은 차례(관심 · 보유가 위 · 그다음 오래된 정지부터) · 칸 안 스크롤 없음 */
+function OngoingCards({
+  groups,
+  watchlist,
+  onSelectSymbol,
+}: {
+  groups: HaltGroup<UsOngoingHaltRow>[];
+  watchlist: string[];
+  onSelectSymbol: (symbol: string) => void;
+}) {
+  const mine = (h: UsHaltRow) => watchlist.includes(h.rawIssueSymbol.trim()) || h.held;
+  const sorted = [...groups].sort((a, b) => Number(mine(b.latest)) - Number(mine(a.latest)) || a.latest.haltAtMs - b.latest.haltAtMs);
+  return (
+    <DataCardList>
+      {sorted.map(({ latest: h, earlier }) => (
+        <HaltCard
+          key={h.id}
+          h={h}
+          watched={watchlist.includes(h.rawIssueSymbol.trim())}
+          status={
+            h.unlisted ? (
+              <span className="inline-flex items-center gap-1 text-caption text-text-muted">
+                상태 모름
+                <InfoTip label="상태 모름 설명">Nasdaq 목록에서 사라져 풀렸는지 알 수 없습니다.</InfoTip>
+              </span>
+            ) : (
+              <Badge tone="warning">정지 중</Badge>
+            )
+          }
+          cells={[
+            ['사유', <ReasonText key="r" h={h} />],
+            ['정지', <span key="t" className="tabular-nums" data-tip={etTitle(h.rawHaltDate, h.rawHaltTime)}>{kstMonthDayTime(h.haltAtMs)}</span>],
+            ['며칠째', <span key="d" className="tabular-nums">{h.daysHalted}일째</span>],
+            [
+              '재개',
+              h.resumeAtMs != null ? (
+                <span key="z" className="tabular-nums" data-tip={etTitle(h.rawResumptionDate || h.rawHaltDate, h.rawResumptionTradeTime)}>
+                  {kstMonthDayTime(h.resumeAtMs)} <span className="text-caption text-text-muted">(공지)</span>
+                </span>
+              ) : (
+                <span key="z" className="text-text-muted">정해진 시각 없음</span>
+              ),
+            ],
+          ]}
+          extra={<span className="inline-flex items-center gap-1">거래대금 <TurnoverText halts={[h, ...earlier]} /></span>}
+          onSelectSymbol={onSelectSymbol}
+        />
+      ))}
+    </DataCardList>
   );
 }
