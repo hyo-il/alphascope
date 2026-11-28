@@ -198,7 +198,7 @@ await part('1. 원래 폴더 시험', async () => {
   const ignored = spawnSync('git', ['check-ignore', '-q', 'reports/diagnose-test/x.md'], { cwd: root }).status === 0;
   check('[1] reports/diagnose-test 는 git 이 무시하는 자리', ignored);
   // DIAGNOSE_OUTPUT_DIR 이 없을 때 — 지금과 같다(맥 = 관리 루트 docs/analysis · 오라클 = 앱 폴더 reports)
-  const appRoot = '/home/ubuntu/projects/alphascope/app';
+  const appRoot = '/srv/oracle-app'; // 오라클 앱 폴더 자리(가짜 — 경로 이름은 `deploy/paths.sh` 한 곳)
   const mac = outputDirFor({ hostname: 'hyone-mac', platform: 'darwin', root });
   const oracle = outputDirFor({ hostname: 'alphascope-server', platform: 'linux', root: appRoot });
   check('[1] 변수 없음 · 맥 → 관리 루트 docs/analysis(지금과 같음)', mac.server === 'mac' && mac.dir === mgmtAnalysis, JSON.stringify(mac));

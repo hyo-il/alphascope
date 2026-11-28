@@ -174,10 +174,10 @@ const split = splitTests(root, names);
   else {
     const text = fs.readFileSync(md, 'utf8');
     const bytes = fs.statSync(md).size;
-    // v2.83.0 — 2-4 기계 검사 순서(제자리 수정) · 1280 그대로 = desktop:test
-    const rules = [/`npm run check:quick`/, /--changed <기준> --run/, /--failed --also/, /전부는 배포 전 차수 한 번/, /--plan 8` → `--batch 1 … n`/, /Bash 한 번에 묶음 하나/, /5분 넘는 시험은 혼자/, /1280 그대로 = `desktop:test`/];
+    // v2.85.0 — 2-4 기계 검사 순서(제자리 수정 · 사용자 결정 2026-11-28 「브라우저 시험은 고친 부분만」) · 1280 그대로 = desktop:test
+    const rules = [/`npm run check:quick`/, /그 차수의 새 시험[^\n]*`desktop:test`/, /--failed --also/, /브라우저 시험은 고친 부분만/, /사용자가 요청할 때만/, /Bash 한 번에 묶음 하나/, /5분 넘는 시험은 혼자/, /1280 그대로 = `desktop:test`/];
     const miss = rules.filter((re) => !re.test(text)).map(String);
-    check(`[154-7] CLAUDE.md ${bytes}바이트 < 25,000 · 2-4 규칙 줄(v2.83.0 순서)`, bytes < 25_000 && miss.length === 0, miss.join(' · '));
+    check(`[154-7] CLAUDE.md ${bytes}바이트 < 25,000 · 2-4 규칙 줄(v2.85.0 순서)`, bytes < 25_000 && miss.length === 0, miss.join(' · '));
   }
 }
 
