@@ -2429,6 +2429,8 @@ export function measure() {
     if (!visible(el) || offscreen(el)) continue;
     const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
     if (!hasText) continue;
+    // 화면 읽기용으로만 남긴 글(`sr-only` — 1 × 1 로 잘라 숨김 · v2.89.0 1280 이상 화면 안 제목)은 보이는 글이 아니다
+    if (el.closest('.sr-only')) continue;
     const cs = getComputedStyle(el);
     const he = el as HTMLElement;
     if (!(cs.overflowX === 'hidden' || cs.overflowX === 'clip') || he.scrollWidth <= he.clientWidth + 1) continue;
