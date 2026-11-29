@@ -331,11 +331,12 @@ check(
     // 146차: 폰 「종목 찾기」 · 「시황」 창(Dialog title) 둘을 더해 95 → 97 — 문서에 그 줄을 더함
     // 157차: 캡처 창이 공용 Dialog(title) 가 되어 97 → 98 — 문서에 그 줄을 더함
     // 161차: 폰 종목 지도 [보기] 아래 판(Dialog title) 하나를 더해 98 → 99 — 문서에 그 줄을 더함
+    // 164차: 빈 상태(EmptyState title) 13곳을 더해 99 → 112 — 문서에 그 줄을 더함(165차에 맞춤)
     const key = (f: string, t: string, v: string) => `${f}|${t}|${v.replace(/\s+/g, ' ').slice(0, 60)}`;
     const want = keep.map((r) => key(r.file, r.tag, r.value.replace(/…$/, ''))).sort();
     const have = attrs.map((a) => key(a.file, a.tag, a.value)).sort();
     const sameKeep = want.length === have.length && want.every((w, i) => have[i].startsWith(w.slice(0, w.length)));
-    check(`[128-7] [129-1] 남은 title= ${grepCount}곳 = 툴팁 아닌 부품 속성 ${attrs.length}곳 = 문서 「바꾸지 않음」 ${keep.length}줄(99 · 파일 · 요소 · 값 같음)`, grepCount === attrs.length && keep.length === 99 && attrs.length === 99 && sameKeep, `${grepCount} · ${attrs.length} · ${keep.length} · 다른 첫 줄 ${want.find((w, i) => !have[i]?.startsWith(w)) ?? ''}`);
+    check(`[128-7] [129-1] 남은 title= ${grepCount}곳 = 툴팁 아닌 부품 속성 ${attrs.length}곳 = 문서 「바꾸지 않음」 ${keep.length}줄(112 · 파일 · 요소 · 값 같음)`, grepCount === attrs.length && keep.length === 112 && attrs.length === 112 && sameKeep, `${grepCount} · ${attrs.length} · ${keep.length} · 다른 첫 줄 ${want.find((w, i) => !have[i]?.startsWith(w)) ?? ''}`);
     // 바꾼 91곳 — 파일 안에 문서가 정한 속성(data-tip · data-tip-clip)과 그 값이 있다.
     // 줄 번호로 찾지 않는다(130차 — 줄이 밀리면 시험이 틀린 곳을 본다). 값으로 찾는다(공백 무시 · 문서의 「…」 앞까지).
     // 130차: 「아이콘 버튼」 줄은 공용 IconButton 으로 바뀌면 그 값이 `label` 로 간다(IconButton 이 data-tip = label).

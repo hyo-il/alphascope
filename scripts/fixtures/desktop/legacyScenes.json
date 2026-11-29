@@ -701,7 +701,7 @@
    "test": "mobiletouch:test",
    "check": "[147-1]",
    "size": "1280x1080",
-   "name": "떠 있는 시계",
+   "name": "시황 띠 시계",
    "elements": 6
   },
   {
@@ -722,7 +722,7 @@
    "test": "mobiletouch:test",
    "check": "[147-1]",
    "size": "1440x900",
-   "name": "떠 있는 시계",
+   "name": "시황 띠 시계",
    "elements": 6
   },
   {

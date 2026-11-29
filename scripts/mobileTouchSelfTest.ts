@@ -446,8 +446,10 @@ try {
         await page.waitForTimeout(700);
         states.push(`${p.title}:${await titleState(page, p.title)}`);
       }
-      const want = size === PHONE ? 'sr-only' : 'visible';
-      check(`[147-9] ${size.width} 화면 제목 ${PAGES.length}곳(PageHeader · 직접 그린 제목) = ${size === PHONE ? '숨김(화면 읽기용으로는 있음)' : '보임'}`, states.every((x) => x.endsWith(`:${want}`)), states.join(' · '));
+      // 1280 이상은 v2.89.0(테마 9-3 P3)부터 앱 틀 제목 줄(`layout/DeskTitleBar` h1)이 보이고 본문 제목은 화면 읽기용(sr-only) — 폰과 같음 · 패드만 보임
+      const hidden = size !== PAD;
+      const want = hidden ? 'sr-only' : 'visible';
+      check(`[147-9] ${size.width} 화면 제목 ${PAGES.length}곳(PageHeader · 직접 그린 제목) = ${hidden ? '숨김(화면 읽기용으로는 있음)' : '보임'}`, states.every((x) => x.endsWith(`:${want}`)), states.join(' · '));
       if (size === PHONE) {
         await page.evaluate(() => (location.hash = '#/rules'));
         await page.waitForTimeout(700);

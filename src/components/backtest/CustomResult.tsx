@@ -144,7 +144,8 @@ function SymbolTable({ result }: { result: BacktestConditionResult }) {
   }, [result.symbols, sort]);
   return (
     // 손가락 화면 — 위 머리 줄 [방법] 묶음 단추와 정렬 머리 단추의 누르는 칸 44 가 겹치지 않게 위 16
-    <ScrollTable className="mt-2 max-h-[28rem] overflow-auto touch:mt-4">
+    // 1280 이상 두 칸(v2.90.0)에서는 칸이 좁아 표가 넘칠 수 있다 — 상자 안에서 옆으로 밀어 본다(deskScroll · 잘리지 않게)
+    <ScrollTable deskScroll className="mt-2 max-h-[28rem] overflow-auto touch:mt-4">
       <table className="w-full text-caption tabular-nums [&_td+td]:pl-3 [&_th+th]:pl-3">
         <thead className="sticky top-0 whitespace-nowrap bg-bg-secondary text-text-muted">
           <tr className="border-b border-border/50">

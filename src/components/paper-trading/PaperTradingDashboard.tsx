@@ -285,7 +285,8 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
           </Button>
           {titleSlot ? (
             createPortal(
-              <Button variant="primary" size="md" onClick={() => setCreatingInOverview((v) => !v)}>
+              // 새 계좌 줄을 펼친 동안은 그 줄의 [만들기] 가 주 단추 — 제목 줄 단추는 보조로(한 화면에 주 단추 하나)
+              <Button variant={creatingInOverview ? 'secondary' : 'primary'} size="md" onClick={() => setCreatingInOverview((v) => !v)}>
                 + 새 계좌
               </Button>,
               titleSlot,

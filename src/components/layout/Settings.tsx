@@ -216,7 +216,7 @@ export default function Settings({ isMock, engineDown, section }: Props) {
               type="button"
               aria-current={g.id === picked.id ? 'true' : undefined}
               onClick={() => setGroup(g.id)}
-              className={`flex h-9 w-full items-center rounded-lg px-3 text-left text-sm transition-colors ${
+              className={`flex min-h-9 w-full items-center rounded-lg px-3 py-1.5 text-left text-sm leading-snug transition-colors ${
                 g.id === picked.id ? 'bg-bg-elevated font-medium text-text-primary' : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
               }`}
             >
