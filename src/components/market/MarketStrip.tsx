@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Dialog from '../ui/Dialog';
 import { Skeleton } from '../common/SkeletonLoader';
 import { useMarketOverview } from '../../hooks/useMarketOverview';
@@ -47,6 +47,7 @@ export default function MarketStrip() {
   return (
     <div className={desk ? 'relative flex h-10 shrink-0 border-b border-border bg-bg-primary' : 'relative flex h-10 shrink-0 bg-bg-primary'} data-testid="market-strip">
       {!desk && <StripClock side="left" />}
+      <ScrollBox desk={desk}>
       <button
         ref={scrollRef}
         type="button"
@@ -67,7 +68,8 @@ export default function MarketStrip() {
           />
         )}
       </button>
-      {more && <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 ${desk ? 'right-[var(--strip-clock-w)]' : 'right-0'} w-8 bg-gradient-to-r from-transparent to-bg-primary`} />}
+      {more && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-r from-transparent to-bg-primary" />}
+      </ScrollBox>
       {desk && <StripClock side="right" />}
       {open && (
         <Dialog title="시황" onClose={() => setOpen(false)} size="md">
@@ -76,6 +78,11 @@ export default function MarketStrip() {
       )}
     </div>
   );
+}
+
+/** 1280 이상은 지수 줄 + 끝 흐림을 한 상자에 — 흐림이 오른쪽 시계 바로 왼쪽에 붙는다. 폰 · 패드는 상자 없이 지금 그대로 */
+function ScrollBox({ desk, children }: { desk: boolean; children: ReactNode }) {
+  return desk ? <div className="relative flex min-w-0 flex-1">{children}</div> : <>{children}</>;
 }
 
 /** 띠 안 지수 하나 — 이름 · 값 · 등락(+ 1280 이상은 작은 선 그림 44 × 16) */
@@ -99,7 +106,6 @@ function StripItem({ label, price, changeRate, spark }: { label: string; price: 
 /**
  * 시황 띠 안 한국 시간 시계 — 띠 줄의 자리를 토스트가 피하게 알린다(`useClockStore.box` — 토스트 묶음이 띠 아래로 내려가
  * 시황 띠를 가리지 않는다). 시계가 띠 안에 붙어 있으므로 띠 줄 전체를 알린다.
- * 1280 이상(오른쪽)은 시계 폭을 띠에 `--strip-clock-w` 로 알린다 — 지수 끝 흐림이 시계 왼쪽에 붙게.
  */
 function StripClock({ side }: { side: 'left' | 'right' }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -109,7 +115,6 @@ function StripClock({ side }: { side: 'left' | 'right' }) {
     const report = () => {
       const r = strip.getBoundingClientRect();
       useClockStore.setState({ box: { left: r.left, top: r.top, width: r.width, height: r.height } });
-      if (side === 'right' && ref.current) strip.style.setProperty('--strip-clock-w', `${ref.current.offsetWidth}px`);
     };
     report();
     const ro = new ResizeObserver(report);
