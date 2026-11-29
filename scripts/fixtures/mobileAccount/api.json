@@ -1,12 +1,4 @@
 {
-"/api/settings/clock": {
-"clock": {
-"pinned": false,
-"corner": "top-right",
-"dx": 136,
-"dy": 0
-}
-},
 "/api/paper/accounts": {
 "accounts": [
 {

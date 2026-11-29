@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from 'lucide-react';
 import { useUiStore, type ToastItem, type ToastType } from '../../store/uiStore';
 import { ICON, ICON_SM } from '../ui/icon';
-import { useClockStore, type ClockBox } from '../../hooks/useClockSetting';
+import { useClockStore, type ClockBox } from '../../hooks/useClockBox';
 
 /** 자동으로 사라지기까지의 시간 */
 const AUTO_DISMISS_MS = 3000;

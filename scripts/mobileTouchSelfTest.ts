@@ -464,12 +464,7 @@ try {
 
   // ───────── 10 시계 = 시황 띠 맨 왼쪽 ─────────
   for (const size of [PHONE, PAD]) {
-    const clockCalls: string[] = [];
-    const { page, ctx, cdp } = await open(browser, size, '#/portfolio', (url) => {
-      if (url.includes('/api/settings/clock')) clockCalls.push(url);
-      return undefined;
-    });
-    page.on('request', (r) => r.url().includes('/api/settings/clock') && r.method() !== 'GET' && clockCalls.push(`${r.method()} ${r.url()}`));
+    const { page, ctx, cdp } = await open(browser, size, '#/portfolio');
     const tag = `${size.width}`;
     const strip = (await box(page, '[data-testid="market-strip"]'))!;
     const c0 = await box(page, '[data-strip-clock]');
@@ -509,7 +504,6 @@ try {
     await page.waitForTimeout(300);
     const toastTop = await page.evaluate(() => Math.round(document.querySelector('[data-toast-host] > *')!.getBoundingClientRect().top));
     check(`[147-10] ${tag} 토스트가 위쪽 막대 · 시황 띠 아래에 뜸`, toastTop >= strip.y + strip.h, `토스트 위 ${toastTop} · 띠 아래 ${strip.y + strip.h}`);
-    check(`[147-10] ${tag} 저장한 시계 자리(ui.clock)를 읽지도 쓰지도 않음(요청 0)`, clockCalls.length === 0, clockCalls.join(' '));
     await ctx.close();
   }
 

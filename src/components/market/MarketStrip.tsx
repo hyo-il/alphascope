@@ -3,7 +3,7 @@ import Dialog from '../ui/Dialog';
 import { Skeleton } from '../common/SkeletonLoader';
 import { useMarketOverview } from '../../hooks/useMarketOverview';
 import { ClockText } from '../common/KstClock';
-import { useClockStore } from '../../hooks/useClockSetting';
+import { useClockStore } from '../../hooks/useClockBox';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import type { MarketIndex } from '../../types/analysis';
 import type { ExchangeRate } from '../../types/toss';
