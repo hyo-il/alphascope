@@ -1,9 +1,9 @@
 import { Fragment, useState } from 'react';
-import { ChevronDown, ChevronRight, LoaderCircle } from 'lucide-react';
+import { ChevronDown, ChevronRight, LoaderCircle, ShieldCheck } from 'lucide-react';
 import StockName from '../common/StockName';
 import SymbolChartLink from '../common/SymbolChartLink';
 import { SkeletonTable } from '../common/SkeletonLoader';
-import { Badge, Button, InfoTip, Segmented } from '../ui';
+import { Badge, Button, EmptyState, InfoTip, Segmented } from '../ui';
 import { ICON_SM } from '../ui/icon';
 import WarnIcon from '../ui/WarnIcon';
 import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
@@ -53,7 +53,7 @@ export default function AiCheckHistoryPanel({
   accountName,
   flush = false,
   onSelectSymbol,
-  emptyText = '아직 AI 검증 기록이 없습니다. AI 검증을 켠 계좌는 규칙이 「사도 됨」 을 낸 날 사기 직전에 AI에게 묻고 여기에 남깁니다.',
+  empty = { title: '아직 AI 검증 기록이 없습니다', description: 'AI 검증을 켠 계좌는 규칙이 「사도 됨」 을 낸 날 사기 직전에 AI에게 묻고 여기에 남깁니다.' },
 }: {
   data: AiCheckHistory | null;
   loading: boolean;
@@ -63,7 +63,8 @@ export default function AiCheckHistoryPanel({
   flush?: boolean;
   /** 있으면 종목 이름을 누르면 차트로(계좌 화면) — 이름만, 줄의 다른 곳은 펼치기 */
   onSelectSymbol?: (symbol: string) => void;
-  emptyText?: string;
+  /** 빈 상태(공용 `EmptyState`) — 제목 · 한 줄 설명 · [?] */
+  empty?: { title: string; description?: string; help?: string };
 }) {
   const [days, setDays] = useState<AiOutcomeDays>(20);
   const [open, setOpen] = useState<Set<number>>(new Set());
@@ -110,9 +111,7 @@ export default function AiCheckHistoryPanel({
       {error && <p data-tone="error" className="text-caption text-danger">{error}</p>}
 
       {!data.rows.length ? (
-        <p className="rounded-lg bg-bg-tertiary/40 px-3 py-3 text-xs text-text-muted">
-          {emptyText}
-        </p>
+        <EmptyState icon={ShieldCheck} title={empty.title} description={empty.description} help={empty.help} helpLabel="AI 검증 기록" />
       ) : (
         <ScrollTable className="rounded-lg bg-bg-tertiary/40">
           <table className="w-full text-left text-xs">

@@ -3,6 +3,8 @@ import Select from '../ui/Select';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import LinkButton from '../ui/LinkButton';
+import EmptyState from '../ui/EmptyState';
+import { Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GeminiAnalysis } from '../../types/gemini';
 import { formatPrice, formatSigned } from '../../utils/formatters';
@@ -329,13 +331,18 @@ export default function AnalysisTimeline({
         </div>
       )}
 
-      {shown.length === 0 && loaded && !loadError && (
-        <p className="rounded-xl bg-bg-secondary px-3 py-3 text-xs text-text-muted">
-          {items.length === 0
-            ? '아직 분석 히스토리가 없습니다. 차트 아래 「AI 분석」 탭의 「자동 분석」 으로 실행하거나, 「수동 분석」 의 [분석 방식·프롬프트 수정 보기] 에서 Claude 답변을 저장하세요.'
-            : '이 출처의 결과가 없습니다.'}
-        </p>
-      )}
+      {shown.length === 0 && loaded && !loadError &&
+        (items.length === 0 ? (
+          <EmptyState
+            icon={Sparkles}
+            title="아직 분석 히스토리가 없습니다"
+            description="차트 아래 「AI 분석」 탭에서 분석하면 여기에 쌓입니다."
+            help="「자동 분석」 으로 실행하거나, 「수동 분석」 의 [분석 방식·프롬프트 수정 보기] 에서 Claude 답변을 저장하세요."
+            helpLabel="AI 분석 히스토리"
+          />
+        ) : (
+          <p className="rounded-xl bg-bg-secondary px-3 py-3 text-xs text-text-muted">이 출처의 결과가 없습니다.</p>
+        ))}
 
       {shown.map((item) =>
         item.kind === 'gemini' ? (

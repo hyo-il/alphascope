@@ -1,5 +1,7 @@
 import Button from '../ui/Button';
 import InfoTip from '../ui/InfoTip';
+import EmptyState from '../ui/EmptyState';
+import { Wallet } from 'lucide-react';
 import Segmented from '../ui/Segmented';
 import Chip from '../ui/Chip';
 import { DataCardSkeleton } from '../ui/DataCard';
@@ -229,13 +231,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
           onReset={reset}
           onDelete={remove}
         />
-        <div className="flex flex-1 items-center justify-center">
-          <p className="text-center text-xs leading-relaxed text-text-muted">
-            아직 모의투자 계좌가 없습니다.
-            <br />
-            위의 <b className="text-text-secondary">+ 새 계좌</b> 로 초기 자금을 정해 시작하세요.
-          </p>
-        </div>
+        <EmptyState icon={Wallet} title="아직 모의투자 계좌가 없습니다" description="위의 [+ 새 계좌] 로 초기 자금을 정해 시작하세요." className="flex-1" />
       </div>
     );
   }

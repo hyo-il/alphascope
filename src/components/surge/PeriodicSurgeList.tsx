@@ -1,6 +1,8 @@
 import { formatDateTime } from '../../utils/dateFormat';
 import Button from '../ui/Button';
 import WarnIcon from '../ui/WarnIcon';
+import EmptyState from '../ui/EmptyState';
+import { Activity } from 'lucide-react';
 import type { SurgeDetection, SurgeProgress } from '../../types/surge';
 import { SkeletonList } from '../common/SkeletonLoader';
 import SurgeCard from './SurgeCard';
@@ -128,11 +130,11 @@ export default function PeriodicSurgeList({
       {loading ? (
         <SkeletonList count={3} />
       ) : !results.length ? (
-        <p className="rounded-xl bg-bg-secondary px-3 py-6 text-center text-xs text-text-muted">
-          {running
-            ? '분석이 끝나면 여기에 표시됩니다.'
-            : '아직 탐지된 주기적 급등 종목이 없습니다. [다시 실행] 을 눌러 보세요.'}
-        </p>
+        running ? (
+          <p className="rounded-xl bg-bg-secondary px-3 py-6 text-center text-xs text-text-muted">분석이 끝나면 여기에 표시됩니다.</p>
+        ) : (
+          <EmptyState icon={Activity} title="아직 탐지된 주기적 급등 종목이 없습니다" description="[다시 실행] 을 눌러 보세요." />
+        )
       ) : (
         <>
           <section className="space-y-4">

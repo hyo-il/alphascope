@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { LoaderCircle, RefreshCw } from 'lucide-react';
+import { ListPlus, LoaderCircle, RefreshCw } from 'lucide-react';
 import { PANEL_PAD, TOUCH_FIELD_H } from '../ui/tokens';
-import { Button, PageHeader, ScrollTopShade } from '../ui';
+import { Button, EmptyState, PageHeader, ScrollTopShade } from '../ui';
 import { ICON_SM } from '../ui/icon';
 import HelpBox from '../common/HelpBox';
 import LoadingOverlay from '../common/LoadingOverlay';
@@ -161,7 +161,7 @@ export default function BuyJudgeView() {
               ) : j.state == null ? (
                 phone ? <DataCardSkeleton count={3} /> : <SkeletonCards count={3} className="grid-cols-1" />
               ) : !symbols.length ? (
-                <p className="rounded-lg bg-bg-tertiary/40 px-3 py-3 text-xs text-text-muted">아직 추가한 종목이 없습니다. [종목 추가] 로 판단할 종목을 넣으세요.</p>
+                <EmptyState icon={ListPlus} title="아직 추가한 종목이 없습니다" description="[종목 추가] 로 판단할 종목을 넣으세요." />
               ) : ruleMissing ? (
                 <p className="rounded-lg bg-bg-tertiary/40 px-3 py-3 text-xs text-text-muted">매매 규칙을 고르면 {symbols.length}종목을 판단합니다.</p>
               ) : (

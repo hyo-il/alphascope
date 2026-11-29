@@ -1,6 +1,6 @@
 import { formatDate, formatDateTime } from '../../utils/dateFormat';
 import { TABLE_NAME_COL, TABLE_ONE_LINE_TOUCH, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
-import { Button, IconButton, RemoveAllButton, ScrollTopShade, PANEL_PAD, PANEL_X } from '../ui';
+import { Button, EmptyState, IconButton, RemoveAllButton, ScrollTopShade, PANEL_PAD, PANEL_X } from '../ui';
 import { Fragment } from 'react';
 import { usePageTab } from '../../hooks/usePageTab';
 import PageHeader from '../ui/PageHeader';
@@ -16,7 +16,7 @@ import NextSurgeDate from './NextSurgeDate';
 import { SURGE_CRITERIA } from '../../data/criteria';
 import { formatPercent } from '../../utils/formatters';
 import { modal, toast } from '../../store/uiStore';
-import { Trash2 } from 'lucide-react';
+import { History, Trash2 } from 'lucide-react';
 import type { SurgeDetection } from '../../types/surge';
 import ScrollTable from '../ui/ScrollTable';
 import Badge from '../ui/Badge';
@@ -177,7 +177,7 @@ function SurgeHistoryTable({ running, onDeleted }: { running: boolean; onDeleted
   }
   if (loading && !detections.length) return <p className="text-xs text-text-muted">히스토리를 불러오는 중…</p>;
   if (!detections.length) {
-    return <p className="text-xs text-text-muted">아직 탐지 히스토리가 없습니다.</p>;
+    return <EmptyState icon={History} title="아직 탐지 히스토리가 없습니다" description="탐지를 실행하면 회차마다 여기에 쌓입니다." />;
   }
 
   // 회차(detected_at)별로 묶는다 — 서버가 최신 회차부터 준다

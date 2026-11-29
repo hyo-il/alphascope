@@ -2,14 +2,14 @@ import { formatDate, formatDateTime, formatTime } from '../../utils/dateFormat';
 import DateGroupList, { SymbolsTitle } from '../common/DateGroupList';
 import { formatSigned } from '../../utils/formatters';
 import { useEffect, useRef, useState } from 'react';
-import { LoaderCircle, Trash2 } from 'lucide-react';
+import { FlaskConical, LoaderCircle, Trash2 } from 'lucide-react';
 import { useBacktest, useBacktestUniverse, useGeminiStatus } from '../../hooks/useBacktest';
 import { draftRequest, useBacktestDraft } from '../../hooks/useBacktestDraft';
 import { useTradingRules } from '../../hooks/useTradingRules';
 import HelpBox from '../common/HelpBox';
 import { SkeletonList } from '../common/SkeletonLoader';
 import { InlineSpinner } from '../common/LoadingOverlay';
-import { Button, IconButton, Panel, SectionTitle } from '../ui';
+import { Button, EmptyState, IconButton, Panel, SectionTitle } from '../ui';
 import { ICON } from '../ui/icon';
 import { modal, toast } from '../../store/uiStore';
 import { stockNameOf } from '../../utils/stockNames';
@@ -310,9 +310,13 @@ export default function BacktestView() {
             </div>
             </div>
           ) : (
-            <Panel pad="sm" className="text-caption text-text-muted">
-              {bt.reports == null ? '불러오는 중…' : '아직 결과가 없습니다. 종목과 방법(매매 규칙)을 고르고 [시험 실행] 을 누르세요.'}
-            </Panel>
+            bt.reports == null ? (
+              <Panel pad="sm" className="text-caption text-text-muted">
+                불러오는 중…
+              </Panel>
+            ) : (
+              <EmptyState icon={FlaskConical} title="아직 결과가 없습니다" description="종목과 방법(매매 규칙)을 고르고 [시험 실행] 을 누르세요." />
+            )
           )}
         </div>
 

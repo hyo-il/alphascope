@@ -92,10 +92,14 @@ function AiCheckTab() {
         onMore={history.more}
         accountName={nameOf}
         flush
-        emptyText={
+        empty={
           scope === 'all'
-            ? '아직 AI 검증 기록이 없습니다. 계좌 자동매매 설정에서 「AI 검증」 을 켜면, 규칙이 「사도 됨」 을 낸 날 사기 직전에 AI에게 묻고 여기에 남깁니다.'
-            : '이 계좌의 AI 검증 기록이 없습니다.'
+            ? {
+                title: '아직 AI 검증 기록이 없습니다',
+                description: '계좌 자동매매 설정에서 「AI 검증」 을 켜면 여기에 남깁니다.',
+                help: '규칙이 「사도 됨」 을 낸 날 사기 직전에 AI에게 묻고 그 답을 남깁니다.',
+              }
+            : { title: '이 계좌의 AI 검증 기록이 없습니다' }
         }
       />
     </div>

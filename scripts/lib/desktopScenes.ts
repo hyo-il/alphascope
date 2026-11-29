@@ -84,7 +84,7 @@ const bodySnap = (page: PageLike): Promise<string[]> =>
   page.evaluate(() => {
     const out: string[] = [];
     for (const el of document.body.querySelectorAll('*')) {
-      if (el.closest('[data-kst-clock], [data-toast-host], script, style')) continue;
+      if (el.closest('[data-strip-clock], [data-toast-host], script, style')) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       const cls = (el.getAttribute('class') ?? '')
@@ -101,7 +101,7 @@ const rootSnap = (page: PageLike): Promise<string[]> =>
   page.evaluate(() => {
     const out: string[] = [];
     for (const el of document.querySelectorAll('#root *')) {
-      if (el.closest('[data-kst-clock], [data-toast-host]')) continue;
+      if (el.closest('[data-strip-clock], [data-toast-host]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       const cls = (el.getAttribute('class') ?? '')
@@ -118,7 +118,7 @@ const frameSnap = (page: PageLike): Promise<string[]> =>
   page.evaluate(() => {
     const out: string[] = [];
     for (const el of document.querySelectorAll('#root *')) {
-      if (el.closest('[data-kst-clock], [data-toast-host]')) continue;
+      if (el.closest('[data-strip-clock], [data-toast-host]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       const cls = (el.getAttribute('class') ?? '')
@@ -128,7 +128,7 @@ const frameSnap = (page: PageLike): Promise<string[]> =>
     }
     return out;
   });
-/** 고른 요소와 그 안 — 147차(창 · 툴팁 · 떠 있는 시계) */
+/** 고른 요소와 그 안 — 147차(창 · 툴팁) · 시황 띠 시계(v2.89.0 — 떠 있는 시계 상자 대신) */
 const shapeSnap = (sel: string) => (page: PageLike): Promise<string[]> =>
   page.evaluate((s: string) => {
     const out: string[] = [];
@@ -343,13 +343,13 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     settle: 1500,
     afterStyle: 0,
     stepWait: 0,
-    snap: shapeSnap('[data-kst-clock]'),
+    snap: shapeSnap('[data-strip-clock]'),
     norm: noColorLine,
     runs: [
       {
         hash: '#/portfolio',
         steps: [
-          { name: '떠 있는 시계', snap: shapeSnap('[data-kst-clock]') },
+          { name: '시황 띠 시계', snap: shapeSnap('[data-strip-clock]') },
           {
             name: '창(md)',
             act: async (page) => {

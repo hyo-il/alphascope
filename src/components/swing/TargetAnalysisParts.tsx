@@ -4,8 +4,9 @@ import { modal, toast } from '../../store/uiStore';
 import { formatPrice, formatSigned } from '../../utils/formatters';
 import { currencyOfSymbol } from '../../utils/market';
 import StockName from '../common/StockName';
-import { Trash2 } from 'lucide-react';
+import { ClipboardList, Trash2 } from 'lucide-react';
 import IconButton from '../ui/IconButton';
+import EmptyState from '../ui/EmptyState';
 import LinkButton from '../ui/LinkButton';
 import {
   type TargetAnalysisRecord,
@@ -240,11 +241,12 @@ export function TargetHistorySection({
           )}
         </div>
         {records === null && !error && <p className="text-caption text-text-muted">불러오는 중…</p>}
-        {records && shown.length === 0 && (
-          <p className="rounded-lg bg-bg-tertiary/40 px-3 py-3 text-xs text-text-muted">
-            {records.length ? '조건에 맞는 결과가 없습니다.' : '아직 분석 히스토리가 없습니다. 「퀀트 > 매수 판단」 에서 종목 줄의 [목표 수익 가능성] 을 누르면 분석합니다.'}
-          </p>
-        )}
+        {records && shown.length === 0 &&
+          (records.length ? (
+            <p className="rounded-lg bg-bg-tertiary/40 px-3 py-3 text-xs text-text-muted">조건에 맞는 결과가 없습니다.</p>
+          ) : (
+            <EmptyState icon={ClipboardList} title="아직 분석 히스토리가 없습니다" description="「퀀트 > 매수 판단」 에서 종목 줄의 [목표 수익 가능성] 을 누르면 분석합니다." />
+          ))}
         {shown.map((record) => (
           <ResultCard key={record.id} record={record} isNew={newIds.has(record.id)} onDelete={confirmDelete} />
         ))}

@@ -16,10 +16,11 @@ import { modal, toast } from '../../store/uiStore';
 import type { DiagnoseDetail, DiagnoseSummary } from '../../types/diagnose';
 import { GEMINI_TRIGGER_LABEL } from '../../types/gemini';
 import StockName from '../common/StockName';
-import { Trash2 } from 'lucide-react';
+import { FileSearch, Trash2 } from 'lucide-react';
 import IconButton from '../ui/IconButton';
 import ScrollTable from '../ui/ScrollTable';
 import ShortNote from '../ui/ShortNote';
+import EmptyState from '../ui/EmptyState';
 
 /**
  * 진단 리포트 — 「퀀트 > 검증 기록 > 진단 리포트」 탭. 네 질문(목표 수익률·급등·Gemini·뉴스 AI)에 숫자로 답한다.
@@ -552,9 +553,7 @@ export default function DiagnoseView() {
         {loading && !reports.length && <SkeletonCards count={4} />}
 
         {!loading && !reports.length && !running && !listError && (
-          <p className="rounded-xl bg-bg-secondary px-3 py-3 text-xs text-text-muted">
-            아직 진단 리포트가 없습니다. [진단 실행] 을 누르면 관심 목록으로 진단합니다.
-          </p>
+          <EmptyState icon={FileSearch} title="아직 진단 리포트가 없습니다" description="[진단 실행] 을 누르면 관심 목록으로 진단합니다." />
         )}
 
         {s && (

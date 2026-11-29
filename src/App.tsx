@@ -2,7 +2,7 @@ import InfoTip from './components/ui/InfoTip';
 import WarnIcon from './components/ui/WarnIcon';
 import { starIconOf } from './components/ui/StarIcon';
 import IconButton from './components/ui/IconButton';
-import { X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import CompareView from './components/compare/CompareView';
 import PortfolioView from './components/portfolio/PortfolioView';
@@ -26,6 +26,7 @@ import { guideFor, type DrawingToolType } from './components/chart/DrawingTools'
 import OrderbookPanel from './components/chart/OrderbookPanel';
 import LoadingSpinner from './components/common/LoadingSpinner';
 import Button from './components/ui/Button';
+import EmptyState from './components/ui/EmptyState';
 import ModalHost from './components/common/Modal';
 import ToastHost from './components/common/Toast';
 import SymbolSearch from './components/common/SymbolSearch';
@@ -463,15 +464,14 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
    * 분석은 차트를 거치지 않고 바로 시작할 수 있다 — 종목만 정해지면 된다.
    */
   const needSymbol = (
-    <div className="flex h-full items-center justify-center px-6">
-      <div className="max-w-sm space-y-2 text-center">
-        <p className="text-sm font-medium text-text-secondary">분석할 종목을 먼저 고르세요.</p>
-        <p className="text-xs leading-relaxed text-text-muted">
-          화면 <span className="text-text-secondary">{phone ? '위쪽 [종목 찾기]' : desk ? '오른쪽 위 [종목 찾기]' : '왼쪽 위 검색창'}</span>에 종목명이나 티커를
-          입력하면 바로 분석할 수 있습니다. 한글로도 찾습니다 — 예: 애플, 엔비디아, AAPL
-        </p>
-      </div>
-    </div>
+    <EmptyState
+      icon={Search}
+      className="h-full"
+      title="분석할 종목을 먼저 고르세요"
+      description={`화면 ${phone ? '위쪽 [종목 찾기]' : desk ? '오른쪽 위 [종목 찾기]' : '왼쪽 위 검색창'}에 종목명이나 티커를 입력하면 바로 분석할 수 있습니다.`}
+      help="한글로도 찾습니다 — 예: 애플, 엔비디아, AAPL"
+      helpLabel="종목 찾기"
+    />
   );
 
   const mainContent = () => {

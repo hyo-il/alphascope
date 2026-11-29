@@ -3,6 +3,8 @@ import SymbolSearch from './SymbolSearch';
 import { InlineSpinner } from './LoadingOverlay';
 import { SkeletonCards } from './SkeletonLoader';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
+import { Search } from 'lucide-react';
+import EmptyState from '../ui/EmptyState';
 
 /**
  * 한 종목 검색 화면의 틀 — 매수 판단 「종목 검색」 과 급등 탐지 「종목 검색」 이 같은 배치를 쓴다.
@@ -13,6 +15,7 @@ export default function SingleSymbolSearch({
   queried,
   loading,
   error,
+  emptyTitle,
   emptyText,
   onSubmit,
   children,
@@ -22,6 +25,8 @@ export default function SingleSymbolSearch({
   queried: string | null;
   loading: boolean;
   error: string | null;
+  /** 고르기 전 빈 상태(공용 `EmptyState`) 제목 · 한 줄 설명 */
+  emptyTitle: ReactNode;
   emptyText: ReactNode;
   onSubmit: (symbol: string) => void;
   /** 결과(받은 뒤에만 그린다) */
@@ -40,7 +45,7 @@ export default function SingleSymbolSearch({
         {loading && <InlineSpinner />}
       </div>
 
-      {!queried && !loading && <p className="rounded-xl bg-bg-secondary px-3 py-6 text-center text-xs text-text-muted">{emptyText}</p>}
+      {!queried && !loading && <EmptyState icon={Search} title={emptyTitle} description={emptyText} />}
       {/* 받기 전에는 결과 자리를 미리 그린다 — 「없음」 을 먼저 그리지 않는다(로딩 표시 규칙) */}
       {loading && queried && <SkeletonCards count={1} />}
       {error && !loading && <p data-tone="error" className="rounded-lg bg-danger/10 px-3 py-2 text-caption text-danger">{error}</p>}

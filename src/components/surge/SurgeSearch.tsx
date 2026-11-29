@@ -36,6 +36,7 @@ export default function SurgeSearch({
       queried={queried}
       loading={loading}
       error={error}
+      emptyTitle="아직 고른 종목이 없습니다"
       emptyText="종목을 검색하면 과거 급등 패턴을 분석하고 현재 급등 가능성을 점수로 평가합니다."
       onSubmit={submit}
     >

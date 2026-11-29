@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { GATE_REASON_LABEL, type GateReason } from '../../types/autoTrading';
 import { Fragment, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, History } from 'lucide-react';
 import StockName from '../common/StockName';
 import { SkeletonCards } from '../common/SkeletonLoader';
-import { Badge, Button, InfoTip, Segmented } from '../ui';
+import { Badge, Button, EmptyState, InfoTip, Segmented } from '../ui';
 import { ICON_SM } from '../ui/icon';
 import { LIST_TABLE_ROW, PHONE_TABLE_MIN_W, TABLE_NUM_COL, TOUCH_BAR_PAD, TOUCH_LIST_ROW } from '../ui/tokens';
 import { fetchJudgeDays, useBuyJudgeDays, useBuyJudgeHistory } from '../../hooks/useBuyJudge';
@@ -123,7 +123,7 @@ export default function BuyJudgeHistory() {
         {dayList.days == null ? (
           dayList.error ? <p data-tone="error" className="text-caption text-danger">{dayList.error}</p> : <SkeletonCards count={2} className="grid-cols-1" />
         ) : !dayList.days.length ? (
-          <p className="rounded-lg bg-bg-tertiary/40 px-3 py-3 text-xs text-text-muted">아직 판단 기록이 없습니다. 서버가 매일 각 시장 마감 뒤 기록하고, [실행] 을 눌러도 기록합니다.</p>
+          <EmptyState icon={History} title="아직 판단 기록이 없습니다" description="서버가 매일 각 시장 마감 뒤 기록합니다." help="「매수 판단」 탭의 [실행] 을 눌러도 기록합니다." helpLabel="판단 기록" />
         ) : (
           <DateGroupList
             rememberKey="buyJudge"
