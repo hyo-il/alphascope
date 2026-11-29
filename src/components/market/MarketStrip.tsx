@@ -13,7 +13,7 @@ import SparklineChart from './SparklineChart';
 /**
  * 오늘 시황 한 줄 띠 — 모든 크기(폰 · 패드 v2.73.0 · 테마 3-4 / 1280 이상 v2.89.0 · 테마 9-3 P1).
  *
- * - 높이 40 · 지수마다 「이름(13 secondary) 값 등락」 · 넘치면 가로로 밀어 봄 · 더 밀 수 있으면 오른쪽 끝 32 흐림.
+ * - 높이 40 · 지수마다 「이름(13 secondary) 값 등락」 · 넘치면 가로로 밀어 봄 · 더 밀 수 있으면 오른쪽 끝 흐림 32(1280 이상 48 — 잘린 글자가 시계에 붙어 보이지 않게 · 캡처 검토).
  * - 띠 전체가 단추 — 누르면 펼친 시황(카드)을 창으로 연다(공용 `Dialog`).
  * - 한국 시간 시계: 폰 · 패드는 **맨 왼쪽**(v2.74.0 사용자 결정 1 — 떠 있는 상자 대신), 1280 이상은 **맨 오른쪽**(P1).
  *   띠를 가로로 밀어도 그 자리(지수 글만 밀림) · 지수 글 쪽 흐림 24 · 띠 단추 밖이라 시계를 눌러도 창이 열리지 않는다.
@@ -68,7 +68,7 @@ export default function MarketStrip() {
           />
         )}
       </button>
-      {more && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-r from-transparent to-bg-primary" />}
+      {more && <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 right-0 ${desk ? 'w-12' : 'w-8'} bg-gradient-to-r from-transparent to-bg-primary`} />}
       </ScrollBox>
       {desk && <StripClock side="right" />}
       {open && (
@@ -132,7 +132,7 @@ function StripClock({ side }: { side: 'left' | 'right' }) {
       role="group"
       aria-label="한국 시간"
       data-strip-clock
-      className={`relative z-10 flex shrink-0 select-none items-center gap-1.5 bg-bg-primary ${side === 'left' ? 'pl-4 pr-3' : 'pl-3 pr-4'}`}
+      className={`relative z-10 flex shrink-0 select-none items-center gap-1.5 bg-bg-primary ${side === 'left' ? 'pl-4 pr-3' : 'pl-4 pr-4'}`}
     >
       <ClockText size="text-caption" />
       {/* 밀린 지수 글이 시계에 바로 붙어 보이지 않게 — 띠 바탕색 흐림(폰 · 패드 · 왼쪽 시계) */}
