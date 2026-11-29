@@ -29,7 +29,6 @@ import Button from './components/ui/Button';
 import ModalHost from './components/common/Modal';
 import ToastHost from './components/common/Toast';
 import SymbolSearch from './components/common/SymbolSearch';
-import MarketOverview from './components/market/MarketOverview';
 import VersionMismatchBanner from './components/common/VersionMismatchBanner';
 import WatchlistSyncModal from './components/common/WatchlistSyncModal';
 import SyncIndicator from './components/common/SyncIndicator';
@@ -56,7 +55,6 @@ import LoginScreen from './components/auth/LoginScreen';
 import { useAuth } from './hooks/useAuth';
 import { useHashRoute } from './hooks/useHashRoute';
 import { useLoadHomePage } from './hooks/useHomePage';
-import KstClock from './components/common/KstClock';
 import { useLayoutMode, usePhoneLandscape, useTouchScreen } from './hooks/useLayoutMode';
 import { PhoneChipRow, PhonePriceRow } from './components/chart/PhoneChartBar';
 import { usePhoneChartHeight } from './components/chart/phoneChartLayout';
@@ -627,13 +625,12 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
       {/* 관심 목록 서버 동기화 — 첫 확인 팝업과 저장 대기 표시 */}
       <WatchlistSyncModal />
       <SyncIndicator />
-      {/* 떠 있는 한국 시간 시계 — 모든 화면 위(창 · 팝오버 · 토스트 아래). 화면을 바꿔도 다시 만들지 않는다 */}
-      <KstClock />
 
       {/* 서버가 옛 코드로 떠 있으면 무엇보다 먼저 알린다 — 그 아래 화면들이 전부 거짓말을 한다 */}
       <VersionMismatchBanner />
 
-      {desk && <MarketOverview />}
+      {/* 1280 이상 시황 띠 — 화면 맨 위 한 줄 40 · 오른쪽 한국 시각(v2.89.0 · 테마 9-3 P1). 폰 · 패드는 본문 칸 위(아래) */}
+      {desk && <MarketStrip />}
 
       <div className="flex min-h-0 flex-1">
       {!phone && (
