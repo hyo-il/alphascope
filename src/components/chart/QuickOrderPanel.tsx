@@ -45,6 +45,8 @@ function parsePrice(text: string, currency: 'KRW' | 'USD'): number | null {
 }
 
 const REFRESH_MS = 2000;
+/** 1280 이상 — 계좌 받기 전 · 계좌 없음 칸도 같은 카드(호가 카드 아래) */
+const EMPTY_CARD_DESK = 'mx-2 mb-2 shrink-0 overflow-hidden rounded-xl bg-bg-secondary';
 const SHARE_PRESETS = [1, 10, 100];
 const PERCENT_PRESETS = [10, 30, 50, 100];
 
@@ -214,19 +216,22 @@ export default function QuickOrderPanel({
 
   const refresh = () => setVersion((n) => n + 1);
 
-  /** 주문 단추를 누를 수 없는 때 — 폰 단추 하나용 · 큰 화면 네 단추의 `disabled` 식과 같은 판단(그쪽 글은 바꾸지 않음 — `ordercolor:test` 바이트 비교) */
+  /** 주문 단추를 누를 수 없는 때 — 폰 · 1280 이상 단추 하나용 · 패드 네 단추의 `disabled` 식과 같은 판단(그쪽 글은 바꾸지 않음 — `ordercolor:test` 바이트 비교) */
   const orderDisabled = (side: OrderSide, orderType: OrderType) =>
     orderType === 'LIMIT'
       ? busy || !price || !limitPrice || (side === 'BUY' ? buyQuantity : sellQuantity) <= 0
       : busy || !price || (side === 'BUY' ? marketBuyQuantity : marketSellQuantity) <= 0;
 
   /**
-   * 화면 모양 — 폰(v2.82.0 · 테마 5-2 · 시안 「차트 · 빠른 주문」)은 [매수 | 매도] · [지정가 | 시장가] 를 고르고 **꽉 찬 주문 단추 하나**.
-   * 주문을 보내는 함수(`order`) · 요청 몸 · 확인 창은 큰 화면의 그 단추와 같다(고른 둘 → 같은 `order(side, orderType)`).
-   * 패드는 큰 화면 배치 그대로 · 손가락 크기(44)만, 주문 단추 줄은 판 아래에 붙는다(점검 74 — 화면 밖에 남지 않게).
+   * 화면 모양 — 폰(v2.82.0 · 테마 5-2 · 시안 「차트 · 빠른 주문」)과 1280 이상(v2.90.0 · 테마 9-3 P5 · 시안 「차트」)은
+   * [매수 | 매도] · [지정가 | 시장가] 를 고르고 **주문 단추 하나**(글 = 고른 것 「지정가 매수」 · 처음 = 매수 · 지정가).
+   * 주문을 보내는 함수(`order`) · 요청 몸 · 확인 창은 패드 네 단추와 같다(고른 둘 → 같은 `order(side, orderType)` — `quickorderui:test` 바이트 비교).
+   * 1280 이상은 폰과 같은 차례를 작은 크기(sm)로 · 호가 카드 아래 카드 한 장. 폰 쪽 클래스 글은 v2.88.0 그대로.
+   * 패드는 네 단추 배치 그대로 · 손가락 크기(44)만, 주문 단추 줄은 판 아래에 붙는다(점검 74 — 화면 밖에 남지 않게).
    */
   const layout = useLayoutMode();
   const phone = layout === 'phone';
+  const desk = layout === 'desk';
   const [pickSide, setPickSide] = useState<OrderSide>('BUY');
   const [pickType, setPickType] = useState<OrderType>('LIMIT');
 
@@ -324,7 +329,7 @@ export default function QuickOrderPanel({
   if (!accounts.length && (accountsLoading || accountsError)) {
     // 계좌 목록을 받기 전에는 「계좌를 먼저 만드세요」 를 그리지 않는다 · 실패는 오류 + 다시 시도
     return (
-      <div className="shrink-0 border-t border-border">
+      <div className={desk ? EMPTY_CARD_DESK : 'shrink-0 border-t border-border'}>
         {header}
         {accountsError ? (
           <div className="space-y-2 px-2.5 py-3">
@@ -346,7 +351,7 @@ export default function QuickOrderPanel({
 
   if (!accounts.length) {
     return (
-      <div className="shrink-0 border-t border-border">
+      <div className={desk ? EMPTY_CARD_DESK : 'shrink-0 border-t border-border'}>
         {header}
         <div className="space-y-2 px-2.5 py-3">
           <p className="text-caption leading-relaxed text-text-muted">
@@ -393,23 +398,41 @@ export default function QuickOrderPanel({
     </div>
   );
 
-  if (phone) {
-    // 폰 — 위 → 아래: [매수 | 매도] → [지정가 | 시장가] → 가격(지정가만) → 수량 → 가능 · 예상 줄 → 주문 단추 하나(색 = 고른 쪽)
+  if (phone || desk) {
+    // 폰 · 1280 이상 — 위 → 아래: 계좌 → [매수 | 매도] → [지정가 | 시장가] → 가격(지정가만) → 수량 → 가능 · 예상 줄 → 주문 단추 하나(색 = 고른 쪽)
+    const sm = desk ? ('sm' as const) : undefined;
     const sideLabel = pickSide === 'BUY' ? '매수' : '매도';
     const typeLabel = pickType === 'MARKET' ? '시장가' : '지정가';
     const pickedQuantity = pickType === 'LIMIT' ? (pickSide === 'BUY' ? buyQuantity : sellQuantity) : pickSide === 'BUY' ? marketBuyQuantity : marketSellQuantity;
     const pickedAt = pickType === 'LIMIT' ? limitPrice : price;
     const presetButton = (key: string | number, text: string, onClick: () => void, pressed?: boolean) => (
-      <Button key={key} variant="secondary" aria-pressed={pressed} onClick={onClick} className={`w-full ${TOUCH_FIELD_H} ${pressed ? '!bg-bg-elevated' : ''}`}>
+      <Button key={key} variant="secondary" size={sm} aria-pressed={pressed} onClick={onClick} className={`w-full ${TOUCH_FIELD_H} ${pressed ? '!bg-bg-elevated' : ''}`}>
         {text}
       </Button>
     );
+    const unitPicker = (
+      <Segmented
+        label="수량 단위"
+        fieldRow
+        size={sm}
+        value={unit}
+        onChange={(v) => {
+          setUnit(v);
+          setMaxMode(false);
+        }}
+        options={[
+          { value: 'shares', label: '주' },
+          { value: 'percent', label: '%' },
+        ]}
+      />
+    );
     return (
-      <div data-testid="quick-order" className="flex flex-col">
+      // 1280 이상 — 호가 카드 아래 카드 한 장(바탕 bg-secondary · 둥근 12 · 옆 8)
+      <div data-testid="quick-order" className={desk ? 'mx-2 mb-2 flex shrink-0 flex-col rounded-xl bg-bg-secondary' : 'flex flex-col'}>
         {header}
         {/* 폰 탭 내용 왼쪽 끝 = 탭 줄 글자(PANEL_X) */}
-        <div className={`space-y-3 py-3 ${PANEL_X}`}>
-          <Select value={accountId ?? ''} onChange={(e) => selectAccount(Number(e.target.value))} className="w-full" aria-label="계좌">
+        <div className={desk ? 'space-y-2 px-2.5 py-2' : `space-y-3 py-3 ${PANEL_X}`}>
+          <Select size={sm} value={accountId ?? ''} onChange={(e) => selectAccount(Number(e.target.value))} className="w-full" aria-label="계좌">
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
@@ -419,6 +442,7 @@ export default function QuickOrderPanel({
 
           <Segmented
             label="매수 · 매도"
+            size={sm}
             full
             fieldRow
             value={pickSide}
@@ -430,6 +454,7 @@ export default function QuickOrderPanel({
           />
           <Segmented
             label="주문 종류"
+            size={sm}
             full
             fieldRow
             value={pickType}
@@ -441,9 +466,11 @@ export default function QuickOrderPanel({
           />
 
           {pickType === 'LIMIT' && (
-            <div className="flex items-center gap-2">
+            <div className={desk ? 'flex items-center gap-1.5' : 'flex items-center gap-2'}>
               <span className={`shrink-0 text-caption text-text-muted ${ORDER_LABEL_W}`}>가격</span>
+              {/* 금액 칸 — 입력하는 동안에도 천 단위 쉼표(thousands). limitText 는 쉼표 없는 숫자 문자열 그대로(주문 가격에 쉼표 없음) */}
               <NumberField
+                size={sm}
                 thousands
                 decimals={currency === 'KRW' ? 0 : 2}
                 value={limitText}
@@ -457,22 +484,24 @@ export default function QuickOrderPanel({
               />
               <Button
                 variant="secondary"
+                size={sm}
                 onClick={() => {
                   if (price != null) setLimitText(priceText(price, currency));
                   setTouched(false);
                 }}
                 disabled={price == null}
-                className={TOUCH_FIELD_H}
+                className={desk ? `shrink-0 ${ORDER_TRAIL_W} ${TOUCH_FIELD_H}` : TOUCH_FIELD_H}
               >
                 현재가
               </Button>
             </div>
           )}
 
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
+          <div className={desk ? 'space-y-1' : 'space-y-2'}>
+            <div className={desk ? 'flex items-center gap-1.5' : 'flex items-center gap-2'}>
               <span className={`shrink-0 text-caption text-text-muted ${ORDER_LABEL_W}`}>수량</span>
               <NumberField
+                size={sm}
                 min={0}
                 max={unit === 'percent' ? 100 : undefined}
                 value={unit === 'shares' ? quantity : percent}
@@ -490,21 +519,14 @@ export default function QuickOrderPanel({
                 aria-label={unit === 'shares' ? '수량(주)' : '수량(현금의 %)'}
                 className="min-w-0 flex-1"
               />
-              <Segmented
-                label="수량 단위"
-                fieldRow
-                value={unit}
-                onChange={(v) => {
-                  setUnit(v);
-                  setMaxMode(false);
-                }}
-                options={[
-                  { value: 'shares', label: '주' },
-                  { value: 'percent', label: '%' },
-                ]}
-              />
+              {desk ? (
+                // 1280 이상 — 「주 · %」 칸 폭 = 가격 줄 [현재가] 폭(입력칸 양쪽 끝이 맞는다)
+                <div className={`shrink-0 ${ORDER_TRAIL_W} [&>div]:w-full [&_button]:flex-1`}>{unitPicker}</div>
+              ) : (
+                unitPicker
+              )}
             </div>
-            <div className="grid grid-cols-4 gap-2">
+            <div className={desk ? `grid grid-cols-4 gap-1 ${ORDER_INDENT}` : 'grid grid-cols-4 gap-2'}>
               {unit === 'shares' ? (
                 <>
                   {SHARE_PRESETS.map((n) =>
@@ -557,6 +579,7 @@ export default function QuickOrderPanel({
     );
   }
 
+  // 패드 — 네 단추 배치(v2.88.0 그대로 · 1280 이상과 폰은 위 단추 하나)
   return (
     <div className="flex shrink-0 flex-col border-t border-border">
       {header}

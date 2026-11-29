@@ -4,6 +4,7 @@ import type { Orderbook, OrderbookLevel } from '../../types/toss';
 import { formatCompact, formatSigned, formatNumber } from '../../utils/formatters';
 import { usRegularSessionKstText } from '../../utils/marketDate';
 import { Skeleton } from '../common/SkeletonLoader';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 interface Props {
   orderbook: Orderbook | null;
@@ -130,6 +131,7 @@ export default function OrderbookPanel({
   onPickPrice,
   full = false,
 }: Props) {
+  const desk = useLayoutMode() === 'desk';
   const listRef = useRef<HTMLDivElement>(null);
   const boundaryRef = useRef<HTMLDivElement>(null);
   /** 이 종목에서 이미 가운데로 맞췄는가 — 1초 폴링마다 다시 스크롤하지 않는다(사용자가 옮긴 위치 유지) */
@@ -205,7 +207,17 @@ export default function OrderbookPanel({
 
   return (
     // 최소 높이 241px = 머리 36 + 줄 이름 23 + 호가 3칸 120 + 총잔량 62 — 이보다 낮은 창에서만 열 전체가 스크롤된다
-    <aside data-testid="orderbook" className={full ? 'flex w-full flex-col bg-bg-secondary' : 'flex min-h-[241px] w-[248px] flex-1 flex-col border-l border-border bg-bg-secondary'}>
+    // 1280 이상(v2.90.0 · 테마 9-3 P5) — 카드(바탕 bg-secondary · 둥근 12 · 옆 · 위 8 — 아래 빠른 주문 카드와 사이 8) · 패드는 열 왼쪽 선 그대로
+    <aside
+      data-testid="orderbook"
+      className={
+        full
+          ? 'flex w-full flex-col bg-bg-secondary'
+          : desk
+            ? 'm-2 flex min-h-[241px] flex-1 flex-col overflow-hidden rounded-xl bg-bg-secondary'
+            : 'flex min-h-[241px] w-[248px] flex-1 flex-col border-l border-border bg-bg-secondary'
+      }
+    >
       <header className={`flex items-center justify-between border-b border-border ${full ? PANEL_X : 'px-3'} py-2`}>
         <h2 className="text-xs font-medium">호가</h2>
       </header>

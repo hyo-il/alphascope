@@ -308,13 +308,19 @@ async function runSize(browser: Browser, token: string, size: { w: number; h: nu
 }
 
 const COLOR = { bullish: 'rgb(51, 196, 99)', bearish: 'rgb(255, 91, 91)', bgPrimary: 'rgb(20, 20, 20)' };
-/** [155-3] 빠른 주문 네 단추의 바탕 · 글 색 */
+/** [155-3] 빠른 주문 주문 단추의 바탕 · 글 색 — 1280 이상은 [매수 | 매도] · [지정가 | 시장가] 를 골라 단추 하나(v2.90.0 · P5) · 넷을 차례로 고른 뒤 처음(매수 · 지정가)으로 */
 async function quickOrderColors(page: Page): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const name of ['지정가 매수', '시장가 매수', '지정가 매도', '시장가 매도']) {
+    const [type, side] = name.split(' ');
+    await page.getByRole('radiogroup', { name: '매수 · 매도' }).getByRole('radio', { name: side }).click({ timeout: 3000 }).catch(() => {});
+    await page.getByRole('radiogroup', { name: '주문 종류' }).getByRole('radio', { name: type }).click({ timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(300);
     const b = page.getByRole('button', { name, exact: true }).first();
     out[name] = await b.evaluate((el) => `${getComputedStyle(el).backgroundColor}|${getComputedStyle(el).color}|${el.getAttribute('data-tone') ?? ''}`).catch(() => '없음');
   }
+  await page.getByRole('radiogroup', { name: '매수 · 매도' }).getByRole('radio', { name: '매수' }).click({ timeout: 3000 }).catch(() => {});
+  await page.getByRole('radiogroup', { name: '주문 종류' }).getByRole('radio', { name: '지정가' }).click({ timeout: 3000 }).catch(() => {});
   return out;
 }
 /** [155-3] 거래 내역 딱지(`data-side`) — 매수 초록 + 「매수」 · 매도 빨강 + 「매도」 */

@@ -8,7 +8,7 @@
  * 받아 몸을 적어 두고 가짜로 답한다(실제 주문 0 · 서버로 가지 않음). 시계는 고정.
  * 폰 · 패드는 `isMobile` · `hasTouch`(손가락 화면).
  * 1(1280 · 1440 여섯 장면 그대로)은 v2.83.0 부터 `desktop:test`(`scripts/lib/desktopScenes.ts` 묶음 `chart`)가 본다 — 여기서는 1280 에서
- *   5 · 8 이 견줄 종목 머리 줄 · 주문 네 단추(요청 · 확인 창 글)와 9 「기업 비교 처음 그대로」 만 잰다.
+ *   8 이 견줄 종목 머리 줄과 9 「기업 비교 처음 그대로」 만 잰다 · 5 가 견줄 주문 네 단추(요청 · 확인 창 글)는 패드 1133(v2.90.0 — 1280 이상은 단추 하나).
  * 누르는 칸(44 미만 · 겹침)은 `design:check` 18 · 19 와 같은 셈을 **그 화면 본문 · 열린 창 안**으로만 잰다(위쪽 막대 · 시황 띠 · 패드 메뉴는 앱 틀 — 다른 차수).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -211,7 +211,7 @@ async function confirmOrder(o: Opened): Promise<{ text: string; body: string }> 
 }
 
 try {
-  // ───────── 1280 — 5 · 8 이 견줄 값 · 9 (1 의 1280 · 1440 그대로는 desktop:test) ─────────
+  // ───────── 1280 — 8 이 견줄 값 · 9 (1 의 1280 · 1440 그대로는 desktop:test) ─────────
   const deskOrders: Record<string, { text: string; body: string }> = {};
   let deskPrice = '';
   {
@@ -219,16 +219,22 @@ try {
     const o = await openChart(browser, DESK);
     for (const t of DESK_TABS) await tab(o.page, t);
     deskPrice = await o.page.locator('header').first().innerText();
-    // 5 — 1280 의 네 단추(지정가 매도 · 지정가 매수 · 시장가 매도 · 시장가 매수) 요청 · 확인 창 글
-    for (const name of ['지정가 매도', '지정가 매수', '시장가 매도', '시장가 매수']) {
-      await guard.step(`1280 ${name}`, () => o.page.getByRole('button', { name, exact: true }).click({ timeout: 5000 }));
-      deskOrders[name] = await confirmOrder(o);
-    }
     await guard.step('기업 비교로', () => o.page.evaluate(() => (location.hash = '#/compare')));
     await o.page.waitForTimeout(2000);
     const checked = await o.page.getByRole('radiogroup', { name: '보기' }).getByRole('radio', { checked: true }).innerText();
     const empty = await o.page.getByText('종목을 드래그하거나').count();
     check('[157-9] 1280 기업 비교 — 처음 4칸 · 안내 「종목을 드래그하거나 … 클릭하세요」 그대로', checked.trim() === '4개' && empty > 0, `${checked} · ${empty}`);
+    await o.ctx.close();
+  }
+
+  // 5 이 견줄 값 — 네 단추(지정가 매도 · 지정가 매수 · 시장가 매도 · 시장가 매수)의 요청 · 확인 창 글.
+  // v2.90.0 부터 네 단추는 패드에만 있다(1280 이상은 고른 뒤 단추 하나 — `quickorderui:test` 가 6063ab6 의 1280 네 단추와 바이트 비교).
+  {
+    const o = await openChart(browser, PAD);
+    for (const name of ['지정가 매도', '지정가 매수', '시장가 매도', '시장가 매수']) {
+      await guard.step(`1133 ${name}`, () => o.page.getByRole('button', { name, exact: true }).click({ timeout: 5000 }));
+      deskOrders[name] = await confirmOrder(o);
+    }
     await o.ctx.close();
   }
 
@@ -364,7 +370,7 @@ try {
       await guard.step(`402 ${type} ${side}`, () => btn.click({ timeout: 5000 }));
       const got = await confirmOrder(o);
       const d = deskOrders[deskName];
-      check(`[157-5] 402 ${type} ${side} = 1280 [${deskName}] — 나간 요청(주소 · 몸) · 확인 창 글 바이트까지 같음`, Boolean(d) && d.body.length > 0 && got.body === d.body && got.text === d.text, `402: ${got.body} | ${got.text.slice(0, 80)} ── 1280: ${d?.body} | ${d?.text.slice(0, 80)}`);
+      check(`[157-5] 402 ${type} ${side} = 패드 1133 [${deskName}] — 나간 요청(주소 · 몸) · 확인 창 글 바이트까지 같음`, Boolean(d) && d.body.length > 0 && got.body === d.body && got.text === d.text, `402: ${got.body} | ${got.text.slice(0, 80)} ── 1133: ${d?.body} | ${d?.text.slice(0, 80)}`);
     }
     const heights = await page.evaluate(() => {
       const root = document.querySelector('[data-testid="quick-order"]')!;

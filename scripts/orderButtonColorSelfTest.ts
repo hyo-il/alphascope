@@ -90,17 +90,20 @@ const look = (l: Locator) => l.evaluate((el) => {
   return { bg: s.backgroundColor, color: s.color, opacity: s.opacity, height: el.getBoundingClientRect().height, weight: s.fontWeight };
 });
 
-async function newPage(browser: Browser) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+async function newPage(browser: Browser, viewport = { width: 1440, height: 900 }) {
+  const ctx = await browser.newContext({ viewport });
   await ctx.addInitScript(() => localStorage.setItem('alphascope.asset.tab', 'status'));
   const page = await ctx.newPage();
   await page.route(/\/api\//, (r) => (r.request().url().includes('/api/auth/me') ? r.fulfill({ json: { ok: true } }) : r.fulfill({ status: 503, json: { error: '시험 — 없음' } })));
   return { page, ctx };
 }
 
-/** 차트 화면의 빠른 주문 — `held` 주를 가진 계좌 · 현재가 `price`(null = 시세 없음 → 네 버튼 꺼짐) */
+/**
+ * 차트 화면의 빠른 주문 — `held` 주를 가진 계좌 · 현재가 `price`(null = 시세 없음 → 네 버튼 꺼짐).
+ * 네 단추는 패드(1133 × 744) 모양에만 있다(v2.90.0 — 1280 이상 · 폰은 고른 뒤 단추 하나 · 그 색은 `quickorderui:test` · `designrules:test`).
+ */
 async function openQuickOrder(browser: Browser, price: number | null, held: number) {
-  const { page, ctx } = await newPage(browser);
+  const { page, ctx } = await newPage(browser, { width: 1133, height: 744 });
   const account = { id: 1, name: '시험 계좌', initialBalance: 100_000, currentCash: 100_000, currency: 'USD', commissionRate: 0.001, slippageRate: 0.001, createdAt: '2026-11-01T00:00:00.000Z', isActive: true };
   const position = { symbol: 'AAPL', name: 'Apple', quantity: held, averagePrice: 90, currency: 'USD', currentPrice: price ?? 90 };
   await page.route('**/api/paper/accounts', (r) => r.fulfill({ json: { accounts: [account] } }));
