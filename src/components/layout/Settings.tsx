@@ -3,7 +3,7 @@ import Button from '../ui/Button';
 import { ICON_SM } from '../ui/icon';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import WarnIcon from '../ui/WarnIcon';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { InlineSpinner } from '../common/LoadingOverlay';
 import { SkeletonTable } from '../common/SkeletonLoader';
 import Badge from '../ui/Badge';
@@ -16,8 +16,8 @@ import { modal, toast } from '../../store/uiStore';
 import { AUTH_REQUIRED_EVENT } from '../../hooks/useAuth';
 import { useLayoutMode, useTouchScreen } from '../../hooks/useLayoutMode';
 
-/** 폰 · 패드 로그인 기기 처음에 보이는 수(테마 9-4 · 사용자 결정 2026-11-27) — [더 보기] 로 나머지 */
-const TOUCH_DEVICES = 5;
+/** 로그인 기기 처음에 보이는 수(테마 9-4 · 9-3 P8 · 사용자 결정 2026-11-27) — [더 보기] 로 나머지 · 모든 크기 */
+const FIRST_DEVICES = 5;
 
 interface Props {
   isMock: boolean;
@@ -49,6 +49,9 @@ import ScrollTable from '../ui/ScrollTable';
 
 export default function Settings({ isMock, engineDown, section }: Props) {
   const touchScreen = useTouchScreen();
+  const desk = useLayoutMode() === 'desk';
+  /** 1280 이상 — 오른쪽에 보이는 묶음(처음 = 서비스 상태 · 기억하지 않음) */
+  const [group, setGroup] = useState('status');
   const [health, setHealth] = useState<Health | null>(null);
   /**
    * 상태 확인이 끝났는지 — 응답 전에 "연결 실패·중지됨·응답 없음" 을 그리면
@@ -131,59 +134,55 @@ export default function Settings({ isMock, engineDown, section }: Props) {
     );
   }
 
-  return (
-    <div className="h-full overflow-y-auto p-4">
-      <PageTitle className="mb-4 text-base font-semibold">앱 기능 설정</PageTitle>
-
-      <section className="mb-6 max-w-2xl">
-        <h3 className="mb-1 text-xs font-medium text-text-secondary">서비스 상태</h3>
-        {row(
-          '지표 엔진 (Python)',
-          !engineDown && (health?.indicatorEngine ?? false),
-          health?.indicatorEngine ? '실행 중 · 포트 5001' : '중지됨 — 서버에서 다시 켭니다',
-        )}
-        {row('API 서버', health?.ok ?? false, health?.ok ? '실행 중 · 포트 4000' : '응답 없음')}
-        {updatedAt}
-      </section>
-
-      <section className="mb-6 max-w-2xl">
-        <h3 className="mb-1.5 text-xs font-medium text-text-secondary">홈 화면</h3>
-        <HomePageSetting />
-      </section>
-
-      <section className="mb-6 max-w-2xl">
-        <h3 className="mb-1.5 text-xs font-medium text-text-secondary">저장된 데이터</h3>
-        <div className="flex gap-2">
-          <Button variant="secondary" size="md"
-            onClick={() => clearStorage(WATCHLIST_KEYS, '관심 목록')}>
-            관심 목록 캐시 삭제
-          </Button>
-          <Button variant="secondary" size="md"
-            onClick={() => clearStorage([RECENT_KEY], '최근 조회')}>
-            최근 조회 캐시 삭제
-          </Button>
-        </div>
-        {cleared && <p className="mt-2 text-caption text-text-muted">{cleared}</p>}
-        <p className="mt-2 text-caption text-text-muted">
-          관심 목록과 최근 조회는 <b>서버에 저장</b>되고 이 브라우저에는 캐시만 남습니다 —
-          위 버튼은 이 브라우저의 캐시를 삭제합니다(서버 목록은 그대로). 캔들·기업정보 캐시와
-          분석 히스토리는 서버 저장소에 있습니다.
-        </p>
-      </section>
-
-      <section className="mb-6 max-w-2xl">
-        <h3 className="mb-1.5 text-xs font-medium text-text-secondary">매수 판단 기록 보관 기간</h3>
-        <BuyJudgeRetention />
-      </section>
-
-      <section className="mb-6 max-w-2xl">
-        <h3 className="mb-1.5 text-xs font-medium text-text-secondary">로그인</h3>
-        <AuthSection />
-      </section>
-
-      <section className="max-w-2xl">
-        {/* 손가락 화면(테마 9-1 R9)은 휠 · 드래그 · 키 · 오른쪽 클릭 줄을 숨기고 손가락으로도 쓰는 줄만 */}
-        <h3 className="mb-1.5 text-xs font-medium text-text-secondary">{touchScreen ? '조작' : '단축키 · 조작'}</h3>
+  /** 앱 기능 설정 묶음 — 폰 · 패드는 위에서 아래로 모두(v2.88.0 그대로) · 1280 이상은 왼쪽 목록에서 하나를 골라 오른쪽에(v2.90.0 · 테마 9-3 P8) */
+  const groups: { id: string; label: string; body: ReactNode }[] = [
+    {
+      id: 'status',
+      label: '서비스 상태',
+      body: (
+        <>
+          {row(
+            '지표 엔진 (Python)',
+            !engineDown && (health?.indicatorEngine ?? false),
+            health?.indicatorEngine ? '실행 중 · 포트 5001' : '중지됨 — 서버에서 다시 켭니다',
+          )}
+          {row('API 서버', health?.ok ?? false, health?.ok ? '실행 중 · 포트 4000' : '응답 없음')}
+          {updatedAt}
+        </>
+      ),
+    },
+    { id: 'home', label: '홈 화면', body: <HomePageSetting /> },
+    {
+      id: 'data',
+      label: '저장된 데이터',
+      body: (
+        <>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="md"
+              onClick={() => clearStorage(WATCHLIST_KEYS, '관심 목록')}>
+              관심 목록 캐시 삭제
+            </Button>
+            <Button variant="secondary" size="md"
+              onClick={() => clearStorage([RECENT_KEY], '최근 조회')}>
+              최근 조회 캐시 삭제
+            </Button>
+          </div>
+          {cleared && <p className="mt-2 text-caption text-text-muted">{cleared}</p>}
+          <p className="mt-2 text-caption text-text-muted">
+            관심 목록과 최근 조회는 <b>서버에 저장</b>되고 이 브라우저에는 캐시만 남습니다 —
+            위 버튼은 이 브라우저의 캐시를 삭제합니다(서버 목록은 그대로). 캔들·기업정보 캐시와
+            분석 히스토리는 서버 저장소에 있습니다.
+          </p>
+        </>
+      ),
+    },
+    { id: 'retention', label: '매수 판단 기록 보관 기간', body: <BuyJudgeRetention /> },
+    { id: 'login', label: '로그인', body: <AuthSection /> },
+    {
+      id: 'keys',
+      // 손가락 화면(테마 9-1 R9)은 휠 · 드래그 · 키 · 오른쪽 클릭 줄을 숨기고 손가락으로도 쓰는 줄만
+      label: touchScreen ? '조작' : '단축키 · 조작',
+      body: (
         <ul className="space-y-1 text-xs text-text-muted">
           {!touchScreen && (
             <>
@@ -196,11 +195,60 @@ export default function Settings({ isMock, engineDown, section }: Props) {
           <li>· 관심 목록 설정 버튼: 폴더 · 순서 · 삭제 관리</li>
           {!touchScreen && <li>· 차트 하단 탭 경계 드래그: 높이 조절 · 더블클릭: 기본 높이</li>}
         </ul>
-      </section>
+      ),
+    },
+  ];
+  const notice = (
+    <p className="mt-6 text-caption text-text-muted">
+      <WarnIcon />이 앱이 제공하는 모든 분석은 참고용이며 투자 조언이 아닙니다.
+    </p>
+  );
 
-      <p className="mt-6 text-caption text-text-muted">
-        <WarnIcon />이 앱이 제공하는 모든 분석은 참고용이며 투자 조언이 아닙니다.
-      </p>
+  if (desk) {
+    const picked = groups.find((g) => g.id === group) ?? groups[0];
+    return (
+      <div className="flex h-full min-h-0">
+        {/* 왼쪽 묶음 목록 200 — 고른 줄 = 바탕 elevated · 글 primary(메뉴와 같은 표시) · 화면 안에서만 바꿈(서버 요청 · 주소 없음) */}
+        <nav aria-label="앱 기능 설정 묶음" className="w-[200px] shrink-0 space-y-0.5 overflow-y-auto border-r border-border p-2">
+          {groups.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              aria-current={g.id === picked.id ? 'true' : undefined}
+              onClick={() => setGroup(g.id)}
+              className={`flex h-9 w-full items-center rounded-lg px-3 text-left text-sm transition-colors ${
+                g.id === picked.id ? 'bg-bg-elevated font-medium text-text-primary' : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
+              }`}
+            >
+              {g.label}
+            </button>
+          ))}
+        </nav>
+        <div className="min-w-0 flex-1 overflow-y-auto p-4">
+          <PageTitle className="mb-4 text-base font-semibold">앱 기능 설정</PageTitle>
+          <section data-testid={`settings-group-${picked.id}`} className="max-w-2xl">
+            <h3 className="mb-1.5 text-sm font-medium text-text-primary">{picked.label}</h3>
+            {picked.body}
+          </section>
+          {notice}
+          <AppVersion />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full overflow-y-auto p-4">
+      <PageTitle className="mb-4 text-base font-semibold">앱 기능 설정</PageTitle>
+
+      {groups.map((g, i) => (
+        <section key={g.id} className={i === groups.length - 1 ? 'max-w-2xl' : 'mb-6 max-w-2xl'}>
+          <h3 className={`${g.id === 'status' ? 'mb-1' : 'mb-1.5'} text-xs font-medium text-text-secondary`}>{g.label}</h3>
+          {g.body}
+        </section>
+      ))}
+
+      {notice}
       <AppVersion />
     </div>
   );
@@ -231,8 +279,7 @@ interface LoginSession {
  * 서버에 들어가지 않고 끊고 싶을 때가 있다 (PC 방에서 쓴 것 같을 때 등). 한 대만 끊으려면 표의 [로그아웃].
  */
 function AuthSection() {
-  /** 폰 · 패드는 처음 5대 + [더 보기](받은 목록을 화면에서만 나눔 — 요청 · 로그아웃 동작은 그대로) · 1280 이상은 모두 */
-  const touch = useLayoutMode() !== 'desk';
+  /** 처음 5대 + [더 보기](받은 목록을 화면에서만 나눔 — 요청 · 로그아웃 동작은 그대로 · 폰 · 패드 v2.88.0 · 1280 이상 v2.90.0 테마 9-3 P8) */
   const [showAll, setShowAll] = useState(false);
   /** null = 아직 응답 전(스켈레톤) · 'error' = 못 읽음 */
   const [sessions, setSessions] = useState<LoginSession[] | 'error' | null>(null);
@@ -336,7 +383,7 @@ function AuthSection() {
             </tr>
           </thead>
           <tbody>
-            {(touch && !showAll ? sessions.slice(0, TOUCH_DEVICES) : sessions).map((s) => (
+            {(!showAll ? sessions.slice(0, FIRST_DEVICES) : sessions).map((s) => (
               <tr key={s.id} className={`border-b border-border/30 last:border-b-0 ${LIST_TABLE_ROW}`}>
                 <td className="pr-4">
                   <span className="inline-flex items-center gap-2 whitespace-nowrap">
@@ -358,9 +405,9 @@ function AuthSection() {
         </table>
         </ScrollTable>
       )}
-      {touch && !showAll && Array.isArray(sessions) && sessions.length > TOUCH_DEVICES && (
+      {!showAll && Array.isArray(sessions) && sessions.length > FIRST_DEVICES && (
         <Button variant="secondary" size="md" className="mt-2 w-full" data-testid="devices-more" onClick={() => setShowAll(true)}>
-          더 보기 ({sessions.length - TOUCH_DEVICES}대)
+          더 보기 ({sessions.length - FIRST_DEVICES}대)
         </Button>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">

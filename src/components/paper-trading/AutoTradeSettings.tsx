@@ -11,6 +11,7 @@ import { JUDGE_TIMING_TEXT } from '../../utils/ruleText';
 import { toast } from '../../store/uiStore';
 import { InfoTip, Segmented } from '../ui';
 import WarnIcon from '../ui/WarnIcon';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { useGeminiStatus } from '../../hooks/useGemini';
 import { AI_CHECK_DAILY_LIMIT } from '../../types/aiCheck';
 
@@ -38,6 +39,7 @@ interface Props {
 export default function AutoTradeSettings({ strategy, onSave, onClose, doneMessage = '자동매매 설정을 저장했습니다', saveLabel = '저장' }: Props) {
   const [draft, setDraft] = useState<AccountStrategy>(strategy);
   const [saving, setSaving] = useState(false);
+  const desk = useLayoutMode() === 'desk';
   const { rules } = useTradingRules();
   // AI 검증 — 서버에서 Gemini 가 꺼져 있으면 켜 두었을 때 매수가 모두 「검증 못 함」 이 된다는 것을 미리 알린다(키 유무는 서버 재시작 때만 바뀐다 — 한 번만 묻는다)
   const { state: gemini } = useGeminiStatus(0);
@@ -63,7 +65,17 @@ export default function AutoTradeSettings({ strategy, onSave, onClose, doneMessa
   return (
     <Dialog
       title="자동매매 설정"
-      titleAside={<span className="rounded bg-warning/15 px-2 py-0.5 text-caption text-warning">모의 — 실제 주문은 나가지 않습니다</span>}
+      titleAside={
+        desk ? (
+          // 1280 이상(v2.90.0) — 계좌 관리 딱지와 같은 「모의」 + [?] · 폰 · 패드는 그대로
+          <span className="flex items-center gap-1">
+            <span className="rounded bg-warning/15 px-2 py-0.5 text-caption text-warning">모의</span>
+            <InfoTip label="모의투자 안내">실제 주문은 나가지 않습니다.</InfoTip>
+          </span>
+        ) : (
+          <span className="rounded bg-warning/15 px-2 py-0.5 text-caption text-warning">모의 — 실제 주문은 나가지 않습니다</span>
+        )
+      }
       onClose={onClose}
       size="lg"
       z={90}

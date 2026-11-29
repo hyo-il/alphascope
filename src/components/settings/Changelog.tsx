@@ -6,8 +6,8 @@ import Button from '../ui/Button';
 import { CHANGELOG } from '../../data/changelog';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 
-/** 폰 · 패드 처음에 보이는 버전 수 · [이전 버전 더 보기] 한 번에 더 보이는 수(테마 9-2 27 · P9 — 사용자 결정 2026-11-27) */
-const TOUCH_PAGE = 10;
+/** 처음에 보이는 버전 수 · [이전 버전 더 보기] 한 번에 더 보이는 수(테마 9-2 27 · 9-3 P9 — 사용자 결정 2026-11-27 · 모든 크기) */
+const PAGE = 10;
 
 /**
  * 설정 > 업데이트 내역.
@@ -19,12 +19,12 @@ const TOUCH_PAGE = 10;
  * 정작 읽어야 할 변경 내용보다 상자가 먼저 눈에 들어온다. 구분선으로만 나눈다.
  *
  * 폰 · 패드(v2.88.0 · 테마 9-2 27): 줄 1 「버전 · 날짜」 · 줄 2 제목 전체 너비(세 칸이면 제목이 7 ~ 9줄로 접혔다) ·
- * 처음 10개 + [이전 버전 더 보기](누를 때마다 10개씩 — 화면 안에서만 · 서버 요청 없음). 1280 이상은 세 칸 · 모든 버전 그대로.
+ * 1280 이상은 세 칸 그대로. 모든 크기 처음 10개 + [이전 버전 더 보기](누를 때마다 10개씩 — 화면 안에서만 · 서버 요청 없음 · 1280 이상 v2.90.0 테마 9-3 P9).
  */
 export default function Changelog() {
   const touch = useLayoutMode() !== 'desk';
-  const [limit, setLimit] = useState(TOUCH_PAGE);
-  const shown = touch ? CHANGELOG.slice(0, limit) : CHANGELOG;
+  const [limit, setLimit] = useState(PAGE);
+  const shown = CHANGELOG.slice(0, limit);
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const toggle = (version: string) =>
     setOpen((prev) => {
@@ -112,8 +112,8 @@ export default function Changelog() {
           );
         })}
       </div>
-      {touch && limit < CHANGELOG.length && (
-        <Button variant="secondary" size="md" className="mt-3 w-full" data-testid="changelog-more" onClick={() => setLimit((n) => n + TOUCH_PAGE)}>
+      {limit < CHANGELOG.length && (
+        <Button variant="secondary" size="md" className="mt-3 w-full" data-testid="changelog-more" onClick={() => setLimit((n) => n + PAGE)}>
           이전 버전 더 보기
         </Button>
       )}

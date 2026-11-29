@@ -3,7 +3,6 @@ import PageHeader from '../ui/PageHeader';
 import InfoTip from '../ui/InfoTip';
 import type { PageTab } from '../../types/nav';
 import Holdings from './Holdings';
-import { useLayoutMode } from '../../hooks/useLayoutMode';
 import PaperTradingDashboard from '../paper-trading/PaperTradingDashboard';
 
 /**
@@ -27,9 +26,8 @@ type AccountKind = PageTab<'portfolio'>;
  *
  * 라벨에서 '계좌'·'(토스증권)' 을 뺀 것도 같은 이유다. 탭은 유형만 가리켜야 한다.
  */
-/** 모의 안내 글 한 곳 — 1280 딱지와 폰 · 패드 [?] 가 같이 쓴다(뜻을 빼지 않음) */
+/** 모의 안내 글 — 딱지 옆 [?] 첫 문장(뜻을 빼지 않음 · 자동매매 설정 창 딱지 [?] 도 같은 글) */
 const PAPER_NO_ORDER = '실제 주문은 나가지 않습니다';
-const PAPER_BADGE = `모의 — ${PAPER_NO_ORDER}`;
 
 const ACCOUNTS: { id: AccountKind; label: string }[] = [
   { id: 'paper', label: '모의투자' },
@@ -46,8 +44,6 @@ interface Props {
  */
 export default function PortfolioView({ onSelectSymbol }: Props) {
   const [account, setAccount] = usePageTab('portfolio');
-  /** 폰 · 패드는 딱지 「모의」 한 낱말 + [?] 안에 「실제 주문은 나가지 않습니다」(v2.88.0 · 테마 9-2 22 · 30 · 38 — 줄바꿈되던 딱지). 1280 이상은 그대로 */
-  const touch = useLayoutMode() !== 'desk';
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -63,9 +59,10 @@ export default function PortfolioView({ onSelectSymbol }: Props) {
             // 계좌 화면의 모의 안내는 여기 하나 — 긴 설명은 정보 아이콘에
             // 폰에서도 배지와 [ⓘ] 은 한 덩어리(배지 글은 넘치면 줄바꿈 · [ⓘ] 은 옆 — 시험 mobileaccount:test 8줄)
             <span className="flex items-center gap-1" data-testid="paper-badge">
-              <span className="rounded bg-warning/15 px-2 py-0.5 text-caption text-warning">{touch ? '모의' : PAPER_BADGE}</span>
+              {/* 딱지는 「모의」 한 낱말 + [?] 안에 「실제 주문은 나가지 않습니다」(폰 · 패드 v2.88.0 · 1280 이상 v2.90.0 — 모든 크기 같음) */}
+              <span className="rounded bg-warning/15 px-2 py-0.5 text-caption text-warning">모의</span>
               <InfoTip label="모의투자 안내">
-                {touch && `${PAPER_NO_ORDER}. `}
+                {`${PAPER_NO_ORDER}. `}
                 모의투자 — 실제 거래가 아닙니다. 시세는 실시간이지만 주문·체결·잔고는 앱 안의 가상 자금으로만 처리되며, 증권사에 주문이 전송되지 않습니다.
               </InfoTip>
             </span>

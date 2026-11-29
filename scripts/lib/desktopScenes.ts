@@ -665,7 +665,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     ].map(([name, hash]) => ({ hash, steps: [{ name }] })),
   },
   {
-    // 163차(v2.88.0) — 설정(업데이트 내역 · 앱 기능 설정 기기 8대) 1280 그대로. 정답은 앱 코드를 고치기 전(4c5f295)에 떴다
+    // 163차(v2.88.0) — 설정(업데이트 내역 · 앱 기능 설정 기기 8대). v2.90.0(테마 9-3 P8 · P9) — 1280 도 업데이트 내역 10개 + [이전 버전 더 보기] · 앱 기능 설정은 왼쪽 묶음 [로그인] 을 눌러 기기 5대 + [더 보기]
     id: 'settings',
     from: { test: 'desktop:test', check: '[163-1]' },
     fixed: '2026-11-25T06:00:00.000Z',
@@ -677,11 +677,11 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     afterStyle: 2500,
     stepWait: 0,
     snap: rootSnap,
-    // 버전 수는 차수마다 늘어 「보이는 수 = 전체 수」 만 견준다(1280 은 10개로 자르지 않음)
-    norm: (line) => noColorLine(line.replace(/^보이는 버전 (\d+) \/ (\d+)$/, (_m, a: string, b: string) => (a === b ? '보이는 버전 전부' : `보이는 버전 ${a} / ${b}`))),
+    // 버전 수는 차수마다 늘어 「보이는 수 = 전체 수」 는 「전부」 로 맞춘다(v2.90.0 부터 1280 도 처음 10개 — 보이는 10 · 전체 N 은 N 이 늘어도 같게 「전체」 로)
+    norm: (line) => noColorLine(line.replace(/^보이는 버전 (\d+) \/ (\d+)$/, (_m, a: string, b: string) => (a === b ? '보이는 버전 전부' : `보이는 버전 ${a} / 전체`))),
     runs: [
       { hash: '#/settings-changelog', steps: [{ name: '업데이트 내역', snap: changelogSnap }] },
-      { hash: '#/settings-app', steps: [{ name: '앱 기능 설정 기기 8대' }] },
+      { hash: '#/settings-app', steps: [{ name: '앱 기능 설정 기기 8대', act: (page, h) => press(page, h, /^로그인$/) }] },
     ],
   },
 ];

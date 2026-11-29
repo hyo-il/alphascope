@@ -190,7 +190,7 @@ try {
       const NEEDLE2 = ['Clock', 'Setting'].join('');
       const rg = spawnSync('git', ['grep', '-n', '-E', `${NEEDLE}|${NEEDLE2}`, '--', 'src', 'server', 'scripts'], { cwd: root, encoding: 'utf8' });
       const hits = rg.stdout.split('\n').filter(Boolean);
-      check('[165-3] 「settings/clock」 · 「ClockSetting」 이 src · server · scripts 에서 0', hits.length === 0, hits.slice(0, 5).join(' / '));
+      check('[165-3] 옛 시계 주소 · 시계 설정 타입 이름이 src · server · scripts 에서 0', hits.length === 0, hits.slice(0, 5).join(' / '));
       const schema = chasuPatch(root, CHASU, ['db/schema.sql']);
       check('[165-3] db/schema.sql(app_settings 표 정의) 바뀐 줄 0', schema.trim() === '', schema.slice(0, 200));
       const serverFiles = chasuChanged(root, CHASU, ['server', 'python']);

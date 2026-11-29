@@ -9,6 +9,8 @@ import { TOUCH_BAR_PAD, TOUCH_WRAP_GAP } from '../ui/tokens';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { useAccountsView } from '../../hooks/useAccountsView';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useTitleBarSlot } from '../ui/titleBarSlot';
 import { Skeleton, SkeletonCards, SkeletonTable } from '../common/SkeletonLoader';
 import {
   usePaperAccountDetail,
@@ -125,6 +127,8 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
   const [version, setVersion] = useState(0);
   /** 폰은 보유 종목을 카드로(테마 4-1) — 받기 전 모양도 카드 */
   const phone = useLayoutMode() === 'phone';
+  /** 1280 이상 제목 줄의 주 단추 자리(폰 · 패드 · 그리기 전은 null — 그때는 지금 자리에 그린다) */
+  const titleSlot = useTitleBarSlot();
 
   const { trades, cashFlows, loaded: tradesLoaded } = usePaperTrades(selectedId, version);
   const orders = usePaperOrders(selectedId, version);
@@ -275,13 +279,23 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
           {/*
             자동매매 처음 켜기 — 켜진 계좌가 하나도 없으면 눈에 띄게, 그 밖에는 보통 버튼.
           */}
-          <Button size="sm" variant={wizardHighlight ? 'primary' : 'secondary'} onClick={() => setWizardOpen(true)} className="ml-auto">
+          {/* 1280 이상(v2.90.0 · 테마 9-3 P6) — 주 단추는 제목 줄의 [+ 새 계좌] 하나(포털) · [자동매매 처음 켜기] 는 늘 보조 단추 · 폰 · 패드는 그대로 */}
+          <Button size="sm" variant={wizardHighlight && !titleSlot ? 'primary' : 'secondary'} onClick={() => setWizardOpen(true)} className="ml-auto">
             자동매매 처음 켜기
           </Button>
+          {titleSlot ? (
+            createPortal(
+              <Button variant="primary" size="md" onClick={() => setCreatingInOverview((v) => !v)}>
+                + 새 계좌
+              </Button>,
+              titleSlot,
+            )
+          ) : (
           <Button variant="secondary" size="sm"
             onClick={() => setCreatingInOverview((v) => !v)}>
             + 새 계좌
           </Button>
+          )}
           {/* 보기 고르기 — 맨 위 오른쪽(사용자 결정). 계좌가 없거나 목록을 불러오지 못한 화면에서는 숨긴다 */}
           {accountsView.view && (overview.items?.length ?? 0) > 0 && (
             <Segmented
@@ -415,7 +429,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
               ].map((c) => (
                 <div key={c.label} className="rounded-xl bg-bg-secondary px-3 py-2">
                   <p className="text-caption text-text-muted">{c.label}</p>
-                  <p className={`text-sm font-semibold tabular-nums ${c.tone}`}>{c.value}</p>
+                  <p data-testid={`detail-${c.label}`} className={`text-sm font-semibold tabular-nums ${c.tone}`}>{c.value}</p>
                   {c.hint && <p className="text-caption text-text-muted">{c.hint}</p>}
                 </div>
               ))}

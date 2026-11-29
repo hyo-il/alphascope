@@ -334,6 +334,9 @@ async function tradeBadges(page: Page): Promise<Record<string, string>> {
 async function confirmDialog(page: Page): Promise<Record<string, string>> {
   await page.evaluate(() => (location.hash = '#/settings-app'));
   await page.waitForTimeout(1500);
+  // 1280 이상은 왼쪽 묶음 목록에서 [로그인] 을 골라야 보인다(v2.90.0 · 테마 9-3 P8)
+  await page.getByRole('navigation', { name: '앱 기능 설정 묶음' }).getByRole('button', { name: '로그인', exact: true }).click({ timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(800);
   await waitLoaded(page);
   const outer = page.getByRole('button', { name: '모든 기기에서 로그아웃' });
   const outerColor = await outer.evaluate((el) => `${getComputedStyle(el).color}|${getComputedStyle(el).backgroundColor}`).catch(() => '없음');

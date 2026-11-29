@@ -18,7 +18,12 @@ import { useLayoutMode } from '../../hooks/useLayoutMode';
  *
  * ⚠️ 왼쪽 여백(`left-[168px]`)은 **펼친 사이드 메뉴(156px)를 피하려는 것**이다.
  * `left-3` 에 두었더니 맨 아래 「설정」 메뉴를 덮었다. 폰 모양(왼쪽 메뉴 없음)은 `left-4` · 패드(접힌 메뉴 52)는 `left-[64px]`(v2.73.0).
+ *
+ * 1280 이상의 「저장 중…」 은 **저장이 `DESK_SAVING_DELAY_MS` 넘게 걸릴 때만** 보인다(v2.90.0) — 저장은 보통 그보다 빨리 끝나는데,
+ * 잠깐 떴다 사라지는 알림이 본문 왼쪽 아래 글 위에 겹쳤다. 오래 걸리면(느린 서버) 그때는 보인다 · 실패 · 대기 알림은 그대로 바로.
+ * 폰 · 패드는 그대로(바로 보임).
  */
+const DESK_SAVING_DELAY_MS = 1000;
 export default function SyncIndicator() {
   const [state, setState] = useState<SyncState>(getSyncState);
   const [busy, setBusy] = useState(false);
@@ -26,10 +31,19 @@ export default function SyncIndicator() {
   const left = layout === 'desk' ? 'left-[168px]' : layout === 'pad' ? 'left-[64px]' : 'left-4';
 
   useEffect(() => subscribeSyncState(setState), []);
+  /** 1280 이상 — 「저장 중」 이 이만큼 이어졌는가 */
+  const [savingLong, setSavingLong] = useState(false);
+  useEffect(() => {
+    setSavingLong(false);
+    if (state !== 'saving' || layout !== 'desk') return;
+    const timer = setTimeout(() => setSavingLong(true), DESK_SAVING_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [state, layout]);
 
   if (state === 'idle') return null;
 
   if (state === 'saving') {
+    if (layout === 'desk' && !savingLong) return null;
     return (
       <div
         role="status"

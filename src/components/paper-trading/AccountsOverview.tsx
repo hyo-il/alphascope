@@ -89,7 +89,10 @@ export default function AccountsOverview({
 }) {
   const [busyId, setBusyId] = useState<number | null>(null);
   /** 폰 — 목록 보기를 표 대신 4-1 카드로(v2.88.0 · 테마 9-2 31 — 줄 글이 겹쳤다). 패드 · 1280 이상은 표 그대로 */
-  const phone = useLayoutMode() === 'phone';
+  const layout = useLayoutMode();
+  const phone = layout === 'phone';
+  /** 1280 이상 카드 보기 — 3칸 격자 · 카드에 현금 · 주식 두 줄(v2.90.0 · 테마 9-3 P6 · 값은 같은 응답 그대로) */
+  const desk = layout === 'desk';
   /*
    * 계좌 순서 바꾸기 (사용자 결정: 카드 보기 = 끌어 옮기기 · 목록 보기 = 끌어 옮기기 + ↑↓). 두 보기가 같은 함수(`moveAccount`)를 쓴다. 관심 목록 편집 창과 같은 끌기 방식·피드백
    * (끄는 원래 자리 = 점선 · 놓을 자리 = 파란 줄 · FLIP 미끄러짐). 바꾸는 즉시 서버에 저장하고, 저장하는 동안은 화면에 새 순서를 먼저 보인다.
@@ -531,11 +534,11 @@ export default function AccountsOverview({
       )}
       {shownView === null && accounts.length > 0 ? (
         // 보기를 받는 동안 — 카드로 그렸다가 목록으로 바뀌는 깜빡임을 막는다
-        <SkeletonCards count={accounts.length} className={CARD_GRID} />
+        <SkeletonCards count={accounts.length} className={desk ? 'grid-cols-3' : CARD_GRID} />
       ) : shownView === 'list' && accounts.length > 0 ? (
         phone ? renderPhoneList(shown ?? []) : renderList(shown ?? [])
       ) : (
-      <div className={`grid gap-3 ${CARD_GRID}`}>
+      <div data-testid="accounts-grid" className={`grid gap-3 ${desk ? 'grid-cols-3' : CARD_GRID}`}>
         {(shown ?? []).map((item, index, list) => {
           const dragFrom = list.findIndex((a) => a.account.id === dragId);
           const found = strategyOf(item.account.id);
@@ -552,6 +555,7 @@ export default function AccountsOverview({
               ref={flip(String(item.account.id))}
               role="button"
               tabIndex={0}
+              aria-label={desk ? `${item.account.name} 계좌 열기` : undefined}
               // 카드 전체를 잡아 끈다(관심 목록 편집과 같은 방식). 놓을 자리 규칙은 목록과 같다(`slotOf`)
               {...dragProps(item, index, list.length)}
               onClick={() => onOpen(item.account.id)}
@@ -601,11 +605,26 @@ export default function AccountsOverview({
                   >
                     {formatSignedMoney(pnl ?? 0, currency)} ({formatSigned(item.totalReturn ?? 0, 2, '%')})
                   </p>
+                  {desk ? (
+                    // 이름(왼쪽) · 값(오른쪽 맞춤) 두 줄 — 값은 계좌 상세의 「현금」 · 「주식 평가액」 과 같은 식(quickorderui:test)
+                    <dl className="mt-2 space-y-0.5 text-caption">
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-text-secondary">현금</dt>
+                        <dd data-testid="card-cash" className="tabular-nums text-text-primary">{formatPrice(item.account.currentCash, currency)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-text-secondary">주식</dt>
+                        <dd data-testid="card-stock" className="tabular-nums text-text-primary">{formatPrice(item.stockValue ?? 0, currency)}</dd>
+                      </div>
+                      {item.pendingOrders > 0 && <p className="text-right text-text-secondary">대기 주문 {item.pendingOrders}건</p>}
+                    </dl>
+                  ) : (
                   <p className="mt-1 text-caption text-text-muted">
                     현금 {formatPrice(item.account.currentCash, currency)} · 주식{' '}
                     {formatPrice(item.stockValue ?? 0, currency)}
                     {item.pendingOrders > 0 && ` · 대기 주문 ${item.pendingOrders}건`}
                   </p>
+                  )}
                 </>
               )}
 

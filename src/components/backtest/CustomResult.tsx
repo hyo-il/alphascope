@@ -111,7 +111,7 @@ function Row({ head, help, cells, hold, mode, names }: { head: string; help?: st
       </StackRow>
     );
   return (
-    <tr className="border-b border-border/30 align-top">
+    <tr className={`border-b border-border/30 align-top${mode === 'desk' ? ' h-10' : ''}`}>
       {/* 행 머리는 폭을 정하고 줄바꿈을 허용한다 — 1280 창에서 조건 3개 + 들고 있기 열이 들어가게. 넓은 창(1536px 이상)에서는 넓혀 한 줄로 */}
       <th scope="row" className={mode === 'pad' ? `w-52 min-w-52 py-2 pr-3 text-left font-normal text-text-muted ${ROW_HEAD_TOUCH}` : `w-32 min-w-32 py-2 pr-3 text-left font-normal text-text-muted 2xl:w-52 2xl:min-w-52 ${ROW_HEAD_TOUCH}`}>
         {head}
@@ -363,42 +363,8 @@ export default function CustomResult({
     </>
   );
 
-  return (
-    <div className="space-y-3">
-      {weakOnes.length > 0 && (
-        <div role="note" className="flex gap-2 rounded-xl bg-warning/10 px-3 py-2 text-caption text-warning">
-          <WarnIcon />
-          <div className="min-w-0 space-y-0.5">
-            {weakOnes.length === 1 && !many ? (
-              <p>
-                거래가 10번이 안 된 종목이 {weakOnes[0].summary.symbols}개 중 {weakOnes[0].summary.weakSymbols}개라, 이 결과로 결론을 내기 어렵습니다. 종목 수나 기간을 늘려 보세요.
-              </p>
-            ) : (
-              <>
-                <p>거래가 10번이 안 된 종목이 절반 이상이라 결론을 내기 어려운 방법이 있습니다. 종목 수나 기간을 늘려 보세요.</p>
-                {weakOnes.map((c) => (
-                  <p key={c.label}>
-                    {methodName(c.label)}: {c.summary.symbols}개 중 {c.summary.weakSymbols}개
-                  </p>
-                ))}
-              </>
-            )}
-          </div>
-        </div>
-      )}
-      {/* 시장 필터 — 시장 기준 데이터가 없어 사지 않은 기간이 있으면 알린다(거래가 적은 것이 규칙 탓인지 데이터 탓인지 구분되게) */}
-      {report.marketWarnings?.length ? (
-        <div role="note" className="flex gap-2 rounded-xl bg-warning/10 px-3 py-2 text-caption text-warning">
-          <WarnIcon />
-          <div className="min-w-0 space-y-0.5">
-            {report.marketWarnings.map((w) => (
-              <p key={w}>{w}</p>
-            ))}
-          </div>
-        </div>
-      ) : null}
-      {/* 트레일링을 켠 방법이 있으면 기준 차이 한 줄 — 계좌는 실시간 최고가, 백테스트는 종가 최고가 */}
-      {report.input.conditions.some((c) => c.rule?.sell.trailing.on) && <p className="text-caption text-text-muted">{TRAILING_BASIS_TEXT}</p>}
+  const summaryPanel = (
+    <>
       <Panel pad="sm" className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <p className="min-w-0 text-xs text-text-secondary">
@@ -453,7 +419,10 @@ export default function CustomResult({
         {/* ⚠️ 고정 문구 — 지우지 않는다 */}
         <p className="text-caption text-text-muted">여러 조건을 바꿔 보며 가장 좋은 숫자를 고르면 우연에 속기 쉽습니다.</p>
       </Panel>
-
+    </>
+  );
+  const segmentsPanel = (
+    <>
       {report.segments.length > 1 && (
         <Panel pad="sm">
           <SectionTitle aside="1년씩 · 종목 평균 · 기간 수익">구간별</SectionTitle>
@@ -494,7 +463,9 @@ export default function CustomResult({
           </ScrollTable>
         </Panel>
       )}
-
+    </>
+  );
+  const symbolsPanel = (
       <Panel pad="sm">
         <SectionTitle
           // 폰 — 오른쪽 [방법] 묶음 단추 옆에서 설명이 한 단어 폭으로 접혀 제목 아래 한 줄로(R10)
@@ -518,6 +489,60 @@ export default function CustomResult({
           미래 누설 검사: {report.leakCheck.symbol || '—'} {report.leakCheck.bars}봉 {report.leakCheck.ok ? '통과' : '실패'}
         </p>
       </Panel>
+  );
+
+  return (
+    <div className="space-y-3">
+      {weakOnes.length > 0 && (
+        <div role="note" className="flex gap-2 rounded-xl bg-warning/10 px-3 py-2 text-caption text-warning">
+          <WarnIcon />
+          <div className="min-w-0 space-y-0.5">
+            {weakOnes.length === 1 && !many ? (
+              <p>
+                거래가 10번이 안 된 종목이 {weakOnes[0].summary.symbols}개 중 {weakOnes[0].summary.weakSymbols}개라, 이 결과로 결론을 내기 어렵습니다. 종목 수나 기간을 늘려 보세요.
+              </p>
+            ) : (
+              <>
+                <p>거래가 10번이 안 된 종목이 절반 이상이라 결론을 내기 어려운 방법이 있습니다. 종목 수나 기간을 늘려 보세요.</p>
+                {weakOnes.map((c) => (
+                  <p key={c.label}>
+                    {methodName(c.label)}: {c.summary.symbols}개 중 {c.summary.weakSymbols}개
+                  </p>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      {/* 시장 필터 — 시장 기준 데이터가 없어 사지 않은 기간이 있으면 알린다(거래가 적은 것이 규칙 탓인지 데이터 탓인지 구분되게) */}
+      {report.marketWarnings?.length ? (
+        <div role="note" className="flex gap-2 rounded-xl bg-warning/10 px-3 py-2 text-caption text-warning">
+          <WarnIcon />
+          <div className="min-w-0 space-y-0.5">
+            {report.marketWarnings.map((w) => (
+              <p key={w}>{w}</p>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {/* 트레일링을 켠 방법이 있으면 기준 차이 한 줄 — 계좌는 실시간 최고가, 백테스트는 종가 최고가 */}
+      {report.input.conditions.some((c) => c.rule?.sell.trailing.on) && <p className="text-caption text-text-muted">{TRAILING_BASIS_TEXT}</p>}
+      {mode === 'desk' ? (
+        // 1280 이상(v2.90.0 · 테마 9-3 P7) — 왼쪽 요약(+ 구간별) · 오른쪽 종목별 두 칸 · 폰 · 패드는 한 줄씩 그대로
+        <div className="grid grid-cols-2 items-start gap-3">
+          <div className="min-w-0 space-y-3">
+            {summaryPanel}
+            {segmentsPanel}
+          </div>
+          <div className="min-w-0">{symbolsPanel}</div>
+        </div>
+      ) : (
+        <>
+          {summaryPanel}
+          {segmentsPanel}
+          {symbolsPanel}
+        </>
+      )}
 
       <Panel pad="sm" className="space-y-2">
         <SectionTitle
