@@ -234,6 +234,18 @@ export function pageMeta(page: NavPageId): NavPage | undefined {
   return undefined;
 }
 
+/**
+ * 1280 이상 제목 줄(`layout/DeskTitleBar`)의 화면 이름 — 소메뉴가 하나뿐인 대메뉴(증시 일정)는 대메뉴 이름, 그 밖은 소메뉴 이름(v2.89.0).
+ * (폰 위쪽 막대는 지금처럼 `pageMeta(page).label`.)
+ */
+export function pageHeading(page: NavPageId): string {
+  for (const group of NAV_GROUPS) {
+    const found = group.pages.find((p) => p.id === page);
+    if (found) return group.pages.length === 1 ? group.label : found.label;
+  }
+  return '';
+}
+
 // ── 화면 안 탭 ─────────────────────────────────────────────────────
 /**
  * 주소에 넣는 화면 안 탭 — **이 표 한 곳**이 탭 목록이다. 화면(`RecordsView`·`BuyJudgeView`·`SurgeDashboard`·

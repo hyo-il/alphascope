@@ -67,6 +67,8 @@ export default function StockExplorer({
 }: Props) {
   const [holdings, setHoldings] = useState<PaperPositionValued[]>([]);
   const [expanded, setExpanded] = useState<string[]>(readExpanded);
+  /** 1280 이상은 가운데 검색칸 대신 제목 줄 「종목 찾기」(v2.89.0 · 테마 9-3 P2) — 폰 · 패드는 그대로 */
+  const desk = useLayoutMode() === 'desk';
 
   const toggleSection = (title: string) =>
     setExpanded((prev) => {
@@ -202,6 +204,7 @@ export default function StockExplorer({
     // 화면 폭을 꽉 채운다. 가운데 검색칸 하나만 읽기 폭 상한(max-w-md)
     <div className="flex h-full min-h-0 flex-col overflow-y-auto p-4">
       <div className="w-full space-y-6">
+        {!desk && (
         <div className="space-y-3 text-center">
           <h2 className="text-base font-semibold text-text-primary">종목을 검색하세요</h2>
           <p className="text-xs text-text-muted">
@@ -212,6 +215,7 @@ export default function StockExplorer({
             <SymbolSearch symbol="" onSubmit={onSelect} />
           </div>
         </div>
+        )}
 
         {section('인기 종목', POPULAR)}
         {section('관심 종목', watchlist, {

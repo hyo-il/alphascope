@@ -74,7 +74,7 @@ export default function RulesView() {
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="매매 규칙"
-        right={
+        primary={
           <Button variant="primary" icon={Plus} onClick={() => setOpen('new')} disabled={r.rules == null}>
             새 규칙 만들기
           </Button>

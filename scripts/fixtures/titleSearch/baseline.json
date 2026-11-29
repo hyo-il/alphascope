@@ -1,0 +1,33 @@
+{
+  "commit": "c25457c",
+  "scenes": {
+    "home": {
+      "hash": "#/chart",
+      "title": "AlphaScope · 애플",
+      "searches": [
+        "/api/stocks/search?q=%EC%95%A0%ED%94%8C"
+      ]
+    },
+    "home-header": {
+      "hash": "#/chart",
+      "title": "AlphaScope · 애플",
+      "searches": [
+        "/api/stocks/search?q=%EC%95%A0%ED%94%8C"
+      ]
+    },
+    "chart": {
+      "hash": "#/chart",
+      "title": "AlphaScope · 애플",
+      "searches": [
+        "/api/stocks/search?q=%EC%95%A0%ED%94%8C"
+      ]
+    },
+    "compare": {
+      "hash": "#/compare",
+      "title": "AlphaScope · 애플",
+      "searches": [
+        "/api/stocks/search?q=%EC%95%A0%ED%94%8C"
+      ]
+    }
+  }
+}

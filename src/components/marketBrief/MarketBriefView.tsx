@@ -172,7 +172,7 @@ export default function MarketBriefView({ onSelectSymbol }: { onSelectSymbol: (s
 
   return (
     <div className="flex h-full flex-col" data-market-brief>
-      <PageHeader title="오늘 시황" right={status && <RunControls status={status} starting={starting} onRun={run} />} />
+      <PageHeader title="오늘 시황" primary={status && <RunControls status={status} starting={starting} onRun={run} />} />
       <div className={`min-h-0 flex-1 overflow-auto ${PANEL_PAD} pt-0`} style={{ scrollbarGutter: 'stable' }}>
         {/* 고르기 줄 — 날짜(30일) · 그날 판/시각 */}
         <BriefPicker

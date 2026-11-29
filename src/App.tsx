@@ -47,7 +47,7 @@ import { useStockInfo } from './hooks/useStockInfo';
 import { DEFAULT_TOGGLES, type IndicatorToggles } from './types/chart';
 import { useAppStore } from './store/appStore';
 import { useDocumentTitle } from './hooks/useDocumentTitle';
-import { pageMeta } from './types/nav';
+import { pageHeading, pageMeta } from './types/nav';
 import { toast } from './store/uiStore';
 import { changeColor, formatPrice } from './utils/formatters';
 import { currencyOfSymbol } from './utils/market';
@@ -64,6 +64,8 @@ import MobileTopBar from './components/layout/MobileTopBar';
 import NavDrawer from './components/layout/NavDrawer';
 import MarketStrip from './components/market/MarketStrip';
 import SymbolSearchDialog from './components/common/SymbolSearchDialog';
+import DeskTitleBar from './components/layout/DeskTitleBar';
+import { TitleBarSlotContext } from './components/ui/titleBarSlot';
 import Sheet from './components/ui/Sheet';
 
 /*
@@ -152,6 +154,23 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
     setMenuOpen(false);
     setSearchOpen(false);
     setWatchOpen(false);
+  }, [desk]);
+  /** 1280 이상 제목 줄의 주 단추 자리(`PageHeader primary` 가 포털로 보냄 · v2.89.0) */
+  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
+  /*
+   * 1280 이상 ⌘K(맥) · Ctrl+K — 제목 줄 「종목 찾기」 창(v2.89.0 · 테마 9-3 P2). 앱 안에 같은 단축키는 없다.
+   * 다른 창이 열려 있으면 받지 않는다(창 위에 창을 겹치지 않게 · 그 창의 입력을 가로채지 않게). 폰 · 패드는 지금처럼 단추만.
+   */
+  useEffect(() => {
+    if (!desk) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      setSearchOpen(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [desk]);
   /** 포트폴리오를 모의투자 계좌로 열지 (빠른주문의 '모의투자로 가기') */
   /*
@@ -448,7 +467,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
       <div className="max-w-sm space-y-2 text-center">
         <p className="text-sm font-medium text-text-secondary">분석할 종목을 먼저 고르세요.</p>
         <p className="text-xs leading-relaxed text-text-muted">
-          화면 <span className="text-text-secondary">{phone ? '위쪽 [종목 찾기]' : '왼쪽 위 검색창'}</span>에 종목명이나 티커를
+          화면 <span className="text-text-secondary">{phone ? '위쪽 [종목 찾기]' : desk ? '오른쪽 위 [종목 찾기]' : '왼쪽 위 검색창'}</span>에 종목명이나 티커를
           입력하면 바로 분석할 수 있습니다. 한글로도 찾습니다 — 예: 애플, 엔비디아, AAPL
         </p>
       </div>
@@ -618,6 +637,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
   );
 
   return (
+    <TitleBarSlotContext.Provider value={desk ? titleSlot : null}>
     <div className="flex h-full flex-col bg-bg-primary">
       {/* 공통 팝업은 앱 루트에 한 번만 둔다 — 어디서든 스토어로 호출한다 */}
       <ModalHost />
@@ -662,6 +682,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
           />
         )}
         {!desk && <MarketStrip />}
+        {desk && <DeskTitleBar heading={pageHeading(view)} onSearch={() => setSearchOpen(true)} slotRef={setTitleSlot} />}
         {/* 홈으로 가려는데 홈 화면 설정을 받는 중 — 받으면 그 화면으로 간다 */}
         {/* 읽기만이라 막는 로딩이 아니다 — 불투명 판에 로딩 표시(지나가는 화면을 비치지 않게 · 7절) */}
         {homePending && (
@@ -675,7 +696,8 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
           설정은 종목을 쓰지 않는다. **어느 화면인지는 `types/nav.ts` 가 안다** —
           여기에 화면 이름을 나열하면 새 화면이 생길 때마다 빠뜨린다 (needsSymbol 과 같은 이유).
         */}
-        {!phone && !pageMeta(view)?.hidesSymbolHeader && (
+        {/* 1280 이상은 종목을 고른 뒤(또는 모의 데이터 안내)만 — 검색칸은 제목 줄로 옮겨 종목이 없으면 이 줄에 남는 것이 없다(v2.89.0) */}
+        {!phone && !pageMeta(view)?.hidesSymbolHeader && (!desk || symbol || isMock) && (
         <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border px-3">
           {/*
             검색 입력은 주어진 폭을 채운다 — 헤더에서는 이 래퍼가 폭을 잡는다.
@@ -685,9 +707,12 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
             ⚠️ 글씨 +2px 뒤 1280 에서 긴 종목명이 두 줄(「삼성전 / 자」)로 꺾였다 — 높이를 늘리지 않고
             종목명·가격·등락은 줄바꿈 금지, **검색칸이 대신 줄어든다**(최소 14rem). 넓은 화면에서는 w-96.
           */}
+          {/* 1280 이상은 이 검색칸 대신 제목 줄 「종목 찾기」(v2.89.0 · P2) — 패드는 그대로 */}
+          {!desk && (
           <div className="w-96 min-w-56 shrink">
             <SymbolSearch symbol={symbol ?? ''} onSubmit={searchSymbol} />
           </div>
+          )}
 
           {symbol ? (
             <>
@@ -771,9 +796,10 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
           />
         </Sheet>
       )}
-      {/* 폰 [종목 찾기] — 큰 화면 종목 머리줄 검색과 같은 함수 */}
+      {/* [종목 찾기] 창 — 폰 위쪽 막대 · 패드 접힌 메뉴 · 1280 이상 제목 줄(⌘K)이 같은 창 · 같은 함수 */}
       {searchOpen && <SymbolSearchDialog symbol={symbol ?? ''} onSubmit={searchSymbol} onClose={() => setSearchOpen(false)} />}
     </div>
+    </TitleBarSlotContext.Provider>
   );
 }
 
