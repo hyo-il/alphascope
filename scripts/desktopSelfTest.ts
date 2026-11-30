@@ -10,6 +10,7 @@
  *   장면 이름 = `<묶음>/<장면>`(예 `account/새 계좌 창` · 모두 `--update .`).
  * - 정답 파일이 없는 장면은 실패(다시 뜨지 않은 새 장면).
  * - `--summary` 면 통과 줄은 찍지 않는다(실패 줄 · 끝 요약만).
+ * - `--only <묶음 정규식>` 이면 묶음 id 가 맞는 묶음만 돈다(예 `--only "^table$"` — 한 묶음을 여러 번 돌려 흔들림을 볼 때).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import fs from 'node:fs';
@@ -30,6 +31,17 @@ const updateAt = argv.indexOf('--update');
 const UPDATE = updateAt >= 0 ? new RegExp(argv[updateAt + 1] ?? '(?!)') : null;
 if (updateAt >= 0 && !argv[updateAt + 1]) {
   console.error('--update 뒤에 장면 정규식이 필요합니다(예 --update "^account/")');
+  process.exit(2);
+}
+const onlyAt = argv.indexOf('--only');
+const ONLY = onlyAt >= 0 ? new RegExp(argv[onlyAt + 1] ?? '(?!)') : null;
+if (onlyAt >= 0 && !argv[onlyAt + 1]) {
+  console.error('--only 뒤에 묶음 정규식이 필요합니다(예 --only "^table$")');
+  process.exit(2);
+}
+const GROUPS = ONLY ? DESKTOP_GROUPS.filter((g) => ONLY.test(g.id)) : DESKTOP_GROUPS;
+if (!GROUPS.length) {
+  console.error(`--only ${ONLY} 에 맞는 묶음이 없습니다`);
   process.exit(2);
 }
 setCalendarSample(calendarSample);
@@ -111,7 +123,7 @@ let scenes = 0;
 
 /** 한 크기의 모든 장면 — 두 크기는 맥락을 따로 두고 함께 돈다(기다림 값은 옛 시험 그대로 · 서버 · 브라우저 하나) */
 async function runSize(size: (typeof DESKTOP_SIZES)[number]) {
-  for (const g of DESKTOP_GROUPS) {
+  for (const g of GROUPS) {
     for (const run of g.runs) {
       const { ctx, page } = await openRun(() => browser.newContext({ viewport: { ...size } }), g, run, size);
       for (const step of run.steps) {

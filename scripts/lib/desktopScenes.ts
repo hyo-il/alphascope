@@ -272,6 +272,28 @@ const press = async (page: PageLike, h: Helpers, name: string | RegExp, role = '
   await h.step(`누르기 ${String(name)}`, () => page.getByRole(role, { name }).first().click({ timeout: 5000 }));
   await page.waitForTimeout(900);
 };
+/**
+ * 글꼴 조각 받기 — `text` 글자의 글꼴 조각을 굵기마다 받고 `document.fonts.ready` 를 기다린다.
+ * 캔버스(종목 지도 칸 이름 · 차트 축 글)는 처음 그릴 때 글자 폭을 재어 들고 있는데, 그때 조각이 덜 왔으면 대체 글꼴 폭이 남는다
+ * (CSS 글자는 조각이 오면 다시 그려지지만 캔버스는 아니다 · 칸에 안 그린 글자의 조각은 저절로 오지 않는다). 재기 전에 받아 두고 그린 것만 잰다.
+ */
+const loadFonts = (page: PageLike, h: Helpers, text: string, weights: number[] = [400, 500, 600]) =>
+  h.step('글꼴 조각 받기', () =>
+    page.evaluate(
+      async ({ t, ws }: { t: string; ws: number[] }) => {
+        const family = getComputedStyle(document.body).fontFamily;
+        await Promise.all(ws.map((w) => document.fonts.load(`${w} 16px ${family}`, t)));
+        await document.fonts.ready;
+      },
+      { t: text, ws: weights },
+    ),
+  );
+/** 자산 기록 차트(`AssetHistoryChart`) 축 · 마지막 값 글자 — 원 · 억 · 숫자 · 날짜(보통 · 굵게) */
+const ASSET_CHART_TEXT = '₩0123456789.,-억만원일월';
+/** 표 묶음(148차) — 페이지 열고 기다림(`settle` · `afterStyle`) · 장면 하나짜리 열기 */
+const TABLE_SETTLE = 300;
+const TABLE_AFTER_STYLE = 4500;
+const tableRun = (name: string, hash: string): Run => ({ hash, steps: [{ name }] });
 const HARNESS = '/scripts/fixtures/mobileTouch/harness.js';
 const harness = (page: PageLike, fn: 'mountDialog' | 'unmount' | 'mountParts', opts?: unknown) =>
   page.evaluate(
@@ -386,8 +408,8 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     from: { test: 'mobiletable:test', check: '[148-1]' },
     fixed: '2026-11-25T06:00:00.000Z',
     api: exactApi(TABLE_API),
-    settle: 300,
-    afterStyle: 4500,
+    settle: TABLE_SETTLE,
+    afterStyle: TABLE_AFTER_STYLE,
     stepWait: 0,
     snap: rootSnap,
     norm: noColorLine,
@@ -396,16 +418,30 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
       return [{ label: '화면 모양 desk · 미는 표 상자 없음', ok: n === 0, detail: String(n) }];
     },
     runs: [
-      ['계좌 관리 모의', '#/portfolio/paper'],
-      ['계좌 관리 실제', '#/portfolio/real'],
-      ['자산 관리', '#/asset'],
-      ['실시간 순위', '#/ranking'],
-      ['매매 규칙', '#/rules'],
-      ['매수 판단', '#/swing'],
-      ['백테스트 결과', '#/backtest'],
-      ['급등 기록', '#/surge/history'],
-      ['설정 앱 기능', '#/settings-app'],
-    ].map(([name, hash]) => ({ hash, steps: [{ name }] })),
+      tableRun('계좌 관리 모의', '#/portfolio/paper'),
+      tableRun('계좌 관리 실제', '#/portfolio/real'),
+      {
+        // 자산 기록 차트는 가격 축 폭을 처음 그릴 때 한 번 잰다(캔버스) — 글꼴 조각이 덜 왔으면 축이 4px 넓게 남아 표 칸이 흔들렸다(896 ↔ 892).
+        // 홈에서 차트 글자의 조각을 다 받은 뒤 자산 관리를 연다(바로 열었을 때와 같은 기다림)
+        hash: '#/home',
+        steps: [
+          {
+            name: '자산 관리',
+            act: async (page, h) => {
+              await loadFonts(page, h, ASSET_CHART_TEXT, [400, 700]);
+              await page.evaluate(() => (location.hash = '#/asset'));
+              await page.waitForTimeout(TABLE_SETTLE + TABLE_AFTER_STYLE);
+            },
+          },
+        ],
+      },
+      tableRun('실시간 순위', '#/ranking'),
+      tableRun('매매 규칙', '#/rules'),
+      tableRun('매수 판단', '#/swing'),
+      tableRun('백테스트 결과', '#/backtest'),
+      tableRun('급등 기록', '#/surge/history'),
+      tableRun('설정 앱 기능', '#/settings-app'),
+    ],
   },
   {
     id: 'account',
@@ -619,13 +655,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
             act: async (page, h) => {
               // 견본 이름 · 업종 글자의 글꼴 조각을 모두 받아 둔다(칸에 안 그린 이름의 조각은 저절로 오지 않는다)
               const text = (['kr', 'us'] as const).flatMap((m) => heatmapSample(m).cells.flatMap((c) => [c.name ?? '', c.symbol, c.sector])).join(' ');
-              await h.step('글꼴 조각 받기', () =>
-                page.evaluate(async (t: string) => {
-                  const family = getComputedStyle(document.body).fontFamily;
-                  await Promise.all([400, 500, 600].map((w) => document.fonts.load(`${w} 16px ${family}`, t)));
-                  await document.fonts.ready;
-                }, text),
-              );
+              await loadFonts(page, h, text);
               await press(page, h, '미국', 'radio');
             },
           },
