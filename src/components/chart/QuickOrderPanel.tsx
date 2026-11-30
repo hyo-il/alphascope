@@ -479,7 +479,8 @@ export default function QuickOrderPanel({
 
         {pad ? (
           // 패드 — 두 고르기를 한 줄에(왼쪽 매수 · 매도 → 오른쪽 주문 종류). 차트 오른쪽 248 칸에서 판 아래에 붙는 주문 단추(점검 74)가 수량 단추를 덮지 않게
-          <div className="grid grid-cols-2 gap-1.5">
+          // 칸마다 약 52 — 글 옆 여백만 6 으로(「시장가」 가 칸 끝에 닿지 않게)
+          <div className="grid grid-cols-2 gap-1.5 [&_button]:px-1.5">
             {sidePicker}
             {typePicker}
           </div>
