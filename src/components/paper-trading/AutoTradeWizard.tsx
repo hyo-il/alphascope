@@ -219,6 +219,8 @@ export default function AutoTradeWizard({
                   </p>
                 ) : (
                   <CreateAccountForm
+                    // 이 창의 주 단추는 단추 줄의 [다음] · [켜기] 하나(테마 3-5) — [만들기] 는 보조
+                    submitVariant="secondary"
                     onCreate={onCreateAccount}
                     onDone={(account) => {
                       if (account) setCreated({ id: account.id, name: account.name });

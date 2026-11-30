@@ -20,6 +20,11 @@ interface Props {
   /** 생성 성공 후 — 폼 닫기·목록 새로고침·토스트는 호출부가 맡는다 */
   onDone?: (account: PaperAccount | undefined) => void;
   onCancel?: () => void;
+  /**
+   * [만들기] 단추 모양 — 기본은 주 단추. 단추 줄에 이미 앞으로 가는 주 단추가 있는 창(자동매매 처음 켜기 — [다음] · [켜기])은
+   * 보조로(테마 3-5 「주 단추 하나」 · v2.91.0). 하는 일 · 글은 같다.
+   */
+  submitVariant?: 'primary' | 'secondary';
 }
 
 const PRESETS = [1_000_000, 10_000_000, 100_000_000];
@@ -31,7 +36,7 @@ const PRESETS = [1_000_000, 10_000_000, 100_000_000];
  * 폼을 두 벌로 두면 프리셋·기본값·검증이 갈라져 **어느 화면에서 만들었느냐에 따라
  * 계좌가 달라진다.** 그래서 두 자리가 이 컴포넌트를 공유한다.
  */
-export default function CreateAccountForm({ onCreate, onDone, onCancel }: Props) {
+export default function CreateAccountForm({ onCreate, onDone, onCancel, submitVariant = 'primary' }: Props) {
   const [name, setName] = useState('');
   const [balance, setBalance] = useState(10_000_000);
   const [busy, setBusy] = useState(false);
@@ -93,7 +98,7 @@ export default function CreateAccountForm({ onCreate, onDone, onCancel }: Props)
               취소
             </Button>
           )}
-          <Button variant="primary" size="md" onClick={() => void submit()} disabled={busy}>
+          <Button variant={submitVariant} size="md" onClick={() => void submit()} disabled={busy}>
             만들기
           </Button>
         </div>
@@ -107,7 +112,7 @@ export default function CreateAccountForm({ onCreate, onDone, onCancel }: Props)
               취소
             </Button>
           )}
-          <Button variant="primary" size="md"
+          <Button variant={submitVariant} size="md"
             onClick={() => void submit()}
             disabled={busy}>
             만들기

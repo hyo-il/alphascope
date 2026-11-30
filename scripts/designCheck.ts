@@ -19,7 +19,7 @@
  *  12. 4자리 이상 숫자에 쉼표 없음(날짜·시각·버전·연도·종목 코드·「포트 N」 제외) · 13. 하이픈 음수 · 14. 같은 표 열의 소수 자릿수 다름
  *  15. 날짜 표기 — 오전/오후 시각 · 「YYYY. M. D.」 형식 0 (형식 2026-10-08 14:30)
  *  17. 화면 가로 넘침 — 문서 폭 > 화면 폭(폰 · 패드에서 화면이 옆으로 밀림 · v2.73.0)
- *  18. 누르는 칸 44 미만 · 19. 누르는 칸 겹침 — 손가락 화면(폰 · 패드 크기 · `pointer: coarse`)에서만(v2.74.0 · 테마 6절). 누르는 칸 = 요소 + 보이지 않는 바깥 칸(`touch-hit` 의 ::after)
+ *  18. 누르는 칸 44 미만 · 19. 누르는 칸 겹침 — 손가락 화면(폰 · 패드 크기 · `pointer: coarse`)에서만(v2.74.0 · 테마 6절). 누르는 칸 = 요소 + 보이지 않는 바깥 칸(`touch-hit` 의 ::after) · 겹침은 스크롤 · 잘림 상자 안 보이는 부분끼리(v2.91.0)
  *  16. 차트 축 숫자 잘림 — 칸이 여럿인 차트의 오른쪽 축 글자가 칸 위아래 끝에 닿음 0(가격 칸 맨 아래 · 거래량 칸 맨 위 숫자가 경계에서 맞붙지 않게)
  *  `[data-measure-skip]` 안(업데이트 내역 같은 기록 글)은 12~14 를 재지 않는다
  * 결과: `<OUT>/report.md`(화면별 표) · `<OUT>/{1280,1920}/<이름>.png` · `<OUT>/result.json`.
@@ -1655,6 +1655,16 @@ export function targets(): Target[] {
       after: (page) => page.unroute('**/api/rules'),
       open: openAccountSettings,
     },
+    // v2.91.0 — 처음 켜기 1단계(새 계좌 만들기 폼) · 주 단추는 단추 줄 [다음] 하나(폼 [만들기] 는 보조 · 테마 3-5)
+    {
+      name: 'dialog-처음켜기-1단계',
+      hash: '#/portfolio/paper',
+      open: async (page) => {
+        await page.getByRole('button', { name: /계좌 모아보기/ }).first().click().catch(() => {});
+        await page.waitForTimeout(1000);
+        await click(/자동매매 처음 켜기/)(page);
+      },
+    },
     {
       name: 'dialog-처음켜기-2단계',
       hash: '#/portfolio/paper',
@@ -2704,6 +2714,32 @@ export function measure() {
       hits.push({ el, x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - h / 2, w, h });
       if (Math.min(w, h) < MIN - 0.5) issues.push({ kind: '누르는 칸 44 미만', detail: `${label(el)} ${Math.round(w)}×${Math.round(h)}` });
     }
+    /*
+     * v2.91.0 — 겹침은 **보이는 부분끼리만** 잰다: 스크롤 · 잘림 상자(overflow ≠ visible) 밖으로 밀려 가려진 부분은 손가락이 닿지 않는다
+     * (창 몸이 스크롤되고 아래 단추 줄이 따로 있는 창 — 단추 줄 밑으로 밀린 입력 칸이 [취소] 와 겹친다고 잡혔다).
+     * 크기(44 미만)는 지금처럼 잘리기 전 칸으로 잰다.
+     */
+    const visibleHit = (hit: { el: Element; x: number; y: number; w: number; h: number }) => {
+      let x1 = hit.x;
+      let y1 = hit.y;
+      let x2 = hit.x + hit.w;
+      let y2 = hit.y + hit.h;
+      for (let p = hit.el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const c = p.getBoundingClientRect();
+        if (cs.overflowX !== 'visible') {
+          x1 = Math.max(x1, c.left);
+          x2 = Math.min(x2, c.right);
+        }
+        if (cs.overflowY !== 'visible') {
+          y1 = Math.max(y1, c.top);
+          y2 = Math.min(y2, c.bottom);
+        }
+      }
+      return { ...hit, x: x1, y: y1, w: Math.max(0, x2 - x1), h: Math.max(0, y2 - y1) };
+    };
+    hits.splice(0, hits.length, ...hits.map(visibleHit).filter((t) => t.w > 0 && t.h > 0));
     for (let i = 0; i < hits.length; i++) {
       for (let j = i + 1; j < hits.length; j++) {
         const a = hits[i];
