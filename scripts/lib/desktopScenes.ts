@@ -150,6 +150,9 @@ const frameNorm = (x: string) => spaceNorm(noColorLine(spaceNorm(x)));
 const CLIENT_VERSION = /version: '(v[\d.]+)'/.exec(fs.readFileSync(path.join(ROOT, 'src/data/changelog.ts'), 'utf8'))?.[1] ?? '';
 const VERSION = { json: { version: CLIENT_VERSION, startedAt: '2026-11-25T00:00:00.000Z' } };
 const NO_WRITE: Reply = { status: 503, json: { error: '시험 — 쓰지 않음' } };
+/** 장면 응답 고르기 한 곳 — 서버 버전은 모든 묶음이 앱 버전과 같게(「서버가 옛 버전」 띠가 찍히지 않게) → 페이지 바꿔치기 → 묶음 응답 */
+export const sceneReply = (g: DesktopGroup, run: Run, u: string, method: string): Reply =>
+  u.startsWith('/api/version') ? VERSION : (run.override?.(u, method) ?? g.api(u, method));
 
 /** 146 · 147차 — 관심 목록 · 시황만(만든 값) */
 const FOLDERS = [{ id: 'default', name: '미분류', collapsed: false, symbols: ['AAPL', 'NVDA'] }];
@@ -180,7 +183,6 @@ const namesReply = (api: Record<string, unknown>, u: string): Reply => stockName
 /** 기록한 응답 — 주소 그대로(쓰기는 503 · 종목 이름은 `namesReply`) */
 const exactApi = (api: Record<string, unknown>): Api => (u, method) => {
   if (method !== 'GET') return NO_WRITE;
-  if (u.startsWith('/api/version')) return VERSION;
   const names = namesReply(api, u);
   if (names) return names;
   if (u in api) return { json: api[u] };
@@ -441,8 +443,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     fixed: '2026-11-26T08:00:00.000Z',
     api: (u, method) => {
       if (method !== 'GET') return NO_WRITE;
-      if (u.startsWith('/api/version')) return VERSION;
-      if (u === '/api/buy-judge') return { json: JUDGE_STATE };
+          if (u === '/api/buy-judge') return { json: JUDGE_STATE };
       if (u === '/api/buy-judge/history') return { json: JUDGE_HIST.history };
       if (u.startsWith('/api/buy-judge/days?')) return { json: JUDGE_HIST.days };
       if (/^\/api\/buy-judge\/history\/[^/?]+$/.test(u)) return { json: JUDGE_HIST.symbolDays };
@@ -510,8 +511,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     fixed: '2026-11-27T05:00:00.000Z',
     api: (u, method) => {
       if (u.startsWith('/api/auth/me')) return { json: { ok: true } };
-      if (u.startsWith('/api/version')) return VERSION;
-      if (method === 'POST' && u === '/api/paper/orders') return { json: { pending: true, order: { id: 1 } } };
+          if (method === 'POST' && u === '/api/paper/orders') return { json: { pending: true, order: { id: 1 } } };
       if (method !== 'GET') return NO_WRITE;
       return fuzzy(CHART_API, u);
     },
@@ -556,8 +556,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     assetContext: true,
     api: (u, method) => {
       if (u.startsWith('/api/auth/me')) return { json: { ok: true } };
-      if (u.startsWith('/api/version')) return VERSION;
-      if (u.startsWith('/api/calendar?')) {
+          if (u.startsWith('/api/calendar?')) {
         if (!calendarSample) throw new Error('증시 일정 견본이 없습니다 — setCalendarSample');
         return { json: calendarSample(u) };
       }

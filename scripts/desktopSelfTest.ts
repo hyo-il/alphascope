@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type BrowserContext, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
-import { DESKTOP_GROUPS, DESKTOP_SIZES, fixtureFile, sceneId, setCalendarSample, sizeKey, type DesktopGroup, type Helpers, type Reply, type Run } from './lib/desktopScenes';
+import { DESKTOP_GROUPS, DESKTOP_SIZES, fixtureFile, sceneId, sceneReply, setCalendarSample, sizeKey, type DesktopGroup, type Helpers, type Reply, type Run } from './lib/desktopScenes';
 import { closeLeftovers, targets } from './designCheck';
 import { fakeContext } from './designReviewShots';
 import { calendarSample } from './fixtures/mobileSchedAsset/calendarSample';
@@ -80,7 +80,7 @@ async function openRun(ctxOf: () => Promise<BrowserContext>, g: DesktopGroup, ru
     const u = req.url().replace(WEB, '');
     let reply: Reply;
     try {
-      reply = run.override?.(u, req.method()) ?? g.api(u, req.method());
+      reply = sceneReply(g, run, u, req.method());
     } catch (e) {
       reply = { status: 500, json: { error: String(e) } };
     }
