@@ -332,7 +332,7 @@ check(
     // 161차: 폰 종목 지도 [보기] 아래 판(Dialog title) 하나를 더해 98 → 99 — 문서에 그 줄을 더함
     // 164차: 빈 상태(EmptyState title) 13곳을 더해 99 → 112 — 문서에 그 줄을 더함(165차에 맞춤)
     // 166차: 패드 빠른 주문 네 단추 쪽 가격 칸(NumberField title)을 지워 112 → 111 — 문서 그 줄은 「지움(166차)」
-    // v2.92.0: 급등 탐지 · 거래정지 화면 · 한 종목 검색 틀 · 진단 급등 카드 · 절을 지워 111 → 105(PageHeader 1 · EmptyState 3 · Card 1 · Section 1) — 문서 그 줄은 「지움(v2.92.0)」
+    // v2.92.0: 실험실 화면 둘 · 한 종목 검색 틀 · 진단 급등 카드 · 절을 지워 111 → 105(PageHeader 1 · EmptyState 3 · Card 1 · Section 1) — 문서 그 줄은 「지움(v2.92.0)」
     const key = (f: string, t: string, v: string) => `${f}|${t}|${v.replace(/\s+/g, ' ').slice(0, 60)}`;
     const want = keep.map((r) => key(r.file, r.tag, r.value.replace(/…$/, ''))).sort();
     const have = attrs.map((a) => key(a.file, a.tag, a.value)).sort();
@@ -364,7 +364,7 @@ check(
       if (left < same.filter((m) => byValue.get(m) == null).length) missing.push(`${r.file}:${r.line}(${valueOf(r).slice(0, 16)})`);
     }
     // 157차: 캡처 창 해상도 단추(설명 hint)가 공용 Segmented 가 되어 바꾼 곳 91 → 90 · 설명 51 → 50(문서 그 줄은 「지움(157차)」)
-    // v2.92.0: 급등 탐지 · 거래정지 화면을 지워 90 → 78 · 설명 50 → 40 · 긴 이름 15 → 14 · 아이콘 버튼 25 → 24(문서 그 줄은 「지움(v2.92.0)」)
+    // v2.92.0: 실험실 화면 둘을 지워 90 → 78 · 설명 50 → 40 · 긴 이름 15 → 14 · 아이콘 버튼 25 → 24(문서 그 줄은 「지움(v2.92.0)」)
     const kinds = { 설명: moved.filter((r) => r.kind === '설명').length, 긴이름: moved.filter((r) => r.kind === '긴 이름 전체 보기').length, 아이콘: moved.filter((r) => r.kind === '아이콘 버튼').length };
     check(`[129-1] 바꾼 ${moved.length}곳(설명 ${kinds.설명} · 긴 이름 ${kinds.긴이름} → data-tip-clip · 아이콘 버튼 ${kinds.아이콘}) 모두 파일에 문서가 정한 속성 · 값(줄 번호 아닌 값으로 찾음)`, moved.length === 78 && kinds.설명 === 40 && kinds.긴이름 === 14 && kinds.아이콘 === 24 && missing.length === 0, missing.join(', '));
     // 글자 없는 아이콘 버튼 24곳 — 화면 읽기 이름이 있다(공용 IconButton = label 필수 · 맨 button 은 aria-label 또는 안에 보이는 글자)
