@@ -42,30 +42,21 @@ function sources(dir: string): { file: string; text: string }[] {
 
 // ── 소스 검사 ──
 const panel = read('src/components/chart/QuickOrderPanel.tsx');
-const buttonBlock = (label: string) => {
-  const end = panel.indexOf(`${label}\n          </button>`);
-  return panel.slice(panel.lastIndexOf('<button', end), end);
-};
-const colorOf = (block: string) => /\$\{(ORDER_(?:BUY|SELL)_COLOR)\}/.exec(block)?.[1] ?? '';
+/** 주문 단추 하나(v2.91.0 — 모든 크기) — 고른 쪽이 매수면 공용 Button `buy`, 매도면 `sell`(색 정의 `ORDER_*_COLOR` 한 곳) */
+const orderButtonBlock = (() => {
+  const start = panel.indexOf('const orderButton = (');
+  return start < 0 ? '' : panel.slice(start, panel.indexOf('</Button>', start));
+})();
+check('[색-1] 주문 단추 하나 — 매수 = Button buy(ORDER_BUY_COLOR) · 매도 = Button sell(ORDER_SELL_COLOR)', orderButtonBlock.includes("variant={pickSide === 'BUY' ? 'buy' : 'sell'}"), orderButtonBlock.slice(0, 200));
+check('[색-1] 빠른 주문에 직접 그린 <button> 0(꺼짐 disabled:opacity-40 · 굵기는 공용 Button 한 곳)', !panel.includes('<button'));
 
-check('[색-1] 지정가 매도 · 시장가 매도가 같은 색 정의(ORDER_SELL_COLOR)', colorOf(buttonBlock('지정가 매도')) === 'ORDER_SELL_COLOR' && colorOf(buttonBlock('시장가 매도')) === 'ORDER_SELL_COLOR');
-check('[색-1] 지정가 매수 · 시장가 매수가 같은 색 정의(ORDER_BUY_COLOR)', colorOf(buttonBlock('지정가 매수')) === 'ORDER_BUY_COLOR' && colorOf(buttonBlock('시장가 매수')) === 'ORDER_BUY_COLOR');
-check('[색-1] 네 버튼 모두 disabled:opacity-40', ['지정가 매도', '지정가 매수', '시장가 매도', '시장가 매수'].every((l) => buttonBlock(l).includes('disabled:opacity-40')));
-
-/** 118-1차 전(9f64c61)의 주문 호출 · 막힘 조건 줄 — 색만 바꾸는 일이라 한 글자도 달라지면 안 된다 */
-const ORDER_LINES = [
-  `onClick={() => order('SELL', 'LIMIT')}`,
-  `disabled={busy || !price || !limitPrice || sellQuantity <= 0}`,
-  `onClick={() => order('BUY', 'LIMIT')}`,
-  `disabled={busy || !price || !limitPrice || buyQuantity <= 0}`,
-  `onClick={() => order('SELL', 'MARKET')}`,
-  `disabled={busy || !price || marketSellQuantity <= 0}`,
-  `onClick={() => order('BUY', 'MARKET')}`,
-  `disabled={busy || !price || marketBuyQuantity <= 0}`,
+/** 118-1차 전(9f64c61) 네 단추의 막힘 조건 — 단추 하나의 `orderDisabled` 가 같은 식을 고른 쪽 · 종류로 쓴다 */
+const DISABLED_LINES = [
+  `? busy || !price || !limitPrice || (side === 'BUY' ? buyQuantity : sellQuantity) <= 0`,
+  `: busy || !price || (side === 'BUY' ? marketBuyQuantity : marketSellQuantity) <= 0;`,
 ];
-const orderBlocks = ['지정가 매도', '지정가 매수', '시장가 매도', '시장가 매수'].map(buttonBlock).join('\n');
-const panelLines = orderBlocks.split('\n').map((l) => l.trim()).filter((l) => /^(onClick|disabled)=/.test(l));
-check('[색-2] 빠른 주문 네 버튼의 order( · disabled= 줄이 9f64c61 과 같음', panelLines.join('\n') === ORDER_LINES.join('\n'), panelLines.join(' / '));
+const disabledBlock = panel.slice(panel.indexOf('const orderDisabled = '), panel.indexOf('const orderDisabled = ') + 400);
+check('[색-2] 주문 단추 막힘 조건 = 9f64c61 네 단추 식(지정가: 가격 칸 · 수량 / 시장가: 현재가 수량) · 누름 = order(pickSide, pickType)', DISABLED_LINES.every((l) => disabledBlock.includes(l)) && orderButtonBlock.includes('onClick={() => order(pickSide, pickType)}') && orderButtonBlock.includes('disabled={orderDisabled(pickSide, pickType)}'), disabledBlock.slice(0, 300));
 
 const allSrc = sources('src');
 const defined = (needle: string) => allSrc.filter((s) => s.text.includes(needle)).map((s) => s.file);
@@ -76,7 +67,6 @@ check('[색-4] 주문 버튼에 bg-bearish/15 · bg-accent/15 글자 0곳', !ord
 const button = read('src/components/ui/Button.tsx');
 check('[색-4] 공용 Button 의 buy · sell 이 같은 정의를 씀', button.includes('buy: ORDER_BUY_COLOR') && button.includes('sell: ORDER_SELL_COLOR'));
 
-check('[119-9] 시장가 두 버튼 글자 굵기는 지정가와 같은 font-medium', buttonBlock('시장가 매도').includes('font-medium') && buttonBlock('시장가 매수').includes('font-medium'));
 const surge = read('src/components/surge/SurgeCard.tsx');
 // 카드 단추는 목록(`{ key, label, onClick, buy }`)으로 그린다(47afa2a 부터) — 「모의 매수」 줄의 동작 · 표시와 그 단추가 `buy` 면 BUY_BUTTON 을 쓰는지 본다
 const surgeBuyRow = surge.split('\n').find((l) => l.includes("label: '모의 매수'")) ?? '';
@@ -91,8 +81,8 @@ const look = (l: Locator) => l.evaluate((el) => {
   return { bg: s.backgroundColor, color: s.color, opacity: s.opacity, height: el.getBoundingClientRect().height, weight: s.fontWeight };
 });
 
-async function newPage(browser: Browser, viewport = { width: 1440, height: 900 }) {
-  const ctx = await browser.newContext({ viewport });
+async function newPage(browser: Browser, viewport = { width: 1440, height: 900 }, touch = false) {
+  const ctx = await browser.newContext(touch ? { viewport, isMobile: true, hasTouch: true } : { viewport });
   await ctx.addInitScript(() => localStorage.setItem('alphascope.asset.tab', 'status'));
   const page = await ctx.newPage();
   await page.route(/\/api\//, (r) => (r.request().url().includes('/api/auth/me') ? r.fulfill({ json: { ok: true } }) : r.fulfill({ status: 503, json: { error: '시험 — 없음' } })));
@@ -100,11 +90,11 @@ async function newPage(browser: Browser, viewport = { width: 1440, height: 900 }
 }
 
 /**
- * 차트 화면의 빠른 주문 — `held` 주를 가진 계좌 · 현재가 `price`(null = 시세 없음 → 네 버튼 꺼짐).
- * 네 단추는 패드(1133 × 744) 모양에만 있다(v2.90.0 — 1280 이상 · 폰은 고른 뒤 단추 하나 · 그 색은 `quickorderui:test` · `designrules:test`).
+ * 차트 화면의 빠른 주문(패드 1133 × 744 — 차트 오른쪽 칸) — `held` 주를 가진 계좌 · 현재가 `price`(null = 시세 없음 → 단추 꺼짐).
+ * v2.91.0 부터 모든 크기가 [매수 | 매도] · [지정가 | 시장가] 를 고른 뒤 단추 하나(1280 · 402 색은 `quickorderui:test` · `designrules:test`).
  */
 async function openQuickOrder(browser: Browser, price: number | null, held: number) {
-  const { page, ctx } = await newPage(browser, { width: 1133, height: 744 });
+  const { page, ctx } = await newPage(browser, { width: 1133, height: 744 }, true);
   const account = { id: 1, name: '시험 계좌', initialBalance: 100_000, currentCash: 100_000, currency: 'USD', commissionRate: 0.001, slippageRate: 0.001, createdAt: '2026-11-01T00:00:00.000Z', isActive: true };
   const position = { symbol: 'AAPL', name: 'Apple', quantity: held, averagePrice: 90, currency: 'USD', currentPrice: price ?? 90 };
   await page.route('**/api/paper/accounts', (r) => r.fulfill({ json: { accounts: [account] } }));
@@ -117,11 +107,18 @@ async function openQuickOrder(browser: Browser, price: number | null, held: numb
     const m = (await import(/* @vite-ignore */ url)) as { useAppStore: { getState: () => { setSymbol: (s: string) => void } } };
     m.useAppStore.getState().setSymbol('AAPL');
   }, storeUrl));
-  await guard.step('버튼 찾기(시장가 매수)', () => page.getByRole('button', { name: '시장가 매수', exact: true }).waitFor({ timeout: 30_000 }));
+  await guard.step('버튼 찾기(지정가 매수 — 처음 고른 상태)', () => page.getByRole('button', { name: '지정가 매수', exact: true }).waitFor({ timeout: 30_000 }));
   return { page, ctx };
 }
 
-const orderButton = (page: Page, label: string) => page.getByRole('button', { name: label, exact: true });
+/** [매수 | 매도] · [지정가 | 시장가] 를 고른 뒤의 주문 단추(글 = 「지정가 매도」 등) */
+async function pickOrderButton(page: Page, label: string): Promise<Locator> {
+  const [type, side] = label.split(' ');
+  await page.getByRole('radiogroup', { name: '매수 · 매도' }).getByRole('radio', { name: side }).click();
+  await page.getByRole('radiogroup', { name: '주문 종류' }).getByRole('radio', { name: type }).click();
+  return page.getByRole('button', { name: label, exact: true });
+}
+const ORDER_LABELS = ['지정가 매도', '지정가 매수', '시장가 매도', '시장가 매수'];
 /** 시세 · 보유를 받아 버튼 상태가 정해질 때까지 기다린다 */
 async function waitEnabled(l: Locator) {
   const t0 = Date.now();
@@ -152,27 +149,34 @@ const vite = await guard.step('Vite 띄우기', async () => {
 });
 const browser = await guard.step('브라우저 띄우기', () => chromium.launch({ channel: 'chrome' }));
 try {
-  // ── 빠른 주문 — 켜진 버튼 ──
+  // ── 빠른 주문 — 켜진 단추(넷을 차례로 골라 잼) ──
   const on = await openQuickOrder(browser, 100, 3);
-  for (const l of ['지정가 매도', '지정가 매수', '시장가 매도', '시장가 매수']) await waitEnabled(orderButton(on.page, l));
-  await on.page.waitForTimeout(300); // transition-colors 가 끝나게
-  const limitSell = await look(orderButton(on.page, '지정가 매도'));
-  const marketSell = await look(orderButton(on.page, '시장가 매도'));
-  const limitBuy = await look(orderButton(on.page, '지정가 매수'));
-  const marketBuy = await look(orderButton(on.page, '시장가 매수'));
+  const lookOf: Record<string, Awaited<ReturnType<typeof look>>> = {};
+  for (const l of ORDER_LABELS) {
+    const b = await pickOrderButton(on.page, l);
+    await waitEnabled(b);
+    await on.page.waitForTimeout(300); // transition-colors 가 끝나게
+    lookOf[l] = await look(b);
+  }
+  const [limitSell, limitBuy, marketSell, marketBuy] = ORDER_LABELS.map((l) => lookOf[l]);
   check('[색-1] 지정가 매도 · 시장가 매도 계산된 배경 같음', limitSell.bg === marketSell.bg, `${limitSell.bg} / ${marketSell.bg}`);
   check('[색-1] 지정가 매수 · 시장가 매수 계산된 배경 같음', limitBuy.bg === marketBuy.bg, `${limitBuy.bg} / ${marketBuy.bg}`);
   check('[119-9] 시장가 글자 굵기 = 지정가(500)', [limitSell, marketSell, limitBuy, marketBuy].every((b) => b.weight === '500'), [limitSell, marketSell, limitBuy, marketBuy].map((b) => b.weight).join(','));
   check('[색-1] 매수 · 매도 배경은 서로 다름 — 매수 초록(bullish) · 매도 빨강(bearish)', limitBuy.bg !== limitSell.bg && limitBuy.bg === BULLISH && limitSell.bg === BEARISH, `${limitBuy.bg} / ${limitSell.bg}`);
-  check('[색-1] 네 버튼 모두 bg-primary 글자', [limitSell, marketSell, limitBuy, marketBuy].every((s) => s.color === BG_PRIMARY));
-  check('[색-1] 켜진 버튼은 옅지 않음(opacity 1)', [limitSell, marketSell, limitBuy, marketBuy].every((s) => s.opacity === '1'));
+  check('[색-1] 넷 모두 bg-primary 글자', [limitSell, marketSell, limitBuy, marketBuy].every((s) => s.color === BG_PRIMARY));
+  check('[색-1] 켜진 단추는 옅지 않음(opacity 1)', [limitSell, marketSell, limitBuy, marketBuy].every((s) => s.opacity === '1'));
   await on.ctx.close();
 
-  // ── 빠른 주문 — 꺼진 버튼(시세 없음) ──
+  // ── 빠른 주문 — 꺼진 단추(시세 없음 · 넷을 차례로 골라 잼) ──
   const off = await openQuickOrder(browser, null, 0);
   await off.page.waitForTimeout(800);
-  const offButtons = await Promise.all(['지정가 매도', '지정가 매수', '시장가 매도', '시장가 매수'].map((l) => orderButton(off.page, l)).map(async (b) => ({ disabled: await b.isDisabled(), ...(await look(b)) })));
-  check('[색-1] 꺼진 버튼만 옅음(opacity 0.4)', offButtons.every((s) => s.disabled && s.opacity === '0.4'), JSON.stringify(offButtons.map((s) => s.opacity)));
+  const offButtons: { disabled: boolean; opacity: string }[] = [];
+  for (const l of ORDER_LABELS) {
+    const b = await pickOrderButton(off.page, l);
+    await off.page.waitForTimeout(300);
+    offButtons.push({ disabled: await b.isDisabled(), ...(await look(b)) });
+  }
+  check('[색-1] 꺼진 단추만 옅음(opacity 0.4)', offButtons.every((s) => s.disabled && s.opacity === '0.4'), JSON.stringify(offButtons.map((s) => s.opacity)));
   await off.ctx.close();
 
   // ── 자산 현황 ──

@@ -1,0 +1,18 @@
+{
+  "지정가 매도": {
+    "text": "AAPL 애플 1주 지정가 매도 (보유 전부) 모의투자 주문입니다. 증권사로 주문이 전송되지 않습니다. 지정가 — 현재가가 이 가격 이상이면 체결되고, 아니면 대기합니다. 계좌 모의 투자 계좌 현재가 $357.27 지정가 $357.27 예상 금액 (지정가 기준) $356.91 취소 매도 주문",
+    "body": "/api/paper/orders {\"accountId\":8,\"symbol\":\"AAPL\",\"side\":\"SELL\",\"orderType\":\"LIMIT\",\"quantity\":1,\"requestedPrice\":357.27,\"reason\":\"차트 빠른주문 (지정가)\"}"
+  },
+  "지정가 매수": {
+    "text": "AAPL 애플 10주 지정가 매수 모의투자 주문입니다. 증권사로 주문이 전송되지 않습니다. 지정가 — 현재가가 이 가격 이하이면 체결되고, 아니면 대기합니다. 계좌 모의 투자 계좌 현재가 $357.27 지정가 $357.27 예상 금액 (지정가 기준) $3,578.06 취소 매수 주문",
+    "body": "/api/paper/orders {\"accountId\":8,\"symbol\":\"AAPL\",\"side\":\"BUY\",\"orderType\":\"LIMIT\",\"quantity\":10,\"requestedPrice\":357.27,\"reason\":\"차트 빠른주문 (지정가)\"}"
+  },
+  "시장가 매도": {
+    "text": "AAPL 애플 1주 시장가 매도 (보유 전부) 모의투자 주문입니다. 증권사로 주문이 전송되지 않습니다. 계좌 모의 투자 계좌 현재가 $357.27 예상 금액 (현재가 기준) $356.91 취소 매도 주문",
+    "body": "/api/paper/orders {\"accountId\":8,\"symbol\":\"AAPL\",\"side\":\"SELL\",\"orderType\":\"MARKET\",\"quantity\":1,\"requestedPrice\":null,\"reason\":\"차트 빠른주문 (시장가)\"}"
+  },
+  "시장가 매수": {
+    "text": "AAPL 애플 10주 시장가 매수 모의투자 주문입니다. 증권사로 주문이 전송되지 않습니다. 계좌 모의 투자 계좌 현재가 $357.27 예상 금액 (현재가 기준) $3,578.06 취소 매수 주문",
+    "body": "/api/paper/orders {\"accountId\":8,\"symbol\":\"AAPL\",\"side\":\"BUY\",\"orderType\":\"MARKET\",\"quantity\":10,\"requestedPrice\":null,\"reason\":\"차트 빠른주문 (시장가)\"}"
+  }
+}

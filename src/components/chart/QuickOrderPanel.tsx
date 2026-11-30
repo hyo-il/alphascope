@@ -1,7 +1,7 @@
 import Button from '../ui/Button';
 import { convertAmount } from '../../utils/fx';
 import Segmented from '../ui/Segmented';
-import { ORDER_BUY_COLOR, ORDER_INDENT, ORDER_LABEL_W, ORDER_SELL_COLOR, ORDER_TRAIL_W, TOUCH_FIELD_H, PANEL_X } from '../ui/tokens';
+import { ORDER_INDENT, ORDER_LABEL_W, ORDER_TRAIL_W, TOUCH_FIELD_H, PANEL_X } from '../ui/tokens';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import Select from '../ui/Select';
 import NumberField from '../ui/NumberField';
@@ -207,30 +207,28 @@ export default function QuickOrderPanel({
   const marketBuyQuantity = quantityFor('BUY', price).quantity;
   const marketSellQuantity = quantityFor('SELL', price).quantity;
 
-  const buyEstimate = estimateFor('BUY', buyQuantity, basis);
-  const sellEstimate = estimateFor('SELL', sellQuantity, basis);
-
   /** 입력이 매수·매도에서 몇 주가 되는지 — 다르면 둘 다. 「주」 단위는 보유 목록을 받기 전에는 그리지 않는다(「보유 없음」 을 미리 그리지 않게) */
   const quantityHint =
     unit === 'shares' && positionsFor !== accountId ? null : quickOrderHint(unit, percent, held, buy, sell);
 
   const refresh = () => setVersion((n) => n + 1);
 
-  /** 주문 단추를 누를 수 없는 때 — 폰 · 1280 이상 단추 하나용 · 패드 네 단추의 `disabled` 식과 같은 판단(그쪽 글은 바꾸지 않음 — `ordercolor:test` 바이트 비교) */
+  /** 주문 단추를 누를 수 없는 때 — 고른 [매수 | 매도] · [지정가 | 시장가] 의 단추 하나(지정가는 가격 칸 값 · 시장가는 현재가 기준 수량) */
   const orderDisabled = (side: OrderSide, orderType: OrderType) =>
     orderType === 'LIMIT'
       ? busy || !price || !limitPrice || (side === 'BUY' ? buyQuantity : sellQuantity) <= 0
       : busy || !price || (side === 'BUY' ? marketBuyQuantity : marketSellQuantity) <= 0;
 
   /**
-   * 화면 모양 — 폰(v2.82.0 · 테마 5-2 · 시안 「차트 · 빠른 주문」)과 1280 이상(v2.90.0 · 테마 9-3 P5 · 시안 「차트」)은
+   * 화면 모양 — 모든 크기(폰 v2.82.0 · 1280 이상 v2.90.0 테마 9-3 P5 · 패드 v2.91.0)가 같은 차례:
    * [매수 | 매도] · [지정가 | 시장가] 를 고르고 **주문 단추 하나**(글 = 고른 것 「지정가 매수」 · 처음 = 매수 · 지정가).
-   * 주문을 보내는 함수(`order`) · 요청 몸 · 확인 창은 패드 네 단추와 같다(고른 둘 → 같은 `order(side, orderType)` — `quickorderui:test` 바이트 비교).
-   * 1280 이상은 폰과 같은 차례를 작은 크기(sm)로 · 호가 카드 아래 카드 한 장. 폰 쪽 클래스 글은 v2.88.0 그대로.
-   * 패드는 네 단추 배치 그대로 · 손가락 크기(44)만, 주문 단추 줄은 판 아래에 붙는다(점검 74 — 화면 밖에 남지 않게).
+   * 요청 몸 · 확인 창은 `order(side, orderType)` 한 곳(`quickorderui:test` 가 6063ab6 · 6e6f5ff 의 옛 단추 넷과 바이트 비교).
+   * 크기마다 다른 것은 틀만 — 1280 이상 = 호가 카드 아래 카드 한 장(sm) · 패드 = 차트 오른쪽 칸(sm · 주문 단추는 판 아래에 붙음 — 점검 74) ·
+   * 폰 = 탭 내용(기본 크기 · 폭 전체). 손가락 화면의 누르는 칸 44 는 공용 부품 · `TOUCH_FIELD_H`.
    */
   const layout = useLayoutMode();
   const phone = layout === 'phone';
+  const pad = layout === 'pad';
   const desk = layout === 'desk';
   const [pickSide, setPickSide] = useState<OrderSide>('BUY');
   const [pickType, setPickType] = useState<OrderType>('LIMIT');
@@ -398,197 +396,80 @@ export default function QuickOrderPanel({
     </div>
   );
 
-  if (phone || desk) {
-    // 폰 · 1280 이상 — 위 → 아래: 계좌 → [매수 | 매도] → [지정가 | 시장가] → 가격(지정가만) → 수량 → 가능 · 예상 줄 → 주문 단추 하나(색 = 고른 쪽)
-    const sm = desk ? ('sm' as const) : undefined;
-    const sideLabel = pickSide === 'BUY' ? '매수' : '매도';
-    const typeLabel = pickType === 'MARKET' ? '시장가' : '지정가';
-    const pickedQuantity = pickType === 'LIMIT' ? (pickSide === 'BUY' ? buyQuantity : sellQuantity) : pickSide === 'BUY' ? marketBuyQuantity : marketSellQuantity;
-    const pickedAt = pickType === 'LIMIT' ? limitPrice : price;
-    const presetButton = (key: string | number, text: string, onClick: () => void, pressed?: boolean) => (
-      <Button key={key} variant="secondary" size={sm} aria-pressed={pressed} onClick={onClick} className={`w-full ${TOUCH_FIELD_H} ${pressed ? '!bg-bg-elevated' : ''}`}>
-        {text}
-      </Button>
-    );
-    const unitPicker = (
-      <Segmented
-        label="수량 단위"
-        fieldRow
-        size={sm}
-        value={unit}
-        onChange={(v) => {
-          setUnit(v);
-          setMaxMode(false);
-        }}
-        options={[
-          { value: 'shares', label: '주' },
-          { value: 'percent', label: '%' },
-        ]}
-      />
-    );
-    return (
-      // 1280 이상 — 호가 카드 아래 카드 한 장(바탕 bg-secondary · 둥근 12 · 옆 8)
-      <div data-testid="quick-order" className={desk ? 'mx-2 mb-2 flex shrink-0 flex-col rounded-xl bg-bg-secondary' : 'flex flex-col'}>
-        {header}
-        {/* 폰 탭 내용 왼쪽 끝 = 탭 줄 글자(PANEL_X) */}
-        <div className={desk ? 'space-y-2 px-2.5 py-2' : `space-y-3 py-3 ${PANEL_X}`}>
-          <Select size={sm} value={accountId ?? ''} onChange={(e) => selectAccount(Number(e.target.value))} className="w-full" aria-label="계좌">
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
-
-          <Segmented
-            label="매수 · 매도"
-            size={sm}
-            full
-            fieldRow
-            value={pickSide}
-            onChange={setPickSide}
-            options={[
-              { value: 'BUY', label: '매수', activeTone: 'buy' },
-              { value: 'SELL', label: '매도', activeTone: 'sell' },
-            ]}
-          />
-          <Segmented
-            label="주문 종류"
-            size={sm}
-            full
-            fieldRow
-            value={pickType}
-            onChange={setPickType}
-            options={[
-              { value: 'LIMIT', label: '지정가' },
-              { value: 'MARKET', label: '시장가' },
-            ]}
-          />
-
-          {pickType === 'LIMIT' && (
-            <div className={desk ? 'flex items-center gap-1.5' : 'flex items-center gap-2'}>
-              <span className={`shrink-0 text-caption text-text-muted ${ORDER_LABEL_W}`}>가격</span>
-              {/* 금액 칸 — 입력하는 동안에도 천 단위 쉼표(thousands). limitText 는 쉼표 없는 숫자 문자열 그대로(주문 가격에 쉼표 없음) */}
-              <NumberField
-                size={sm}
-                thousands
-                decimals={currency === 'KRW' ? 0 : 2}
-                value={limitText}
-                onValue={(raw) => {
-                  setLimitText(raw);
-                  setTouched(true);
-                }}
-                aria-label="지정가 가격"
-                invalid={Boolean(limitText) && limitPrice == null}
-                boxClassName="min-w-0 flex-1"
-              />
-              <Button
-                variant="secondary"
-                size={sm}
-                onClick={() => {
-                  if (price != null) setLimitText(priceText(price, currency));
-                  setTouched(false);
-                }}
-                disabled={price == null}
-                className={desk ? `shrink-0 ${ORDER_TRAIL_W} ${TOUCH_FIELD_H}` : TOUCH_FIELD_H}
-              >
-                현재가
-              </Button>
-            </div>
-          )}
-
-          <div className={desk ? 'space-y-1' : 'space-y-2'}>
-            <div className={desk ? 'flex items-center gap-1.5' : 'flex items-center gap-2'}>
-              <span className={`shrink-0 text-caption text-text-muted ${ORDER_LABEL_W}`}>수량</span>
-              <NumberField
-                size={sm}
-                min={0}
-                max={unit === 'percent' ? 100 : undefined}
-                value={unit === 'shares' ? quantity : percent}
-                text={unit === 'shares' && maxMode ? '최대' : undefined}
-                onValue={(raw) => {
-                  setMaxMode(false);
-                  setQuantity(Math.max(0, Number(raw || 0)));
-                }}
-                onChange={(e) => {
-                  if (unit === 'shares') {
-                    setMaxMode(false);
-                    setQuantity(Math.max(0, Number(e.target.value)));
-                  } else setPercent(Math.min(100, Math.max(0, Number(e.target.value))));
-                }}
-                aria-label={unit === 'shares' ? '수량(주)' : '수량(현금의 %)'}
-                className="min-w-0 flex-1"
-              />
-              {desk ? (
-                // 1280 이상 — 「주 · %」 칸 폭 = 가격 줄 [현재가] 폭(입력칸 양쪽 끝이 맞는다)
-                <div className={`shrink-0 ${ORDER_TRAIL_W} [&>div]:w-full [&_button]:flex-1`}>{unitPicker}</div>
-              ) : (
-                unitPicker
-              )}
-            </div>
-            <div className={desk ? `grid grid-cols-4 gap-1 ${ORDER_INDENT}` : 'grid grid-cols-4 gap-2'}>
-              {unit === 'shares' ? (
-                <>
-                  {SHARE_PRESETS.map((n) =>
-                    presetButton(n, `${n}주`, () => {
-                      setQuantity(n);
-                      setMaxMode(false);
-                    }),
-                  )}
-                  {presetButton('max', '최대', () => {
-                    setQuantity(maxBuyable);
-                    setMaxMode(true);
-                  }, maxMode)}
-                </>
-              ) : (
-                PERCENT_PRESETS.map((n) => presetButton(n, `${n}%`, () => setPercent(n), percent === n))
-              )}
-            </div>
-            {quantityHint && <p className="text-right text-caption text-text-muted">{quantityHint}</p>}
-          </div>
-
-          <div className="space-y-0.5">
-            {pickSide === 'BUY'
-              ? info('매수 가능', fxMissing ? '환율 조회 실패' : fxPending || cash == null ? '확인 중…' : `${maxBuyable}주`)
-              : info('매도 가능', `${held}주`)}
-            {account && info('주문 가능', cash == null ? '확인 중…' : formatPrice(Math.max(0, cash), account.currency))}
-            {info(
-              `${sideLabel} 예상 (${unit === 'percent' ? `${percent}%, ` : ''}${pickType === 'LIMIT' ? '지정가' : '현재가'})`,
-              formatPrice(estimateFor(pickSide, pickedQuantity, pickedAt), currency),
-            )}
-          </div>
-
-          <Button
-            variant={pickSide === 'BUY' ? 'buy' : 'sell'}
-            onClick={() => order(pickSide, pickType)}
-            disabled={orderDisabled(pickSide, pickType)}
-            className={`w-full ${TOUCH_FIELD_H}`}
-          >
-            {typeLabel} {sideLabel}
-          </Button>
-
-          {pending.length > 0 && (
-            <Button variant="secondary" onClick={cancelAll} className={`w-full ${TOUCH_FIELD_H}`}>
-              {symbol} 대기 주문 취소 ({pending.length})
-            </Button>
-          )}
-
-          {myInfo}
-        </div>
-      </div>
-    );
-  }
-
-  // 패드 — 네 단추 배치(v2.88.0 그대로 · 1280 이상과 폰은 위 단추 하나)
+  // 모든 크기 — 위 → 아래: 계좌 → [매수 | 매도] → [지정가 | 시장가] → 가격(지정가만) → 수량 → 가능 · 예상 줄 → 주문 단추 하나(색 = 고른 쪽)
+  // 패드 · 1280 이상은 작은 크기(sm — 차트 오른쪽 248 칸) · 폰은 기본 크기 · 손가락 화면은 모두 44(TOUCH_FIELD_H · 공용 부품)
+  const compact = !phone;
+  const sm = compact ? ('sm' as const) : undefined;
+  const sideLabel = pickSide === 'BUY' ? '매수' : '매도';
+  const typeLabel = pickType === 'MARKET' ? '시장가' : '지정가';
+  const pickedQuantity = pickType === 'LIMIT' ? (pickSide === 'BUY' ? buyQuantity : sellQuantity) : pickSide === 'BUY' ? marketBuyQuantity : marketSellQuantity;
+  const pickedAt = pickType === 'LIMIT' ? limitPrice : price;
+  const presetButton = (key: string | number, text: string, onClick: () => void, pressed?: boolean) => (
+    <Button key={key} variant="secondary" size={sm} aria-pressed={pressed} onClick={onClick} className={`w-full ${TOUCH_FIELD_H} ${pressed ? '!bg-bg-elevated' : ''}`}>
+      {text}
+    </Button>
+  );
+  const unitPicker = (
+    <Segmented
+      label="수량 단위"
+      fieldRow
+      size={sm}
+      value={unit}
+      onChange={(v) => {
+        setUnit(v);
+        setMaxMode(false);
+      }}
+      options={[
+        { value: 'shares', label: '주' },
+        { value: 'percent', label: '%' },
+      ]}
+    />
+  );
+  const sidePicker = (
+    <Segmented
+      label="매수 · 매도"
+      size={sm}
+      full
+      fieldRow
+      value={pickSide}
+      onChange={setPickSide}
+      options={[
+        { value: 'BUY', label: '매수', activeTone: 'buy' },
+        { value: 'SELL', label: '매도', activeTone: 'sell' },
+      ]}
+    />
+  );
+  const typePicker = (
+    <Segmented
+      label="주문 종류"
+      size={sm}
+      full
+      fieldRow
+      value={pickType}
+      onChange={setPickType}
+      options={[
+        { value: 'LIMIT', label: '지정가' },
+        { value: 'MARKET', label: '시장가' },
+      ]}
+    />
+  );
+  const orderButton = (
+    <Button
+      variant={pickSide === 'BUY' ? 'buy' : 'sell'}
+      onClick={() => order(pickSide, pickType)}
+      disabled={orderDisabled(pickSide, pickType)}
+      className={`w-full ${TOUCH_FIELD_H}`}
+    >
+      {typeLabel} {sideLabel}
+    </Button>
+  );
   return (
-    <div className="flex shrink-0 flex-col border-t border-border">
+    // 1280 이상 — 호가 카드 아래 카드 한 장(바탕 bg-secondary · 둥근 12 · 옆 8) · 패드 — 호가 아래 위 줄 하나 · 폰 — 탭 내용
+    <div data-testid="quick-order" className={desk ? 'mx-2 mb-2 flex shrink-0 flex-col rounded-xl bg-bg-secondary' : pad ? 'flex shrink-0 flex-col border-t border-border' : 'flex flex-col'}>
       {header}
-
-      <div className="space-y-1.5 px-2.5 py-1.5">
-        <Select size="sm"
-          value={accountId ?? ''}
-          onChange={(e) => selectAccount(Number(e.target.value))}
-          className="w-full">
+      {/* 폰 탭 내용 왼쪽 끝 = 탭 줄 글자(PANEL_X) */}
+      <div className={compact ? 'space-y-2 px-2.5 py-2' : `space-y-3 py-3 ${PANEL_X}`}>
+        <Select size={sm} value={accountId ?? ''} onChange={(e) => selectAccount(Number(e.target.value))} className="w-full" aria-label="계좌">
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
@@ -596,17 +477,61 @@ export default function QuickOrderPanel({
           ))}
         </Select>
 
-        {/* 수량 — 「이름 | 입력칸 | 주·%」 (가격 줄과 같은 세 칸 폭이라 입력칸 양쪽 끝이 맞는다) */}
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5">
+        {pad ? (
+          // 패드 — 두 고르기를 한 줄에(왼쪽 매수 · 매도 → 오른쪽 주문 종류). 차트 오른쪽 248 칸에서 판 아래에 붙는 주문 단추(점검 74)가 수량 단추를 덮지 않게
+          <div className="grid grid-cols-2 gap-1.5">
+            {sidePicker}
+            {typePicker}
+          </div>
+        ) : (
+          <>
+            {sidePicker}
+            {typePicker}
+          </>
+        )}
+
+        {pickType === 'LIMIT' && (
+          <div className={compact ? 'flex items-center gap-1.5' : 'flex items-center gap-2'}>
+            <span className={`shrink-0 text-caption text-text-muted ${ORDER_LABEL_W}`}>가격</span>
+            {/* 금액 칸 — 입력하는 동안에도 천 단위 쉼표(thousands). limitText 는 쉼표 없는 숫자 문자열 그대로(주문 가격에 쉼표 없음) */}
+            <NumberField
+              size={sm}
+              thousands
+              decimals={currency === 'KRW' ? 0 : 2}
+              value={limitText}
+              onValue={(raw) => {
+                setLimitText(raw);
+                setTouched(true);
+              }}
+              aria-label="지정가 가격"
+              invalid={Boolean(limitText) && limitPrice == null}
+              boxClassName="min-w-0 flex-1"
+            />
+            <Button
+              variant="secondary"
+              size={sm}
+              onClick={() => {
+                if (price != null) setLimitText(priceText(price, currency));
+                setTouched(false);
+              }}
+              disabled={price == null}
+              className={compact ? `shrink-0 ${ORDER_TRAIL_W} ${TOUCH_FIELD_H}` : TOUCH_FIELD_H}
+            >
+              현재가
+            </Button>
+          </div>
+        )}
+
+        <div className={compact ? 'space-y-1' : 'space-y-2'}>
+          <div className={compact ? 'flex items-center gap-1.5' : 'flex items-center gap-2'}>
             <span className={`shrink-0 text-caption text-text-muted ${ORDER_LABEL_W}`}>수량</span>
-            <NumberField size="sm"
+            <NumberField
+              size={sm}
               min={0}
               max={unit === 'percent' ? 100 : undefined}
               value={unit === 'shares' ? quantity : percent}
               text={unit === 'shares' && maxMode ? '최대' : undefined}
               onValue={(raw) => {
-                // 「최대」 상태에서 숫자를 치면 그 숫자만 남기고 숫자 입력으로 돌아온다
                 setMaxMode(false);
                 setQuantity(Math.max(0, Number(raw || 0)));
               }}
@@ -617,180 +542,60 @@ export default function QuickOrderPanel({
                 } else setPercent(Math.min(100, Math.max(0, Number(e.target.value))));
               }}
               aria-label={unit === 'shares' ? '수량(주)' : '수량(현금의 %)'}
-              className="min-w-0 flex-1" />
-            <div className={`shrink-0 ${ORDER_TRAIL_W} [&>div]:w-full [&_button]:flex-1`}>
-              <Segmented
-                label="수량 단위"
-                fieldRow
-                size="sm"
-                value={unit}
-                onChange={(v) => {
-                  setUnit(v);
-                  setMaxMode(false);
-                }}
-                options={[
-                  { value: 'shares', label: '주' },
-                  { value: 'percent', label: '%' },
-                ]}
-              />
-            </div>
-          </div>
-
-          {/* 프리셋은 단위에 따라 통째로 바뀐다 — 입력칸 왼쪽 끝부터 오른쪽 버튼 칸 끝까지 */}
-          <div className={`flex gap-1 ${ORDER_INDENT}`}>
-            {unit === 'shares' ? (
-              <>
-                {SHARE_PRESETS.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => {
-                      setQuantity(n);
-                      setMaxMode(false);
-                    }}
-                    className={`flex-1 rounded-md bg-bg-tertiary py-0.5 text-caption text-text-secondary transition-colors hover:bg-bg-tertiary hover:text-text-primary ${TOUCH_FIELD_H}`}
-                  >
-                    {n}주
-                  </button>
-                ))}
-                {/* 「최대」 — 매수는 그 주문 가격 기준 최대 · 매도는 보유 전부(숫자 수량은 풀릴 때를 위해 지금 매수 최대로 둔다) */}
-                <button
-                  type="button"
-                  aria-pressed={maxMode}
-                  onClick={() => {
-                    setQuantity(maxBuyable);
-                    setMaxMode(true);
-                  }}
-                  className={`flex-1 rounded-md py-0.5 text-caption transition-colors ${TOUCH_FIELD_H} ${
-                    maxMode
-                      ? 'bg-bg-elevated text-text-primary'
-                      : 'bg-bg-tertiary text-text-secondary hover:bg-bg-tertiary hover:text-accent'
-                  }`}
-                >
-                  최대
-                </button>
-              </>
+              className="min-w-0 flex-1"
+            />
+            {compact ? (
+              // 패드 · 1280 이상 — 「주 · %」 칸 폭 = 가격 줄 [현재가] 폭(입력칸 양쪽 끝이 맞는다)
+              <div className={`shrink-0 ${ORDER_TRAIL_W} [&>div]:w-full [&_button]:flex-1`}>{unitPicker}</div>
             ) : (
-              PERCENT_PRESETS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setPercent(n)}
-                  className={`flex-1 rounded-md py-0.5 text-caption transition-colors ${TOUCH_FIELD_H} ${
-                    percent === n
-                      ? 'bg-bg-elevated text-text-primary'
-                      : 'bg-bg-tertiary text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  {n}%
-                </button>
-              ))
+              unitPicker
             )}
           </div>
+          <div className={compact ? `grid grid-cols-4 gap-1 ${ORDER_INDENT}` : 'grid grid-cols-4 gap-2'}>
+            {unit === 'shares' ? (
+              <>
+                {SHARE_PRESETS.map((n) =>
+                  presetButton(n, `${n}주`, () => {
+                    setQuantity(n);
+                    setMaxMode(false);
+                  }),
+                )}
+                {presetButton('max', '최대', () => {
+                  setQuantity(maxBuyable);
+                  setMaxMode(true);
+                }, maxMode)}
+              </>
+            ) : (
+              PERCENT_PRESETS.map((n) => presetButton(n, `${n}%`, () => setPercent(n), percent === n))
+            )}
+          </div>
+          {quantityHint && <p className="text-right text-caption text-text-muted">{quantityHint}</p>}
+        </div>
 
-          {quantityHint && (
-            <p className="text-right text-caption text-text-muted">{quantityHint}</p>
+        <div className="space-y-0.5">
+          {pickSide === 'BUY'
+            ? info('매수 가능', fxMissing ? '환율 조회 실패' : fxPending || cash == null ? '확인 중…' : `${maxBuyable}주`)
+            : info('매도 가능', `${held}주`)}
+          {account && info('주문 가능', cash == null ? '확인 중…' : formatPrice(Math.max(0, cash), account.currency))}
+          {info(
+            `${sideLabel} 예상 (${unit === 'percent' ? `${percent}%, ` : ''}${pickType === 'LIMIT' ? '지정가' : '현재가'})`,
+            formatPrice(estimateFor(pickSide, pickedQuantity, pickedAt), currency),
           )}
         </div>
 
-        {/* 가격 칸 (지정가) — 호가 가격을 누르면 그 가격으로 채워진다 */}
-        <div className="flex items-center gap-1.5">
-          <span className={`shrink-0 text-caption text-text-muted ${ORDER_LABEL_W}`}>가격</span>
-          {/*
-            금액 칸 — 입력하는 동안에도 천 단위 쉼표(thousands · 263,500 · 1,234.56). 화면 글자만 쉼표이고
-            limitText 는 쉼표 없는 숫자 문자열 그대로라 주문 가격(parsePrice)에 쉼표가 들어가지 않는다. 원화 정수 · 달러 소수 둘째 자리.
-          */}
-          <NumberField
-            size="sm"
-            thousands
-            decimals={currency === 'KRW' ? 0 : 2}
-            value={limitText}
-            onValue={(raw) => {
-              setLimitText(raw);
-              setTouched(true);
-            }}
-            aria-label="지정가 가격"
-            title="지정가 — 매수는 현재가가 이 가격 이하, 매도는 이 가격 이상이면 체결됩니다"
-            invalid={Boolean(limitText) && limitPrice == null}
-            boxClassName="min-w-0 flex-1"
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              if (price != null) setLimitText(priceText(price, currency));
-              setTouched(false);
-            }}
-            disabled={price == null}
-            className={`shrink-0 ${ORDER_TRAIL_W} ${TOUCH_FIELD_H}`}
-          >
-            현재가
-          </Button>
-        </div>
-
-        {/* 가능 수량 · 예상 금액 — 가격 칸(지정가) 기준. 시장가 주문은 확인 창에서 현재가로 다시 낸다 */}
-        <div className="space-y-0.5">
-          {info('매도 가능', `${held}주`)}
-          {/* 환율을 못 받았으면 0 주라고 단언하지 않는다 — 잔고가 없다는 뜻으로 읽힌다. */}
-          {info('매수 가능', fxMissing ? '환율 조회 실패' : fxPending || cash == null ? '확인 중…' : `${maxBuyable}주`)}
-          {/* 주문 가능 = 현금 − 걸려 있는 지정가 매수에 묶인 돈(걸린 것이 없으면 현금과 같다) */}
-          {account && info('주문 가능', cash == null ? '확인 중…' : formatPrice(Math.max(0, cash), account.currency))}
-          {/* 예상 금액은 가격 칸(지정가) 기준 — 시장가는 확인 창에서 현재가로 다시 낸다 */}
-          {info(unit === 'percent' ? `매도 예상 (${percent}%, 지정가)` : '매도 예상 (지정가)', formatPrice(sellEstimate, currency))}
-          {info(unit === 'percent' ? `매수 예상 (${percent}%, 지정가)` : '매수 예상 (지정가)', formatPrice(buyEstimate, currency))}
-        </div>
-
-        {/* 주문 버튼 — 매수 초록 / 매도 빨강 (미국 증권 기준 · 색 정의는 `tokens` 한 곳) */}
-        <div className={`grid grid-cols-2 gap-1${layout === 'pad' ? ' sticky bottom-0 z-10 border-t border-border bg-bg-primary py-1' : ''}`}>
-          <button
-            type="button"
-            onClick={() => order('SELL', 'LIMIT')}
-            disabled={busy || !price || !limitPrice || sellQuantity <= 0}
-            data-tone="sell"
-            className={`rounded-md py-1 text-caption font-medium transition-colors disabled:opacity-40 ${ORDER_SELL_COLOR} ${TOUCH_FIELD_H}`}
-          >
-            지정가 매도
-          </button>
-          <button
-            type="button"
-            onClick={() => order('BUY', 'LIMIT')}
-            disabled={busy || !price || !limitPrice || buyQuantity <= 0}
-            className={`rounded-md py-1 text-caption font-medium transition-colors disabled:opacity-40 ${ORDER_BUY_COLOR} ${TOUCH_FIELD_H}`}
-          >
-            지정가 매수
-          </button>
-          <button
-            type="button"
-            onClick={() => order('SELL', 'MARKET')}
-            disabled={busy || !price || marketSellQuantity <= 0}
-            data-tone="sell"
-            className={`rounded-md py-1 text-caption font-medium transition-colors disabled:opacity-40 ${ORDER_SELL_COLOR} ${TOUCH_FIELD_H}`}
-          >
-            시장가 매도
-          </button>
-          <button
-            type="button"
-            onClick={() => order('BUY', 'MARKET')}
-            disabled={busy || !price || marketBuyQuantity <= 0}
-            className={`rounded-md py-1 text-caption font-medium transition-colors disabled:opacity-40 ${ORDER_BUY_COLOR} ${TOUCH_FIELD_H}`}
-          >
-            시장가 매수
-          </button>
-        </div>
-
-        {/* 대기 주문이 있을 때만 — 없을 때 꺼진 버튼으로 자리를 차지하지 않는다(1280×1080 에서 빠른주문이 다 보이게) */}
-        {pending.length > 0 && (
-        <button
-          type="button"
-          onClick={cancelAll}
-          disabled={!pending.length}
-          className={`w-full rounded-md bg-bg-tertiary py-1 text-caption text-text-secondary transition-colors hover:bg-bg-tertiary hover:text-text-primary disabled:opacity-40 ${TOUCH_FIELD_H}`}
-        >
-          {symbol} 대기 주문 취소 ({pending.length})
-        </button>
+        {pad ? (
+          // 패드 — 주문 단추는 판 아래에 붙는다(점검 74 — 화면 밖에 남지 않게)
+          <div className="sticky bottom-0 z-10 border-t border-border bg-bg-primary py-1">{orderButton}</div>
+        ) : (
+          orderButton
         )}
 
-        {/* 내 정보 */}
+        {pending.length > 0 && (
+          <Button variant="secondary" onClick={cancelAll} className={`w-full ${TOUCH_FIELD_H}`}>
+            {symbol} 대기 주문 취소 ({pending.length})
+          </Button>
+        )}
+
         {myInfo}
       </div>
     </div>

@@ -8,7 +8,7 @@
  * 받아 몸을 적어 두고 가짜로 답한다(실제 주문 0 · 서버로 가지 않음). 시계는 고정.
  * 폰 · 패드는 `isMobile` · `hasTouch`(손가락 화면).
  * 1(1280 · 1440 여섯 장면 그대로)은 v2.83.0 부터 `desktop:test`(`scripts/lib/desktopScenes.ts` 묶음 `chart`)가 본다 — 여기서는 1280 에서
- *   8 이 견줄 종목 머리 줄과 9 「기업 비교 처음 그대로」 만 잰다 · 5 가 견줄 주문 네 단추(요청 · 확인 창 글)는 패드 1133(v2.90.0 — 1280 이상은 단추 하나).
+ *   8 이 견줄 종목 머리 줄과 9 「기업 비교 처음 그대로」 만 잰다 · 5 가 견줄 주문(요청 · 확인 창 글)은 패드 1133 에서 고른 뒤 단추 하나(v2.91.0 — 모든 크기 단추 하나 · 옛 네 단추와의 바이트 비교는 `quickorderui:test`).
  * 누르는 칸(44 미만 · 겹침)은 `design:check` 18 · 19 와 같은 셈을 **그 화면 본문 · 열린 창 안**으로만 잰다(위쪽 막대 · 시황 띠 · 패드 메뉴는 앱 틀 — 다른 차수).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -227,11 +227,15 @@ try {
     await o.ctx.close();
   }
 
-  // 5 이 견줄 값 — 네 단추(지정가 매도 · 지정가 매수 · 시장가 매도 · 시장가 매수)의 요청 · 확인 창 글.
-  // v2.90.0 부터 네 단추는 패드에만 있다(1280 이상은 고른 뒤 단추 하나 — `quickorderui:test` 가 6063ab6 의 1280 네 단추와 바이트 비교).
+  // 5 이 견줄 값 — 패드 1133 에서 [매수 | 매도] · [지정가 | 시장가] 를 고른 뒤 단추 하나(지정가 매도 · 지정가 매수 · 시장가 매도 · 시장가 매수)의 요청 · 확인 창 글.
+  // v2.91.0 부터 모든 크기가 단추 하나 — 옛 네 단추(6063ab6 1280 · 6e6f5ff 1133)와의 바이트 비교는 `quickorderui:test`.
   {
     const o = await openChart(browser, PAD);
     for (const name of ['지정가 매도', '지정가 매수', '시장가 매도', '시장가 매수']) {
+      const [type, side] = name.split(' ');
+      await o.page.getByRole('radiogroup', { name: '매수 · 매도' }).getByRole('radio', { name: side }).click();
+      await o.page.getByRole('radiogroup', { name: '주문 종류' }).getByRole('radio', { name: type }).click();
+      await o.page.waitForTimeout(400);
       await guard.step(`1133 ${name}`, () => o.page.getByRole('button', { name, exact: true }).click({ timeout: 5000 }));
       deskOrders[name] = await confirmOrder(o);
     }
@@ -317,7 +321,7 @@ try {
       return (tl.closest('.border-t') as HTMLElement).getBoundingClientRect().height;
     });
     check(`[157-53] 패드 아래 탭 펼친 높이 최소 300(지금 ${Math.round(tabsH)}) [점검 53]`, tabsH >= 299, String(tabsH));
-    const bb = await page.getByRole('button', { name: '시장가 매수', exact: true }).boundingBox();
+    const bb = await page.getByRole('button', { name: '지정가 매수', exact: true }).boundingBox();
     const btn = bb ? { y: bb.y, b: bb.y + bb.height } : null;
     check('[157-74] 패드 빠른 주문 주문 단추 줄이 화면 안(아래 붙음) [점검 74]', Boolean(btn && btn.b <= 744 + 0.5 && btn.y >= 0), JSON.stringify(btn));
 
