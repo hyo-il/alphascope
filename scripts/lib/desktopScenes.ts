@@ -309,6 +309,8 @@ const ASSET_SCENES = [
 ];
 
 // ───────── 장면 목록 ─────────
+/** 옛 주소 → 홈 장면(frame 묶음 · 장면 id = `<묶음>/<장면>`) */
+const LEGACY_HOME_SCENES = new Set(['frame/옛 주소 → 홈 1', 'frame/옛 주소 → 홈 2']);
 export const DESKTOP_GROUPS: DesktopGroup[] = [
   {
     id: 'frame',
@@ -319,9 +321,15 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     stepWait: 0,
     snap: frameSnap,
     norm: frameNorm,
-    checks: async (page) => {
+    checks: async (page, _size, id) => {
       const mode = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--layout-mode').trim());
-      return [{ label: '화면 모양 desk', ok: mode === 'desk', detail: mode }];
+      const out = [{ label: '화면 모양 desk', ok: mode === 'desk', detail: mode }];
+      // v2.92.0 — 지운 실험실 화면의 옛 주소(탭 조각 포함)는 고른 홈 화면으로(`LEGACY_ROUTES` goHome · 홈 설정 응답이 없으면 종목 탐색 #/home)
+      if (LEGACY_HOME_SCENES.has(id)) {
+        const hash = await page.evaluate(() => location.hash);
+        out.push({ label: `옛 주소 → 홈(주소 ${hash})`, ok: hash === '#/home', detail: hash });
+      }
+      return out;
     },
     runs: [
       { hash: '#/portfolio', steps: [{ name: '계좌 관리' }] },
@@ -340,6 +348,9 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
       { hash: '#/swing', steps: [{ name: '매수 판단' }] },
       { hash: '#/market-brief', steps: [{ name: '오늘 시황' }] },
       { hash: '#/asset', steps: [{ name: '자산 관리' }] },
+      // v2.92.0 — 지운 실험실 화면의 옛 주소 둘(위 checks 가 주소 #/home 을 본다 · 모양 = 종목 탐색)
+      { hash: '#/surge/list', steps: [{ name: '옛 주소 → 홈 1' }] },
+      { hash: '#/ushalts', steps: [{ name: '옛 주소 → 홈 2' }] },
     ],
   },
   {
