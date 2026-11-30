@@ -21,7 +21,7 @@ import { explainNote, groupNotes, nextJudgeText, noteKind, nowSentence, NOTE_KIN
 import { withUsDateTag } from '../common/UsDateTag';
 
 type NoteFilter = 'all' | 'trades' | 'skips';
-/** 보기마다 보이는 줄 종류(`noteKind`) — 「매수·매도」 = 「그대로」 · 「건너뜀」 을 숨김 · 「못 산 이유」 = 「건너뜀」 만 */
+/** 보기마다 보이는 줄 종류(`noteKind`) — 「매수·매도」 = 「그대로」 · 「못 삼」 을 숨김 · 「못 산 이유」 = 「못 삼」 만 */
 const FILTER_KINDS: Record<NoteFilter, NoteKind[]> = { all: ['buy', 'sell', 'hold', 'skip'], trades: ['buy', 'sell'], skips: ['skip'] };
 const FILTER_OPTIONS: { value: NoteFilter; label: string }[] = [
   { value: 'all', label: '전체' },
@@ -191,7 +191,7 @@ export default function AutoTradeBar({ accountId }: { accountId: number | null }
       </div>
 
       {/*
-        마지막 한 바퀴의 판단 — 매수·매도와 **못 산 이유**(「건너뜀」 — 실적 발표 직전·하루 손실 한도·한도 초과 등).
+        마지막 한 바퀴의 판단 — 매수·매도와 **못 산 이유**(「못 삼」 — 실적 발표 직전·하루 손실 한도·한도 초과 등).
         거래내역은 체결만 보여서, 여기가 아니면 "왜 안 샀나" 를 확인할 곳이 없다.
       */}
       {/*

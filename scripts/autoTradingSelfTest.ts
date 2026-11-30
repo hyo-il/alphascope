@@ -1054,9 +1054,9 @@ async function retrySection(): Promise<void> {
   }
 }
 
-/** 17. 「최근 판단」 줄 이름 — code 마다 「그대로」 / 「건너뜀」(한 함수 `noteKind`) · 묶음 머리 수 = 줄 수 · 거래 내역 「자동」 표시 */
+/** 17. 「최근 판단」 줄 이름 — code 마다 「그대로」 / 「못 삼」(한 함수 `noteKind`) · 묶음 머리 수 = 줄 수 · 거래 내역 「자동」 표시 */
 function noteKindSection(): void {
-  console.log('\n── 17. 최근 판단 이름 (그대로 · 건너뜀 · 못 산) ──');
+  console.log('\n── 17. 최근 판단 이름 (그대로 · 못 삼 · 못 산) ──');
   // 모든 code 를 적는다 — code 가 늘면 이 표가 타입 오류로 알린다(빠짐 없음)
   const HOLD_KIND: Record<DecisionCode, NoteKind> = {
     no_signal_buy: 'hold',
@@ -1084,14 +1084,14 @@ function noteKindSection(): void {
     ai_pass: 'hold',
   };
   const wrong = (Object.keys(HOLD_KIND) as DecisionCode[]).filter((code) => noteKind({ action: 'HOLD', code }) !== HOLD_KIND[code]);
-  check('HOLD 줄 — 신호 없음 「그대로」 · 막힌 매수 「건너뜀」(code 마다)', wrong.length === 0, wrong.join(', ') || `${Object.keys(HOLD_KIND).length}개 code`);
+  check('HOLD 줄 — 신호 없음 「그대로」 · 막힌 매수 「못 삼」(code 마다)', wrong.length === 0, wrong.join(', ') || `${Object.keys(HOLD_KIND).length}개 code`);
   check('코드 없는 옛 HOLD 줄 → 「그대로」', noteKind({ action: 'HOLD' }) === 'hold');
   check('BUY → 「매수」 · SELL → 「매도」(code 와 상관없이)', noteKind({ action: 'BUY', code: 'ai_pass' }) === 'buy' && noteKind({ action: 'SELL', code: 'hard_stop' }) === 'sell');
-  // 주문 실패(error) — 매수 쪽만 「건너뜀」 · 매도 주문 실패는 「그대로」(137차 · 「못 산 N」 은 매수 쪽만)
+  // 주문 실패(error) — 매수 쪽만 「못 삼」 · 매도 주문 실패는 「그대로」(137차 · 「못 산 N」 은 매수 쪽만)
   const engineSrc = fs.readFileSync(path.resolve(import.meta.dirname, '../server/autoTrading/engine.ts'), 'utf8');
   check('[137-5] 서버 사유 머리 = 화면이 가르는 머리(`매도 실패: ` · `매수 실패: ` — engine.ts 의 실패 줄 두 곳)',
     engineSrc.includes(`reason: \`${SELL_FAILURE_PREFIX}\${(error as Error).message}\``) && engineSrc.includes('reason: `매수 실패: ${(error as Error).message}`'));
-  check('[137-5] 매도 주문 실패 → 「그대로」 · 매수 주문 실패 → 「건너뜀」 · 사유 없는 옛 error → 「건너뜀」(그대로)',
+  check('[137-5] 매도 주문 실패 → 「그대로」 · 매수 주문 실패 → 「못 삼」 · 사유 없는 옛 error → 「못 삼」(그대로)',
     noteKind({ action: 'HOLD', code: 'error', reason: '매도 실패: 잔고 부족' }) === 'hold'
     && noteKind({ action: 'HOLD', code: 'error', reason: '매수 실패: 현금 부족' }) === 'skip'
     && noteKind({ action: 'HOLD', code: 'error' }) === 'skip');
@@ -1107,7 +1107,7 @@ function noteKindSection(): void {
   const sellEx = explainNote(failNotes[0], '애플', { maxPositions: 5, dailyLossLimitPercent: 0 }, null) ?? '';
   const buyEx = explainNote(failNotes[1], '마이크로소프트', { maxPositions: 5, dailyLossLimitPercent: 0 }, null) ?? '';
   check('[137-5] 매도 실패 줄 글 = 「매도 주문을 내지 못해 그대로 들고 있습니다」 · 매수 실패 줄 글 그대로', sellEx.includes('매도 주문을 내지 못해 그대로 들고 있습니다') && buyEx === '마이크로소프트: 주문하지 못했습니다(아래 자세한 이유).', `${sellEx} | ${buyEx}`);
-  check('줄 글자 네 가지', JSON.stringify(NOTE_KIND_LABEL) === JSON.stringify({ buy: '매수', sell: '매도', hold: '그대로', skip: '건너뜀' }));
+  check('줄 글자 네 가지', JSON.stringify(NOTE_KIND_LABEL) === JSON.stringify({ buy: '매수', sell: '매도', hold: '그대로', skip: '못 삼' }));
 
   const at = '2026-10-16T13:35:00.000Z';
   const notes = [

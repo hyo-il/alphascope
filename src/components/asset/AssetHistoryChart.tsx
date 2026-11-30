@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LineSeries, createChart, type IChartApi, type ISeriesApi, type MouseEventParams, type UTCTimestamp } from 'lightweight-charts';
-import { BASE_CHART_OPTIONS, COLORS, dateTimeOptions } from '../chart/chartTheme';
+import { BASE_CHART_OPTIONS, COLORS, FONT_FAMILY, dateTimeOptions } from '../chart/chartTheme';
 import { TOOLTIP_BOX, TOOLTIP_EDGE, TOOLTIP_GAP } from '../ui/tokens';
 import { changeColor, formatCompactMoney, formatNumber, formatSigned } from '../../utils/formatters';
 import { formatAssetWon, formatAssetWonSigned } from '../../utils/assetFormat';
@@ -13,6 +13,7 @@ import { useTouchScreen } from '../../hooks/useLayoutMode';
  * 마우스 오버(v2.70.0): 마우스 아래 점의 날짜 · 원 단위 정확한 금액 · 전날 기록 대비(원 · % — 일별 변화 표와 같은 `rows` 값 · 첫 기록은 대비 없음).
  *   상자는 앱 툴팁과 같은 모양(`TOOLTIP_BOX`) · 차트 칸 안에서 잘리지 않게 자리를 옮긴다(오른쪽 · 아래가 모자라면 반대쪽).
  * 손가락 화면(v2.83.0 · 점검 137 · 테마 6절 「올림이 없음 — 누르면 보임」): 점을 **누르면** 같은 상자(같은 글)가 뜨고, 차트 밖 다른 곳을 누르면 닫힌다.
+ * 가격 축 폭(v2.92.0): 글꼴이 다 온 뒤(`document.fonts.ready`) 한 번 다시 잰다 — 이 차트에만(다른 차트는 그대로).
  */
 const axisMoney = (v: number) => (Math.abs(v) >= 1e8 ? `₩${formatNumber(v / 1e8, 2, '억')}` : formatCompactMoney(v, 'KRW'));
 const timeOf = (day: string) => (Date.parse(`${day}T00:00:00Z`) / 1000) as UTCTimestamp;
@@ -74,7 +75,23 @@ export default function AssetHistoryChart({ points, rows }: { points: AssetHisto
       if (touchRef.current) onMove(param);
     };
     chart.subscribeClick(onTap);
+    /*
+      글꼴이 다 온 뒤 가격 축 글자 폭을 한 번 다시 잰다 — 라이브러리는 축 글자 폭을 처음 그릴 때 재어 두고 글꼴 글자(font 문자열)가 바뀔 때만 다시 잰다.
+      처음 그릴 때 글꼴 조각을 받는 중이면 대체 글꼴 폭(「₩01.00억」 55.7 · 본고딕 51.7)이 남아 축이 4px 넓었다(v2.91.0 desktop:test).
+      같은 글꼴의 다른 글자(뒤 빈칸 하나)로 한 번 그린 뒤 원래 글자로 돌린다 — 두 번 모두 받은 글꼴로 잰다.
+    */
+    let alive = true;
+    let frame = 0;
+    void document.fonts?.ready.then(() => {
+      if (!alive) return;
+      chart.applyOptions({ layout: { fontFamily: `${FONT_FAMILY} ` } });
+      frame = requestAnimationFrame(() => {
+        if (alive) chart.applyOptions({ layout: { fontFamily: FONT_FAMILY } });
+      });
+    });
     return () => {
+      alive = false;
+      cancelAnimationFrame(frame);
       chart.unsubscribeClick(onTap);
       chart.unsubscribeCrosshairMove(onMove);
       chart.remove();

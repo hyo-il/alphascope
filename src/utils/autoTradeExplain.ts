@@ -92,13 +92,14 @@ export const isAutoTradeReason = (reason: string | null): boolean => Boolean(rea
 /**
  * 「최근 판단」 줄의 종류 — **한 곳**. 화면 글자(사유 문장)가 아니라 `action` · `code` 로 나눈다.
  * - `hold` 「그대로」 = 신호가 없어 아무것도 하지 않음(기준 미달 · 보유 유지 · 손절 뒤 대기 · 봉 미확정 · 일봉 부족 · 코드 없는 옛 기록)
- * - `skip` 「건너뜀」 = 점수는 사도 됨(매수 신호)인데 조건 · 안전장치 때문에 사지 않음(묶음 머리 「못 산 N」 · 보기 「못 산 이유」)
- * - 주문 실패(`error`)는 매수 쪽만 「건너뜀」. **매도 주문 실패는 「그대로」**(아직 들고 있음 — 「매도」 로 세면 판 것처럼 보이고, 「못 산」 은 매수 쪽만 센다).
+ * - `skip` 「못 삼」 = 점수는 사도 됨(매수 신호 · 매수 차례)인데 조건 · 안전장치 때문에 사지 않음(묶음 머리 「못 산 N」 · 보기 「못 산 이유」).
+ *   v2.92.0 — 아래 코드는 모두 매수 신호가 있을 때만 붙는다(손익비 · 거름망은 점수가 기준 이상일 때 · 나머지는 매수 차례 `tryBuy` 안) — 판단 자체를 건너뛴 줄은 `hold`.
+ * - 주문 실패(`error`)는 매수 쪽만 「못 삼」. **매도 주문 실패는 「그대로」**(아직 들고 있음 — 「매도」 로 세면 판 것처럼 보이고, 「못 산」 은 매수 쪽만 센다).
  *   실패 줄은 code 가 같은 `error` 라 서버가 만든 사유 머리(`server/autoTrading/engine.ts` 의 `매도 실패: …` · `매수 실패: …`)로 가른다 — 이 한 곳만.
  */
 export type NoteKind = 'buy' | 'sell' | 'hold' | 'skip';
-export const NOTE_KIND_LABEL: Record<NoteKind, string> = { buy: '매수', sell: '매도', hold: '그대로', skip: '건너뜀' };
-/** 「건너뜀」 코드 — 손익비 · 거름망(점수는 기준 이상) · 계좌 안전장치(하루 손실 · 실적 · 보유 가득) · 현금 · 예산(`other`) · AI 검증 위험 · 못 함 · 주문 실패(매수 쪽만 — `isSellFailure`) */
+export const NOTE_KIND_LABEL: Record<NoteKind, string> = { buy: '매수', sell: '매도', hold: '그대로', skip: '못 삼' };
+/** 「못 삼」 코드 — 손익비 · 거름망(점수는 기준 이상) · 계좌 안전장치(하루 손실 · 실적 · 보유 가득) · 현금 · 예산(`other`) · AI 검증 위험 · 못 함 · 주문 실패(매수 쪽만 — `isSellFailure`) */
 const SKIP_CODES: ReadonlySet<string> = new Set<DecisionCode>([
   'rr_block',
   'gate_block',
