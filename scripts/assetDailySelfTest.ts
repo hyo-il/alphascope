@@ -328,7 +328,7 @@ await main();
   const logLines = diff.stdout.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++') && /console\.(log|warn|error|info)/.test(l));
   check('[134-6] 새 코드의 로그 줄에 금액 · 수량 0(f64668b → v2.70.0 끝 — 더한 console 줄이 값 변수를 싣지 않음)', diff.status === 0 && logLines.every((l) => !/\$\{[^}]*(total|amount|krw|qty|quantity|price|fx|note|change)/i.test(l)), logLines.join(' | '));
   // 7: 매매 · 주문 · 로그인 · 시세 · 시황 코드 바뀐 파일 0
-  const trading = chasuDiff(root, { base: 'f64668b', version: 'v2.70.0' }, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/rules', 'server/paperTradingService.ts', 'server/paperPerformanceService.ts', 'server/paperSnapshotScheduler.ts', 'server/aiCheck', 'server/marketBrief', 'server/usHalts', 'server/quoteService.ts', 'server/heatmapSession.ts', 'server/marketCalendar.ts', 'server/auth.ts', 'server/authGuard.ts', 'src/services', 'python']);
+  const trading = chasuDiff(root, { base: 'f64668b', version: 'v2.70.0' }, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/rules', 'server/paperTradingService.ts', 'server/paperPerformanceService.ts', 'server/paperSnapshotScheduler.ts', 'server/aiCheck', 'server/marketBrief', 'server/quoteService.ts', 'server/heatmapSession.ts', 'server/marketCalendar.ts', 'server/auth.ts', 'server/authGuard.ts', 'src/services', 'python']);
   check('[134-7] 매매 · 주문 · 자동매매 · AI 검증 · 시세 · 시황 · 로그인 · src/services · python 바뀐 파일 0(f64668b → v2.70.0 끝)', trading.status === 0 && trading.stdout.trim() === '', trading.stdout.trim() || trading.stderr.trim());
   // 7: 서버가 함께 쓰는 src/ 파일 가운데 바뀐 것은 types/asset.ts · utils/assetFormat.ts(지시서 D-2 「만 원 단위 표기 함수를 assetFormat.ts 에」) 더하기만(지운 줄 0) +
   //    문서 4종인 data/changelog.ts(버전마다 맨 앞에 더함)

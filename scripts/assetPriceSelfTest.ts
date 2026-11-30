@@ -569,9 +569,9 @@ const assetTest = spawnSync(path.join(root, 'node_modules/.bin/tsx'), [path.join
 const res = assetTest.stdout.match(/결과: (\d+)개 통과 \/ (\d+)개 실패/);
 check('[113-7] [115-9] [116-8] [117-6] [134-1] [151-B] asset:test 301개 그대로 통과(115차에 20개 · 116차에 20개 · 117차에 18개 · 134차에 1개 · 151차에 2개 더함 — 13월 이름 · 모르는 계좌)', assetTest.status === 0 && res?.[1] === '301' && res?.[2] === '0', res?.[0] ?? assetTest.stderr.slice(-300));
 
-// ═══ [113-9] 매매 · 시황 · 자동매매 · 거래정지 · 휴장 달력 · 시세 · 장 시간 코드 바뀐 파일 0 ═══
-const diff = chasuDiff(root, { base: '9597bae', version: 'v2.65.0' }, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/marketBrief', 'server/rules', 'server/paperTradingService.ts', 'server/usHalts', 'server/marketCalendar.ts', 'server/heatmapSession.ts', 'server/quoteService.ts', 'src/services/toss', 'python']);
-check('[113-9] 매매 · 시황 · 자동매매 · 거래정지 · 휴장 달력 · 시세 · 장 시간 코드 바뀐 파일 0(9597bae → v2.65.0 끝)', diff.status === 0 && diff.stdout.trim() === '', diff.stdout.trim() || diff.stderr.trim());
+// ═══ [113-9] 매매 · 시황 · 자동매매 · 휴장 달력 · 시세 · 장 시간 코드 바뀐 파일 0 ═══
+const diff = chasuDiff(root, { base: '9597bae', version: 'v2.65.0' }, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/marketBrief', 'server/rules', 'server/paperTradingService.ts', 'server/marketCalendar.ts', 'server/heatmapSession.ts', 'server/quoteService.ts', 'src/services/toss', 'python']);
+check('[113-9] 매매 · 시황 · 자동매매 · 휴장 달력 · 시세 · 장 시간 코드 바뀐 파일 0(9597bae → v2.65.0 끝)', diff.status === 0 && diff.stdout.trim() === '', diff.stdout.trim() || diff.stderr.trim());
 
 // ═══ [113-10] 로그 · 시험 출력 ═══
 const leaked = (text: string) => SECRET.filter((x) => text.includes(x));

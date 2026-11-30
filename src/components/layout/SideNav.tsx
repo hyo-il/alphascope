@@ -95,8 +95,8 @@ export default function SideNav({
 
   /** 접힌 상태의 대메뉴 한 칸 (아이콘 + 호버 플라이아웃) */
   const collapsedGroup = (item: NavGroup) => {
-    /** 소메뉴가 하나뿐이면 플라이아웃을 띄우지 않는다 — 대메뉴를 누르면 바로 그 화면이다(`showSinglePage` 인 실험실은 예외) */
-    const flyout = hovered === item.id && (item.pages.length > 1 || item.showSinglePage);
+    /** 소메뉴가 하나뿐이면 플라이아웃을 띄우지 않는다 — 대메뉴를 누르면 바로 그 화면이다 */
+    const flyout = hovered === item.id && item.pages.length > 1;
     return (
       <div
         key={item.id}
@@ -107,7 +107,7 @@ export default function SideNav({
         <button
           type="button"
           onClick={() => selectGroup(item.id)}
-          data-tip={item.badge ? `${item.label} (${item.badge})` : item.label}
+          data-tip={item.label}
           // 펼침 메뉴가 열린 동안 툴팁 숨김 — 툴팁이 펼침 메뉴 글자를 가리지 않게(공용 툴팁이 판단 · 닫히면 0.3초 뒤 다시)
           data-tip-off={flyout || undefined}
           className={`flex w-full flex-col items-center gap-0.5 border-l-2 ${pad ? PAD_RAIL_PAD : 'py-2.5'} transition-colors ${
@@ -157,9 +157,8 @@ export default function SideNav({
     /**
      * 소메뉴가 하나뿐인 대메뉴(증시 일정)와 소메뉴가 없는 「홈」(누르면 고른 홈 화면 — `setGroup` → `goHome`) —
      * 소메뉴 줄·화살표 없이 대메뉴가 곧 그 화면이다. 접기 대상이 아니다.
-     * `showSinglePage`(실험실)는 예외 — 소메뉴 하나여도 줄을 보이고 접을 수 있다.
      */
-    const single = item.pages.length <= 1 && !item.showSinglePage;
+    const single = item.pages.length <= 1;
     const folded = current && !single && foldedGroup === item.id;
     const open = current && !folded;
 
@@ -186,10 +185,9 @@ export default function SideNav({
               return <Icon {...ICON} />;
             })()}
           </span>
-          {/* 대메뉴 배지 (실험실 「테스트」). 라벨과 한 덩어리(간격 4px)로 두어야 156px 메뉴에 「실험실」 이 잘리지 않는다 */}
+          {/* 대메뉴 이름 — 156px 메뉴에서 넘치면 말줄임 */}
           <span className="flex min-w-0 items-center gap-1">
             <span className="min-w-0 truncate">{item.label}</span>
-            {item.badge && <span className="shrink-0 rounded bg-warning/15 px-0.5 py-px text-caption text-warning">{item.badge}</span>}
           </span>
           {!single && <span className="ml-auto text-text-muted">{open ? <ChevronDown {...ICON_SM} /> : <ChevronRight {...ICON_SM} />}</span>}
         </button>

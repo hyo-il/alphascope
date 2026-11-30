@@ -245,7 +245,7 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
     return !g || !sizes.has(l.size) || !g.runs.some((r) => r.steps.some((st) => st.name === l.name));
   });
   const tests = [...new Set(legacy.map((l) => l.test))].sort();
-  check(`[v2.83.0-E1] 빠짐 0 — 옛 시험 ${tests.length}개(${tests.join(' · ')})의 1280 · 1440 장면 ${legacy.length}개 ⊂ desktopScenes.ts`, legacy.length === 104 && missing.length === 0, missing.map((m) => `${m.test} ${m.size} ${m.name}`).join(' | '));
+  check(`[v2.83.0-E1] 빠짐 0 — 옛 시험 ${tests.length}개(${tests.join(' · ')})의 1280 · 1440 장면 ${legacy.length}개 ⊂ desktopScenes.ts`, legacy.length === 102 && missing.length === 0, missing.map((m) => `${m.test} ${m.size} ${m.name}`).join(' | '));
   const scenes = allScenes();
   const noFile = scenes.flatMap((sc) => DESKTOP_SIZES.filter((sz) => !fs.existsSync(fixtureFile(sz, sc.group, sc.name))).map((sz) => `${sizeKey(sz)} ${sc.id}`));
   check(`[v2.83.0-E1] 장면 ${scenes.length}개 × 두 크기 정답 파일 있음 · 장면 이름 겹침 0`, noFile.length === 0 && new Set(scenes.map((x) => x.id)).size === scenes.length, noFile.join(' | '));

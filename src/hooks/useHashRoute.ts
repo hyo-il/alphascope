@@ -27,26 +27,36 @@ import { normalizeTab, pageMeta, tabFromPath, tabPath, type NavPageId } from '..
 
 /**
  * 없앤 주소 → 새 자리 . **보내기 표는 여기 한 곳**이다.
- * 즐겨찾기·옛 링크가 홈으로 떨어지지 않게 한다. (`home` 으로 보내는 옛 주소는 없다 — 생기면 종목 탐색(page id `home`)이다) `chartAi` 면 차트로 가서 아래 「AI 분석」 탭을 연다(보던 종목이 없으면 종목 탐색).
+ * 즐겨찾기·옛 링크가 엉뚱한 곳으로 떨어지지 않게 한다. `chartAi` 면 차트로 가서 아래 「AI 분석」 탭을 연다(보던 종목이 없으면 종목 탐색).
+ * `goHome` 이면 **고른 홈 화면**(홈 메뉴 · 로고와 같은 `goHome`) — 화면을 없앤 옛 주소(v2.92.0 에 지운 실험실 화면 둘 — 탭 조각 포함).
  */
-const LEGACY_ROUTES: Record<string, { page: NavPageId; sub: NavSub | null; chartAi?: boolean }> = {
+type LegacyTarget = { page: NavPageId; sub: NavSub | null; chartAi?: boolean } | { goHome: true };
+const LEGACY_ROUTES: Record<string, LegacyTarget> = {
   'analysis': { page: 'chart', sub: null, chartAi: true },
   'analysis/manual': { page: 'chart', sub: null, chartAi: true },
   'analysis/records': { page: 'records', sub: 'analysis' },
   'analysis/accuracy': { page: 'records', sub: 'analysis' },
   'diagnose': { page: 'records', sub: 'diagnose' },
+  'surge': { goHome: true },
+  'ushalts': { goHome: true },
 };
 
 /** 옛 주소면 새 자리를 돌려준다. 모르는 탭 조각(`#/analysis/xyz`)은 탭 없는 주소로 본다 */
-export function legacyRoute(hash: string): { page: NavPageId; sub: NavSub | null; chartAi?: boolean } | null {
+export function legacyRoute(hash: string): LegacyTarget | null {
   const [page, path] = hash.replace(/^#\/?/, '').split('/');
   if (!page) return null;
   return LEGACY_ROUTES[path ? `${page}/${path}` : page] ?? LEGACY_ROUTES[page] ?? null;
 }
 
 /** 옛 주소를 새 자리로 옮긴다 — 주소는 replaceState(옛 주소를 기록에 남기지 않는다) */
-function goLegacy(target: { page: NavPageId; sub: NavSub | null; chartAi?: boolean }): void {
+function goLegacy(target: LegacyTarget): void {
   const store = useAppStore.getState();
+  if ('goHome' in target) {
+    store.goHome({ replace: true });
+    // 홈 설정을 받는 중이면 주소를 아직 쓰지 않는다 — 받으면 구독이 고른 화면 주소로 replaceState 한다(처음 열기와 같다)
+    if (!useAppStore.getState().homePending) history.replaceState(null, '', hashFor(useAppStore.getState().nav));
+    return;
+  }
   if (target.chartAi) store.openChartAi();
   else store.setPage(target.page, target.sub);
   history.replaceState(null, '', hashFor(useAppStore.getState().nav));

@@ -26,7 +26,7 @@ runDiagnose({ quick: argv.includes('--quick'), symbols })
   .catch((e) => {
     if (e instanceof EngineDownError) {
       console.error('[진단] ⚠️ 지표 엔진(5001)이 응답하지 않습니다.');
-      console.error('       이 상태로 돌리면 스윙 점수·급등 채점이 전부 0 으로 나와 **결과처럼 보입니다**.');
+      console.error('       이 상태로 돌리면 숫자가 전부 0 으로 나와 **결과처럼 보입니다**.');
       console.error('       `npm run dev:py` 로 먼저 띄운 뒤 다시 실행하세요.');
     } else {
       console.error('[진단] 실패:', e instanceof Error ? e.message : String(e));

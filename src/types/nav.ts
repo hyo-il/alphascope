@@ -9,11 +9,11 @@
  */
 
 /**
- * 대메뉴 (퀀트 다시 만들기 5단계, 사용자 결정 A-1): 홈(고른 화면) · 탐색 · 차트·비교(종목 탐색 · 차트 · 기업 비교) · 증시 일정 · 퀀트 · 실험실 · 계좌 · (맨 아래) 설정.
+ * 대메뉴 (퀀트 다시 만들기 5단계, 사용자 결정 A-1): 홈(고른 화면) · 탐색 · 차트·비교(종목 탐색 · 차트 · 기업 비교) · 증시 일정 · 퀀트 · 계좌 · (맨 아래) 설정.
  * 수동 분석·이 종목 Gemini 분석은 차트 아래 「AI 분석」 탭, 기록·성적표는 「퀀트 > 검증 기록」.
  * ⚠️ page id 는 바꾸지 않는다 — 주소(#/pageId)·저장값·`needsSymbol` 이 page id 로 찾는다. 없앤 주소는 `hooks/useHashRoute.ts` 의 `LEGACY_ROUTES` 가 새 자리로 보낸다.
  */
-export type NavGroupId = 'home' | 'explore' | 'chart' | 'calendar' | 'quant' | 'lab' | 'account' | 'settings';
+export type NavGroupId = 'home' | 'explore' | 'chart' | 'calendar' | 'quant' | 'account' | 'settings';
 
 export type NavPageId =
   | 'home'
@@ -24,8 +24,6 @@ export type NavPageId =
   | 'heatmap'
   | 'ranking'
   | 'market-brief'
-  | 'surge'
-  | 'ushalts'
   | 'swing'
   | 'backtest'
   | 'records'
@@ -44,14 +42,13 @@ export interface NavPage {
    * 상단 종목 헤더(검색 + 종목명·시세·★)를 감출 화면.
    *
    * 계좌는 자체 헤더(계좌 유형 탭)가 있어 종목 헤더가 겹치고, 설정은 종목을 쓰지 않는다.
-   * 급등·스윙은 **각 화면 안의 검색**(스윙 「종목 검색」 탭·급등 「종목 검색 평가」 탭)으로 종목을 고르고,
-   * 화면 내용이 전역 종목을 받지 않아 상단 헤더는 전역 종목만 바꿀 뿐이었다 → 숨긴다(2026-09-29).
+   * 퀀트 화면은 화면 내용이 전역 종목을 받지 않아 상단 헤더는 전역 종목만 바꿀 뿐이었다 → 숨긴다(2026-09-29).
    * 비교는 남긴다. ⚠️ 헤더만 감춘다 — 차트는 화면 밖에 그대로 마운트된다(App 의 chartVisible 과 무관).
    */
   hidesSymbolHeader?: boolean;
 }
 
-export type NavIconKey = 'home' | 'explore' | 'chart' | 'calendar' | 'quant' | 'lab' | 'account' | 'settings';
+export type NavIconKey = 'home' | 'explore' | 'chart' | 'calendar' | 'quant' | 'account' | 'settings';
 
 export interface NavGroup {
   id: NavGroupId;
@@ -63,16 +60,6 @@ export interface NavGroup {
    * 펼친 메뉴·제목·툴팁에는 `label` 을 쓴다.
    */
   shortLabel: string;
-  /**
-   * 대메뉴 이름 옆 작은 배지 — 지금은 실험실의 `테스트` 하나.
-   * ⚠️ 라벨 문자열에 "(테스트)" 를 적어 넣지 않는다 — 뗄 때 문자열을 다시 찾아야 한다. 접힌 메뉴에서는 배지 대신 툴팁 「실험실 (테스트)」.
-   */
-  badge?: string;
-  /**
-   * 소메뉴가 하나뿐이어도 소메뉴 줄(펼친 메뉴)·플라이아웃(접힌 메뉴)을 보인다 (사용자 결정: 실험실만).
-   * 이 표시가 있으면 보고 있을 때 이름을 눌러 접을 수도 있다(소메뉴 2개 이상인 대메뉴와 같다).
-   */
-  showSinglePage?: boolean;
   /**
    * 소메뉴 없이 **설정에서 고른 홈 화면**으로 가는 대메뉴(「홈」 하나). 누르면 로고와 같은 `goHome()` 을 부른다.
    * 고른 화면은 제 대메뉴에 속하므로 이 대메뉴는 강조되지 않는다 — 메뉴 강조는 그 화면이 속한 대메뉴다.
@@ -155,32 +142,6 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    id: 'lab',
-    icon: 'lab',
-    label: '실험실',
-    shortLabel: '실험실',
-    badge: '테스트',
-    // 소메뉴(급등 탐지 · 거래정지)를 보인다 — 실험실에 무엇이 있는지 펼쳐서 알 수 있게(소메뉴가 하나여도 — showSinglePage)
-    showSinglePage: true,
-    pages: [
-      /*
-        ⚠️ **급등 탐지는 검증 전 테스트 기능이다** (2026-09-25 사용자 결정).
-        실제로 써 보니 탐지된 종목이 이미 급등한 뒤였는데, 구조상 당연하다 —
-        종목 풀이 토스 **상승률·거래량 상위 랭킹**이고 판정은 **일봉**의 과거 급등 간격
-        평균이다. 장중 실시간 탐지가 아니다.
-        주기성 예측이 우연보다 나은지 검증되기 전까지 **실험실 + 테스트 배지**로 둔다.
-        기능은 지우지 않는다 — 검증 결과를 보고 사용자가 유지·격하·제거를 정한다.
-        대메뉴를 누르면 첫 소메뉴인 급등 탐지로 간다.
-      */
-      { id: 'surge', label: '급등 탐지', hidesSymbolHeader: true },
-      /*
-        거래정지 (v2.55.0) — 오늘(미국 날짜) 멈춘 미국 종목 · 사유 · 한국 시간 정지 · 예상 재개 · 방향(추정).
-        서버가 Nasdaq Trader 거래정지 RSS 를 1분마다 받아 쌓은 것을 읽는다(`server/usHalts/`). 매매 판단과 닿지 않는다.
-      */
-      { id: 'ushalts', label: '거래정지', hidesSymbolHeader: true },
-    ],
-  },
-  {
     id: 'account',
     icon: 'account',
     label: '계좌',
@@ -248,7 +209,7 @@ export function pageHeading(page: NavPageId): string {
 
 // ── 화면 안 탭 ─────────────────────────────────────────────────────
 /**
- * 주소에 넣는 화면 안 탭 — **이 표 한 곳**이 탭 목록이다. 화면(`RecordsView`·`BuyJudgeView`·`SurgeDashboard`·
+ * 주소에 넣는 화면 안 탭 — **이 표 한 곳**이 탭 목록이다. 화면(`RecordsView`·`BuyJudgeView`·
  * `PortfolioView`)과 주소 해석(`hooks/useHashRoute.ts`)·스토어(`appStore.setPage`)가 모두 여기서 읽는다.
  * 두 곳에 목록을 두면 새 탭이 한쪽에만 생겨 주소와 화면이 어긋난다.
  *
@@ -269,12 +230,6 @@ export const PAGE_TABS = {
   swing: [
     { id: 'list', path: 'list' },
     { id: 'history', path: 'history' },
-  ],
-  surge: [
-    { id: 'list', path: 'list' },
-    { id: 'search', path: 'search' },
-    { id: 'history', path: 'history' },
-    { id: 'settings', path: 'settings' },
   ],
   portfolio: [
     { id: 'paper', path: 'paper' },

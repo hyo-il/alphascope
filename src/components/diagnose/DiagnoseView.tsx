@@ -5,7 +5,6 @@ import Button from '../ui/Button';
 import HelpBox from '../common/HelpBox';
 import DisclosureButton from '../ui/DisclosureButton';
 import WarnIcon from '../ui/WarnIcon';
-import NotPassIcon from '../ui/NotPassIcon';
 import { SkeletonCards, SkeletonList } from '../common/SkeletonLoader';
 import { VERDICT_ICON } from '../ui/statusIcons';
 import { ICON_SM } from '../ui/icon';
@@ -23,10 +22,10 @@ import ShortNote from '../ui/ShortNote';
 import EmptyState from '../ui/EmptyState';
 
 /**
- * 진단 리포트 — 「퀀트 > 검증 기록 > 진단 리포트」 탭. 네 질문(목표 수익률·급등·Gemini·뉴스 AI)에 숫자로 답한다.
+ * 진단 리포트 — 「퀀트 > 검증 기록 > 진단 리포트」 탭. 세 질문(목표 수익률·Gemini·뉴스 AI)에 숫자로 답한다.
  * (매수 판단의 성적은 「매수 판단 > 히스토리」. 옛 리포트의 swing 필드는 읽지 않는다.)
  *
- * `npm run diagnose` 와 **같은 함수**를 서버에서 돌린다. 요약 카드 네 장 → 상세 표(접이식).
+ * `npm run diagnose` 와 **같은 함수**를 서버에서 돌린다. 요약 카드 세 장 → 상세 표(접이식).
  * 표는 JSON 에서 그린다 — 마크다운을 HTML 로 바꾸지 않는다.
  */
 
@@ -105,7 +104,7 @@ function DiagnoseHelp() {
     <HelpBox id="diagnose" title="이 화면은 무엇인가요?" storageKey="alphascope.diagnoseHelp">
         <div className="space-y-2.5">
           <p>
-            이 앱은 여러 가지 "신호"를 냅니다. 급등 탐지, Gemini 의 매수·매도 판단, 뉴스의 긍정·부정 판정 같은 것들입니다.
+            이 앱은 여러 가지 "신호"를 냅니다. Gemini 의 매수·매도 판단, 뉴스의 긍정·부정 판정 같은 것들입니다.
             <br />
             진단 리포트는 이 신호들이 <b className="text-text-primary">과거에 실제로 맞았는지 채점하는 성적표</b>입니다. 지금 무엇을 사라고 알려
             주는 화면이 아닙니다.
@@ -219,27 +218,7 @@ function Cards({ s }: { s: DiagnoseSummary }) {
         conclusion={s.target.conclusion}
       />
       <Card
-        title="2. 급등 탐지의 주기 예측이 맞나?"
-        hint={'급등 탐지가 "다음 급등일" 을 맞힌 비율을, 우연히 맞을 비율(기준선)과 비교합니다.'}
-        weak={s.surge.weak}
-        judgement={judge({
-          weak: s.surge.weak,
-          weakWhy: `주기 적중 표본 ${s.surge.cases}건 — 30건 미만이라 판단 보류`,
-          value: s.surge.hitRate,
-          base: s.surge.baseline,
-          valueLabel: '주기 적중',
-          baseLabel: '우연 기준선',
-          unit: '%',
-        })}
-        numbers={[
-          { label: `주기 적중 (${s.surge.cases}건)`, value: `${s.surge.hitRate}% vs 우연 ${s.surge.baseline}%` },
-          { label: `급등 다음 날 매수 (${s.surge.chase.n}건) 5일`, value: <span className={tone(s.surge.chase.d5)}>{signed(s.surge.chase.d5)}</span> },
-          { label: '+5% 먼저 / −5% 먼저', value: `${s.surge.chase.up5}% / ${s.surge.chase.down5}%` },
-        ]}
-        conclusion={s.surge.conclusion}
-      />
-      <Card
-        title="3. Gemini 분석은 정확한가? (Gemini 만)"
+        title="2. Gemini 분석은 정확한가? (Gemini 만)"
         hint={'Gemini 의 매수·매도 판단이 5거래일 뒤 맞은 비율을, 그냥 "오른다" 고 찍었을 때(5일 뒤 상승 비율)와 비교합니다.'}
         weak={s.ai.weak}
         judgement={judge({
@@ -263,7 +242,7 @@ function Cards({ s }: { s: DiagnoseSummary }) {
       />
       {s.news && (
         <Card
-          title="4. 뉴스 AI 판정(긍정·부정)은 맞았나?"
+          title="3. 뉴스 AI 판정(긍정·부정)은 맞았나?"
           hint={'뉴스 긍정·부정 판정이 5거래일 뒤 주가 방향과 맞은 비율을, 그냥 "오른다" 고 찍었을 때와 비교합니다.'}
           weak={s.news.weak}
           judgement={judge({
@@ -339,10 +318,7 @@ const TARGET_COLUMNS: [number, number][] = [
 
 function Details({ d }: { d: DiagnoseDetail }) {
   // 종목명은 다른 화면과 같은 캐시에서 받는다 (모르는 것만 한 번에)
-  useStockNames([
-    ...Object.keys(d.freq),
-    ...d.surge.cases.map((c) => c.symbol),
-  ]);
+  useStockNames(Object.keys(d.freq));
   const geminiBase = d.gemini.baselineUp5;
   return (
     <div className="space-y-2">
@@ -368,42 +344,6 @@ function Details({ d }: { d: DiagnoseDetail }) {
             }),
           ])}
         />
-      </Section>
-
-      <Section title="급등 — 주기성 워크포워드 · 추격 매수">
-        <p className="text-caption text-text-secondary">
-          주기 판정 {d.surge.cases.length}건 · 적중{' '}
-          <span className={vsBase(d.surge.hitRate, d.surge.baseline)}>{d.surge.hitRate}%</span> · 우연 기준선{' '}
-          {d.surge.baseline}% · 차이 <span className={tone(d.surge.edge)}>{signed(d.surge.edge, '%p')}</span>
-          {d.surge.staleCount > 0 && ` · 예상일이 이미 지난 경우 ${d.surge.staleCount}건`}
-        </p>
-        <Table
-          headers={['규칙성 구간', '건수', '적중률', '기준선']}
-          rows={d.surge.byRegularity.map((b) => [
-            b.band, b.n, <span className={vsBase(b.hit, b.base)}>{b.hit}%</span>, `${b.base}%`,
-          ])}
-        />
-        <p className="text-caption text-text-secondary">
-          급등 다음 날 시가에 산 경우 {d.surge.chase.n}건: 1일{' '}
-          <span className={tone(d.surge.chase.d1)}>{signed(d.surge.chase.d1)}</span> · 3일{' '}
-          <span className={tone(d.surge.chase.d3)}>{signed(d.surge.chase.d3)}</span> · 5일{' '}
-          <span className={tone(d.surge.chase.d5)}>{signed(d.surge.chase.d5)}</span> · 10일{' '}
-          <span className={tone(d.surge.chase.d10)}>{signed(d.surge.chase.d10)}</span> / +5% 먼저{' '}
-          {d.surge.chase.up5}% vs −5% 먼저 {d.surge.chase.down5}%
-        </p>
-        {d.surge.cases.length > 0 && (
-          <Table
-            headers={['기준일', '종목', '급등횟수', '규칙성', '평균간격', '예상일', '적중']}
-            rows={d.surge.cases.slice(0, 30).map((c) => [
-              c.asOf, <Sym symbol={c.symbol} />, c.surgeCount, `${c.regularity}%`, `${c.avgInterval}일`,
-              // 경과 일수를 적는다. overdueDays 가 없는 옛 리포트는 ⚠️ 로 남긴다
-              c.overdueDays != null
-                ? `${c.predicted} — 예상일 지남(${c.overdueDays}일 경과)`
-                : `${c.predicted}${c.stale ? ' (예상일 지남)' : ''}`,
-              c.hit ? <span className="text-bullish">적중</span> : <span className="text-text-secondary"><NotPassIcon />빗나감</span>,
-            ])}
-          />
-        )}
       </Section>
 
       <Section title="AI(Gemini) 정확도">
@@ -496,7 +436,7 @@ export default function DiagnoseView() {
       <div className="space-y-3">
         <header className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 text-caption text-text-muted">
-            목표 수익률·급등·AI 가 실제로 쓸모 있는지 과거 데이터로 확인합니다 (기준선과 나란히).
+            목표 수익률·AI 가 실제로 쓸모 있는지 과거 데이터로 확인합니다 (기준선과 나란히).
           </p>
           <div className="ml-auto flex items-center gap-2">
             {reports.length > 0 && (

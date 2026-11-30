@@ -117,12 +117,6 @@ import {
   startAutoTradingScheduler,
 } from './autoTrading/scheduler';
 import { computeIndicators, IndicatorEngineError, indicatorEngineHealthy } from './indicatorService';
-import {
-  evaluateOne,
-  getProgress as getSurgeProgress,
-  refreshOutcomes,
-  startDetection,
-} from './surgeScanner';
 import { buildState as buildBuyJudgeState, daysFor as buyJudgeDaysFor, history as buyJudgeHistory, historyDays as buyJudgeHistoryDays } from './buyJudge/judge';
 import {
   MAX_SYMBOLS as BUY_JUDGE_MAX_SYMBOLS,
@@ -139,14 +133,6 @@ import { deleteUsesOf as deleteAiCheckUses } from './aiCheck/store';
 import { startBuyJudgeScheduler } from './buyJudge/scheduler';
 import { isRetention } from '../src/types/buyJudge';
 import { isAccountsView } from '../src/types/paper';
-import {
-  getSettings as getSurgeSettings,
-  latestDetections,
-  deleteDetections,
-  listDetections,
-  rankingUpdatedAt,
-  saveSettings as saveSurgeSettings,
-} from './surgeStore';
 import {
   cancelOrder,
   createAccount,
@@ -174,11 +160,6 @@ import { backfillSnapshots, startSnapshotScheduler } from './paperSnapshotSchedu
 import { startUniverseSnapshotScheduler } from './universe';
 import { getEarningsDate, startEarningsScheduler } from './earningsCalendar';
 import { startMarketCalendarScheduler } from './marketCalendar';
-import { usRegularStatus } from './usHalts/regularSession';
-import { fetchStatus, lastSuccessAt, startUsHaltsScheduler } from './usHalts/scheduler';
-import { listHaltsOfDay, listOngoingBefore, usDayOf } from './usHalts/store';
-import { getMinTurnover, setMinTurnover } from './usHalts/minTurnover';
-import { MIN_TURNOVER_MAX, parseMinTurnover } from '../src/types/usHalts';
 import { calendarEvents } from './calendarService';
 import { getSwingGoal, saveSwingGoal, SwingGoalError } from './swingGoal';
 import { getHomePage, setHomePage } from './homePage';
@@ -1369,17 +1350,6 @@ app.put('/api/settings/home-page', (req, res) => {
   res.json({ homePage: page });
 });
 
-// 거래정지 「거래대금 $N 미만 숨기기」 기준 — null = 숨기지 않음
-app.get('/api/settings/us-halts-min-turnover', (_req, res) => res.json({ minTurnoverUsd: getMinTurnover() }));
-app.put('/api/settings/us-halts-min-turnover', (req, res) => {
-  const value = parseMinTurnover(req.body?.minTurnoverUsd);
-  if (value === undefined) {
-    return res.status(400).json({ error: `숨기기 기준은 비우거나(null) 0 보다 크고 $${MIN_TURNOVER_MAX.toLocaleString('en-US')} 이하인 숫자로 보냅니다.` });
-  }
-  setMinTurnover(value);
-  res.json({ minTurnoverUsd: value });
-});
-
 // 목표 수익 가능성의 조건(목표·손절·기간) — 매수 판단 화면의 [목표 수익 가능성] 이 쓴다
 app.get('/api/swing/goal', (_req, res) => {
   try {
@@ -1399,133 +1369,11 @@ app.put('/api/swing/goal', (req, res) => {
 });
 
 
-// -- 급등 탐지 ------------------------------------------------------
-//
-// 실제 매매는 하지 않는다. 주기적 급등 종목을 찾고, 종목별 급등 가능성을 점수로 낸다.
-
-/**
- * 한 바퀴 실행 - 시작만 하고 바로 돌려준다.
- * 50종목 x yfinance 조회는 1분을 넘길 수 있어, 응답을 붙잡고 있으면 브라우저가 먼저 끊는다.
- * 화면은 /api/surge/progress 를 폴링한다.
- */
-app.post('/api/surge/detect', (req, res) => {
-  // 관심 목록은 브라우저(localStorage)에만 있으므로 화면이 함께 보낸다.
-  const watchlist = Array.isArray(req.body?.watchlist)
-    ? (req.body.watchlist as unknown[]).map((s) => String(s))
-    : [];
-  try {
-    res.json({ progress: startDetection(watchlist) });
-  } catch (e) {
-    fail(res, e);
-  }
-});
-
-app.get('/api/surge/progress', (_req, res) => {
-  try {
-    res.json({ progress: getSurgeProgress() });
-  } catch (e) {
-    fail(res, e);
-  }
-});
-
-app.get('/api/surge/results', (_req, res) => {
-  try {
-    const { detectedAt, rows } = latestDetections();
-    res.json({ detectedAt, results: rows, progress: getSurgeProgress() });
-  } catch (e) {
-    fail(res, e);
-  }
-});
-
-app.post('/api/surge/evaluate', async (req, res) => {
-  const symbol = parseSymbol(req.body?.symbol ?? req.query.symbol);
-  if (!symbol) return res.status(400).json(BAD_SYMBOL);
-  try {
-    res.json({ evaluation: await evaluateOne(symbol) });
-  } catch (e) {
-    fail(res, e);
-  }
-});
-
-/** 이전 탐지 이력 + 성과. 읽는 김에 채점도 갱신한다 (별도 스케줄러를 두지 않는다). */
-app.get('/api/surge/history', async (_req, res) => {
-  try {
-    await refreshOutcomes().catch(() => 0);
-    res.json({ detections: listDetections() });
-  } catch (e) {
-    fail(res, e);
-  }
-});
-
-/**
- * 탐지 이력 삭제 — `?detectedAt=` 이면 그 회차, 없으면 전체. `surge_detections` 만 지운다.
- * 탐지가 도는 중에는 막는다 — 지금 쓰고 있는 회차가 반쯤 지워진 채 남는다.
- */
-app.delete('/api/surge/history', (req, res) => {
-  try {
-    if (getSurgeProgress().running) {
-      return res.status(409).json({ error: '탐지가 실행 중입니다. 끝난 뒤에 삭제해 주세요.' });
-    }
-    const raw = req.query.detectedAt;
-    if (raw !== undefined && (typeof raw !== 'string' || !raw.trim())) {
-      return res.status(400).json({ error: 'detectedAt 이 올바르지 않습니다.' });
-    }
-    res.json({ deleted: deleteDetections(typeof raw === 'string' ? raw : undefined) });
-  } catch (e) {
-    fail(res, e);
-  }
-});
-
-app.get('/api/surge/settings', (_req, res) => {
-  try {
-    // 랭킹 캐시 시각을 함께 준다 — "언제 기준 종목 풀인가" 를 화면이 알려 줘야 한다.
-    res.json({ settings: getSurgeSettings(), rankingUpdatedAt: rankingUpdatedAt() });
-  } catch (e) {
-    fail(res, e);
-  }
-});
-
-app.put('/api/surge/settings', (req, res) => {
-  try {
-    res.json({ settings: saveSurgeSettings(req.body ?? {}) });
-  } catch (e) {
-    fail(res, e);
-  }
-});
-
 // 오늘 시황 주소 4개(status · days · 그날 목록 · 버튼) — `marketBrief/routes.ts`
 app.use(marketBriefRouter);
 
 // 자산 관리(v2.61.0) — 잠금(status · unlock · lock) · 시트 읽기. 자산 문지기가 라우터 맨 앞 한 곳 — `asset/routes.ts`
 app.use(assetRouter);
-
-/**
- * 거래정지(실험실) — 그날(미국 날짜, 기본 오늘) 정지 + 받기 상태. 서버가 1분마다 Nasdaq 을 받아 쌓은 것을 읽기만 한다(화면이 외부를 부르지 않는다).
- */
-app.get('/api/us-halts', async (req, res) => {
-  try {
-    const raw = req.query.day;
-    if (raw !== undefined && (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw))) {
-      return res.status(400).json({ error: 'day 는 YYYY-MM-DD 입니다.' });
-    }
-    const now = Date.now();
-    const day = typeof raw === 'string' ? raw : usDayOf(now);
-    // 「며칠째 정지 중」 — 보는 날(기본 오늘)보다 앞 · 30일 안 · 안 풀림
-    res.json({
-      day,
-      serverNow: now,
-      halts: listHaltsOfDay(day),
-      ongoing: listOngoingBefore(day, now, lastSuccessAt()),
-      status: fetchStatus(now),
-      // 숨기기는 화면이 한다(숨긴 수를 보이려고) — 서버는 기준값만 함께 준다
-      minTurnoverUsd: getMinTurnover(),
-      // 정규장에만 목록(화면) — 종목 지도와 같은 세션 판단
-      ...(await usRegularStatus(now)),
-    });
-  } catch (e) {
-    fail(res, e);
-  }
-});
 
 app.get('/api/ai/accuracy', (_req, res) => {
   try {
@@ -1576,7 +1424,7 @@ app.get('/api/earnings/next', (req, res) => {
 });
 
 // -- 실시간 순위 ------------------------------------------------------
-// 토스 /rankings duration=realtime, 30초 캐시(키 live|…) — 급등 탐지의 8시간 랭킹 캐시와 따로다. 보기 전용.
+// 토스 /rankings duration=realtime, 30초 캐시(키 live|…). 보기 전용.
 
 app.get('/api/rankings/live', async (req, res) => {
   const market = req.query.market === 'kr' ? 'kr' : 'us';
@@ -1958,9 +1806,6 @@ app.listen(port, host, () => {
 
   // 휴장일 — 하루 1회. 실적 회피 거래일 계산·옵션 만기·일정 달력이 쓴다
   startMarketCalendarScheduler();
-
-  // 거래정지(실험실) — 평일 04:00~20:00 ET 1분마다 Nasdaq RSS. US_HALTS_ENABLED=false 면 받지 않는다
-  startUsHaltsScheduler();
 
   // 자산 하루 기록 — 미국 애프터 끝난 뒤(두 시장 모두 닫힌 때) 1번. ASSET_SYNC_ENABLED=false · 시트 연결 정보 없음이면 하지 않는다
   // 시트가 바뀌었으면(ASSET_SHEET_ID 해시가 저장값과 다름) 예약보다 먼저 한 번 정리 — 하루 기록 · 옛 시트 백업 보관(v2.65.1)

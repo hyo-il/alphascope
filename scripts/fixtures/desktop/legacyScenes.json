@@ -624,13 +624,6 @@
    "test": "mobiletable:test",
    "check": "[148-1]",
    "size": "1280x1080",
-   "name": "급등 기록",
-   "elements": 495
-  },
-  {
-   "test": "mobiletable:test",
-   "check": "[148-1]",
-   "size": "1280x1080",
    "name": "설정 앱 기능",
    "elements": 312
   },
@@ -682,13 +675,6 @@
    "size": "1440x900",
    "name": "백테스트 결과",
    "elements": 518
-  },
-  {
-   "test": "mobiletable:test",
-   "check": "[148-1]",
-   "size": "1440x900",
-   "name": "급등 기록",
-   "elements": 495
   },
   {
    "test": "mobiletable:test",

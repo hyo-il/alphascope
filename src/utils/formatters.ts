@@ -101,30 +101,6 @@ export function formatCompactMoney(
   return `${currency === 'KRW' ? '₩' : '$'}${formatCompact(value)}`;
 }
 
-/**
- * 달러 금액 K · M · B 줄임(거래정지 거래대금) — `$850` · `$12.3K` · `$1.2M` · `$3.4B`. 1,000 미만은 정수. 화면 전용.
- * (`formatCompactMoney` 는 억 · 만 단위라 미국 거래대금 기준(달러로 넣는 칸)과 맞추기 어렵다)
- */
-export function formatUsdShort(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return '—';
-  const abs = Math.abs(value);
-  const sign = value < 0 ? MINUS : '';
-  // 0 보다 크지만 반올림하면 $0 — 「거래 없음」(0)과 헷갈리지 않게
-  if (abs > 0 && abs < 0.5) return `${sign}<$1`;
-  // 반올림해 다음 단위가 되는 값은 다음 단위로(999.6 → 「$1.0K」 · 999,950 → 「$1.0M」 — 「$1,000」 · 「$1,000.0K」 로 적지 않는다)
-  const units: [number, string, number][] = [
-    [1e9, 'B', 1e9 - 5e4],
-    [1e6, 'M', 1e6 - 50],
-    [1e3, 'K', 999.5],
-  ];
-  for (const [size, unit, from] of units) {
-    if (abs >= from) {
-      return `${sign}$${(abs / size).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${unit}`;
-    }
-  }
-  return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
-}
-
 /** 상승/하락에 따른 Tailwind 텍스트 색 클래스 */
 export function changeColor(value: number): string {
   if (value > 0) return 'text-bullish';

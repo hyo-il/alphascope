@@ -91,7 +91,7 @@ function DrawerGroup({
   onClose: () => void;
 }) {
   /** 소메뉴 줄 없이 대메뉴가 곧 그 화면(`SideNav` 와 같은 판단) */
-  const single = item.pages.length <= 1 && !item.showSinglePage;
+  const single = item.pages.length <= 1;
   const [open, setOpen] = useState(group === item.id);
   const Icon = NAV_ICON[item.icon];
   const current = group === item.id;
@@ -113,7 +113,6 @@ function DrawerGroup({
         <Icon {...ICON_XL} />
         <span className="flex min-w-0 flex-1 items-center gap-1">
           <span className="min-w-0 truncate">{item.label}</span>
-          {item.badge && <span className="shrink-0 rounded bg-warning/15 px-0.5 py-px text-caption text-warning">{item.badge}</span>}
         </span>
         {!single && <span className="text-text-secondary">{open ? <ChevronDown {...ICON_SM} /> : <ChevronRight {...ICON_SM} />}</span>}
       </button>

@@ -398,7 +398,7 @@ try {
   // ── 127차 — 가림 띠 공용 부품 하나(소스 검사) ──
   {
     const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
-    const screens = ['src/components/asset/AssetDashboard.tsx', 'src/components/swing/BuyJudgeView.tsx', 'src/components/surge/SurgeDashboard.tsx', 'src/components/records/RecordsView.tsx'];
+    const screens = ['src/components/asset/AssetDashboard.tsx', 'src/components/swing/BuyJudgeView.tsx', 'src/components/records/RecordsView.tsx'];
     const notUsing = screens.filter((f) => !/<ScrollTopShade \/>/.test(read(f)));
     const oldLeft: string[] = [];
     const walk = (dir: string) => {
@@ -409,7 +409,7 @@ try {
       }
     };
     walk(path.join(root, 'src'));
-    check('[127-2] 가림 띠는 공용 부품 하나(ui/ScrollTopShade) — 자산 · 매수 판단 · 급등 탐지 · 검증 기록이 같이 씀 · 자산 화면 옛 코드 · 다른 곳의 같은 띠 0곳', notUsing.length === 0 && oldLeft.length === 0, JSON.stringify({ notUsing, oldLeft }));
+    check('[127-2] 가림 띠는 공용 부품 하나(ui/ScrollTopShade) — 자산 · 매수 판단 · 검증 기록이 같이 씀 · 자산 화면 옛 코드 · 다른 곳의 같은 띠 0곳', notUsing.length === 0 && oldLeft.length === 0, JSON.stringify({ notUsing, oldLeft }));
   }
 
   // ── 숫자 표시 함수 한 곳 ──

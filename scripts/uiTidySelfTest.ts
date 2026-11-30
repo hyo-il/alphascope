@@ -2,10 +2,10 @@
 /**
  * 화면 정리 시험(122차 · v2.67.3) — `npm run uitidy:test` · ⚠️ `DB_PATH=<사본>` 으로만 돈다(맨 첫 import).
  *
- * 지시서 「꼭 지킬 동작」(시험 이름 앞의 [122-n]): 비교 검색칸 안내 글자 잘림 · 관심 목록 말 「폴더」 · 저장 값 그대로 · 체크박스 세로 가운데 · 규칙 · 급등 설정 칸 왼쪽 끝.
+ * 지시서 「꼭 지킬 동작」(시험 이름 앞의 [122-n]): 비교 검색칸 안내 글자 잘림 · 관심 목록 말 「폴더」 · 저장 값 그대로 · 체크박스 세로 가운데 · 규칙 칸 왼쪽 끝.
  * 123차 · v2.67.4([123-n]): 규칙 창 고급 설정이 저장 줄에 가리지 않음 · 다른 창 모양 그대로 · 시황 줄 간격 · 「VIX 공포지수」 한 줄 · 카드 높이.
  * 124차 · v2.68.0([124-6]): 규칙 창 고급 설정을 펼치면 그 자리로 스크롤 · 접을 때 · 처음 열 때는 안 함 · 동작 줄이기면 바로.
- * 127차 · v2.68.3([127-2]): 매수 판단 · 급등 탐지 · 검증 기록 탭 줄 아래 가림 띠(공용 `ui/ScrollTopShade`) — 맨 위 겹침 0 · 스크롤 때 잘린 끝 덮음.
+ * 127차 · v2.68.3([127-2]): 매수 판단 · 검증 기록 탭 줄 아래 가림 띠(공용 `ui/ScrollTopShade`) — 맨 위 겹침 0 · 스크롤 때 잘린 끝 덮음.
  * 131차 · v2.69.3([131-1]): 오른쪽 패널 관심 · 최근 · 계좌 탭 x 같음 · 「계좌」 탭 톱니 자리는 누를 수 없는 빈 자리 · 관심 탭 톱니 그대로 열림.
  * 141차 · v2.71.2([141-1] [141-2]): 규칙 창 빨간 표시 — 처음 열 때 0 · 필수 칸(이름)을 비우고 떠나면 빨강 · 고치면 사라짐 · [저장] 을 누르면 틀린 칸만 · 저장 거절 그대로.
  * 129차 · v2.69.1: [122-2] 폴더를 바꾸는 단계는 실제 상태(종목 줄 · 추가 칸 닫힘)를 기다린다 · 금지어 검사에 툴팁 글(data-tip) 포함.
@@ -68,7 +68,6 @@ const FOLDERS = [
   { id: 'f1', name: '반도체', collapsed: false, symbols: ['NVDA'] },
 ];
 const NAMES: Record<string, string> = { AAPL: '애플', MSFT: '마이크로소프트', NVDA: '엔비디아' };
-const SURGE = { priceThreshold: 5, thresholdMode: 'manual', volumeThreshold: 200, minSurgeCount: 3, analysisPeriod: '6m', regularityThreshold: 50, usePreset: false, useWatchlist: true, useRanking: true };
 
 /** 시황 줄 가짜 값(만든 값) — 칸을 가장 많이 쓰는 긴 숫자로 */
 const spark = (base: number) => Array.from({ length: 24 }, (_, i) => base + (i % 5) - i * 0.2);
@@ -90,7 +89,7 @@ async function open(browser: Browser, hash: string, size = SIZES[1]) {
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 120)));
-  const seen = { watchPuts: [] as { folders: { id: string; name: string; symbols: string[] }[] }[], surgePuts: [] as Record<string, unknown>[], ruleWrites: 0 };
+  const seen = { watchPuts: [] as { folders: { id: string; name: string; symbols: string[] }[] }[], ruleWrites: 0 };
   await page.route(/\/api\//, (r) => {
     const url = r.request().url();
     const method = r.request().method();
@@ -110,13 +109,6 @@ async function open(browser: Browser, hash: string, size = SIZES[1]) {
     if (url.includes('/api/rules')) {
       if (method !== 'GET') seen.ruleWrites++;
       return r.fulfill({ json: { rules: [] } });
-    }
-    if (url.includes('/api/surge/settings')) {
-      if (method === 'PUT') {
-        seen.surgePuts.push(JSON.parse(r.request().postData() ?? '{}'));
-        return r.fulfill({ json: { settings: { ...SURGE, ...seen.surgePuts.at(-1) } } });
-      }
-      return r.fulfill({ json: { settings: SURGE, rankingUpdatedAt: null } });
     }
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
@@ -500,31 +492,8 @@ try {
       await ctx.close();
     }
 
-    // 급등 설정
-    {
-      const { page, ctx, seen } = await open(browser, '#/surge/settings', size);
-      await page.locator('[data-formrow-value] select').waitFor({ timeout: 10_000 });
-      const boxes = await page.locator('[data-formrow-value]').evaluateAll((els) => els.map((v) => {
-        const select = v.querySelector('select');
-        const box = select ?? (v.querySelector('input') as HTMLElement).parentElement as HTMLElement;
-        return { tag: select ? 'select' : 'input', left: box.getBoundingClientRect().left };
-      }));
-      const lefts = boxes.map((b) => b.left);
-      check(`[122-5] ${size.width}px — 급등 설정 드롭박스 · 숫자 칸 왼쪽 끝 차이 0px`, boxes.length === 5 && boxes.filter((b) => b.tag === 'select').length === 1 && Math.max(...lefts) === Math.min(...lefts), JSON.stringify(boxes));
-      if (size.width === 1440) {
-        const select = page.locator('[data-formrow-value] select');
-        const other = await select.locator('option').evaluateAll((o) => (o as HTMLOptionElement[]).map((x) => x.value).find((v) => v !== '6m') as string);
-        await select.selectOption(other);
-        await page.getByRole('button', { name: /저장/ }).first().click();
-        await page.waitForTimeout(400);
-        const sent = seen.surgePuts.at(-1) as typeof SURGE | undefined;
-        check('[122-5] 급등 설정 저장 값 그대로(숫자 네 칸 · 고른 기간)', sent?.priceThreshold === 5 && sent.volumeThreshold === 200 && sent.minSurgeCount === 3 && sent.regularityThreshold === 50 && sent.analysisPeriod === other, JSON.stringify(sent));
-      }
-      await ctx.close();
-    }
-
-    // 127차 — 탭 줄 아래 가림 띠(공용 ScrollTopShade) — 매수 판단 · 급등 탐지 · 검증 기록
-    for (const hash of ['#/swing/list', '#/surge/list', '#/records/target']) {
+    // 127차 — 탭 줄 아래 가림 띠(공용 ScrollTopShade) — 매수 판단 · 검증 기록
+    for (const hash of ['#/swing/list', '#/records/target']) {
       const { page, ctx, errors } = await open(browser, hash, size);
       // 맨 위 — 첫 내용이 위 여백 12px 아래 그대로 · 띠는 빈 여백 위에만
       const top = await page.evaluate(() => {

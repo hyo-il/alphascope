@@ -59,19 +59,6 @@ function migrate(database: Database.Database): void {
     database.exec(`ALTER TABLE buy_judgments ADD COLUMN gate_reason TEXT`);
   }
 
-  // 거래정지 — 마지막으로 목록에서 본 시각(v2.55.1). 옛 줄은 NULL(다음 받기에서 목록에 있으면 채워진다)
-  const haltColumns = database.prepare(`PRAGMA table_info(us_halts)`).all() as { name: string }[];
-  if (haltColumns.length && !haltColumns.some((c) => c.name === 'last_listed_at')) {
-    database.exec(`ALTER TABLE us_halts ADD COLUMN last_listed_at TEXT`);
-  }
-  // 거래정지 — 정지 전 5분 거래대금(v2.56.1). 옛 줄은 「모름」(NULL) 그대로 · 다시 부르지 않게 확인 시각만 채운다
-  // (방향 추정을 아직 기다리는 줄은 빼 둔다 — 그 줄은 원래 부를 1번에서 거래대금도 함께 낸다)
-  if (haltColumns.length && !haltColumns.some((c) => c.name === 'turnover_5m_usd')) {
-    database.exec(`ALTER TABLE us_halts ADD COLUMN turnover_5m_usd REAL`);
-    database.exec(`ALTER TABLE us_halts ADD COLUMN turnover_checked_at TEXT`);
-    database.exec(`UPDATE us_halts SET turnover_checked_at = 'before_v2.56.1' WHERE direction_est != 'pending'`);
-  }
-
   // 종목 프로필의 세부 업종 — 동종업계 자동 고르기. 실적일 하루 1회 갱신이 같은 yfinance info 로 채운다
   const profileColumns = database.prepare(`PRAGMA table_info(stock_profiles)`).all() as { name: string }[];
   if (profileColumns.length && !profileColumns.some((c) => c.name === 'industry')) {

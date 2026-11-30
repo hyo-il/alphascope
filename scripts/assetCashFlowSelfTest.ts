@@ -464,7 +464,7 @@ try {
   {
     const BASE = '91622e3';
     const CHASU: Chasu = { base: BASE, version: 'v2.71.0' }; // 그 차수 범위만(scripts/lib/chasuRange.ts)
-    const trading = chasuDiff(root, CHASU, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/rules', 'server/paperTradingService.ts', 'server/paperPerformanceService.ts', 'server/paperSnapshotScheduler.ts', 'server/aiCheck', 'server/marketBrief', 'server/usHalts', 'server/quoteService.ts', 'server/heatmapSession.ts', 'server/marketCalendar.ts', 'server/auth.ts', 'server/authGuard.ts', 'src/services', 'python', 'server/asset/trade.ts', 'server/asset/rowOps.ts']);
+    const trading = chasuDiff(root, CHASU, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/rules', 'server/paperTradingService.ts', 'server/paperPerformanceService.ts', 'server/paperSnapshotScheduler.ts', 'server/aiCheck', 'server/marketBrief', 'server/quoteService.ts', 'server/heatmapSession.ts', 'server/marketCalendar.ts', 'server/auth.ts', 'server/authGuard.ts', 'src/services', 'python', 'server/asset/trade.ts', 'server/asset/rowOps.ts']);
     check('[139-10] 매매 · 주문 · 자동매매 · 시세 · 휴장일 · 로그인 · 보유 쓰기(trade.ts · rowOps.ts) 코드 바뀐 파일 0', trading.status === 0 && trading.stdout.trim() === '', trading.stdout.trim() || trading.stderr.trim());
     // 총 자산 계산 — 138차 정답(옛 모양 가짜 값 → computeAssetTotals · 비율 조정 · 하루 기록 · 계좌 · 종목별)과 바이트까지 같음
     const r = sheetRanges();

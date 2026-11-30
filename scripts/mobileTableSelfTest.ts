@@ -172,7 +172,7 @@ const firstCellX = (page: Page, boxSel: string) =>
   page.evaluate((s) => {
     const box = document.querySelector(s)!;
     const th = box.querySelector('thead tr > :first-child')!.getBoundingClientRect().x;
-    // 합친 칸 줄(급등 「탐지 회차」 머리 등)은 빼고 첫 보통 줄
+    // 합친 칸 줄(묶음 머리)은 빼고 첫 보통 줄
     const row = [...box.querySelectorAll<HTMLTableRowElement>('tbody tr')].find((tr) => tr.cells[0]?.colSpan === 1)!;
     const td = row.cells[0].getBoundingClientRect().x;
     return `${Math.round(th)}/${Math.round(td)}`;
@@ -195,7 +195,6 @@ try {
       { line: 3, name: '실제 계좌 보유', hash: '#/portfolio/real', box: '[data-scroll-table]', last: '당일손익' },
       { line: 4, name: '매매 규칙 목록', hash: '#/rules', box: '[data-scroll-table]', last: '' },
       { line: 5, name: '설정 로그인 기기', hash: '#/settings-app', box: '[data-scroll-table]', last: '마지막 사용' },
-      { line: 6, name: '급등 탐지 기록', hash: '#/surge/history', box: '[data-scroll-table]', last: '실제 급등' },
       { line: 7, name: '기업 비교(두 종목)', hash: '#/compare', box: '[data-scroll-table]', last: '' },
     ];
     for (const s of SCREENS) {
@@ -220,11 +219,9 @@ try {
         await ctx.close();
         continue;
       }
-      // 급등 탐지는 화면 안 탭 줄(「설정」 탭)이 17px 넘친다 — 점검 102줄(실험실 차수) · 표 때문이 아니다
-      const bodyOk = s.line === 6 ? body.byTable === 0 : body.all === 0;
       check(
-        `[148-2] 402×874 ${s.name} — 문서 가로 넘침 0 · 본문 가로 스크롤 ${s.line === 6 ? '(표 때문) ' : ''}0 · 표 상자만 가로 스크롤(넘침 ${info ? info.sw - info.cw : '-'}px)`,
-        doc <= 0 && bodyOk && !!info && info.sw > info.cw,
+        `[148-2] 402×874 ${s.name} — 문서 가로 넘침 0 · 본문 가로 스크롤 0 · 표 상자만 가로 스크롤(넘침 ${info ? info.sw - info.cw : '-'}px)`,
+        doc <= 0 && body.all === 0 && !!info && info.sw > info.cw,
         `문서 ${doc} · 본문 ${JSON.stringify(body)} · 상자 ${JSON.stringify(info)}`,
       );
       if (!info) {
@@ -265,17 +262,6 @@ try {
         const r = await insideBox(page, s.box, s.last);
         check('[148-10-5] 설정 로그인 기기 — 끝까지 밀면 「마지막 사용」 칸까지 보임', r.ok, r.why);
       }
-      if (s.line === 6) {
-        await scrollBox(page, s.box, 'end');
-        const r = await insideBox(page, s.box, s.last);
-        check('[148-10-6] 급등 탐지 기록(폰) — 끝까지 밀면 「실제 급등」 칸까지 보임', r.ok, r.why);
-        // 3 — 첫 칸 고정(앱 화면): 끝까지 밀어도 머리 · 몸 첫 칸 자리 그대로
-        await scrollBox(page, s.box, 'start');
-        const x0 = await firstCellX(page, s.box);
-        await scrollBox(page, s.box, 'end');
-        const x1 = await firstCellX(page, s.box);
-        check('[148-3] 급등 탐지 기록 — 끝까지 밀어도 첫 칸(탐지일) 머리 · 몸 자리 그대로', x0 === x1, `${x0} → ${x1}`);
-      }
       if (s.line === 7) {
         await scrollBox(page, s.box, 'end');
         const after = await bodyOverflow(page);
@@ -285,20 +271,6 @@ try {
       check(`[148-2] ${s.name} — 화면 오류 0`, errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
-  }
-
-  // ───────── 10-6 패드 — 「(+6.2%)」 가 다음 줄로 꺾이지 않음 ─────────
-  {
-    const { page, ctx } = await open(browser, PAD, '#/surge/history');
-    const r = await page.evaluate(() => {
-      const cells = [...document.querySelectorAll<HTMLElement>('[data-scroll-table] tbody td')].filter((td) => /\(\+\d/.test(td.textContent ?? ''));
-      return cells.map((td) => {
-        const spans = td.querySelectorAll('span > span');
-        return spans.length === 2 ? Math.round(spans[0].getBoundingClientRect().top) === Math.round(spans[1].getBoundingClientRect().top) : false;
-      });
-    });
-    check(`[148-10-6] 급등 탐지 기록(패드 1133) — 「급등 날짜 (+x%)」 한 줄(${r.length}칸)`, r.length > 0 && r.every(Boolean), JSON.stringify(r));
-    await ctx.close();
   }
 
   // ───────── 3 · 4 · 5 · 7 · 8 시험 틀 ─────────

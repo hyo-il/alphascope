@@ -400,18 +400,6 @@ await part('5. 종목 탐색 · 종목 찾기', async () => {
     await touchCheck(page, '402 종목 찾기 창(창 안만 — 창 뒤 화면은 덮개 아래라 측정 잡음)', DIALOG);
     await ctx.close();
   }
-  {
-    // 85 — 한 종목 검색칸(매수 판단 · 급등 탐지 「종목 검색」 공용 틀) 폰 폭 전체
-    const { page, ctx } = await open(browser, PHONE, '#/surge/search', { wait: 3000 });
-    const r = await page.evaluate((b) => {
-      const input = document.querySelector<HTMLElement>(`${b} input[placeholder="종목명 또는 티커"]`);
-      const body = document.querySelector(b)!;
-      const wrap = input?.closest('form')?.parentElement?.parentElement;
-      return input && wrap ? { w: wrap.getBoundingClientRect().width, over: document.documentElement.scrollWidth - innerWidth, body: (body as HTMLElement).clientWidth } : null;
-    }, BODY);
-    check('[점검 85] 402 한 종목 검색칸(급등 탐지 종목 검색) — 384 고정 폭 아님 · 화면 가로 넘침 0', !!r && r.w !== 384 && r.over <= 0, JSON.stringify(r));
-    await ctx.close();
-  }
 });
 
 await guard.step('브라우저 닫기', () => browser.close());

@@ -3,7 +3,7 @@
  * 145차 「꼭 지킬 동작」 1~6 을 줄마다 확인한다(시험 이름 앞의 [145-n]).
  *   1 막는 로딩(1280 × 1080 · 1440 × 900) — 창 안 저장(자산 매수 창) · 자산 [다시 읽기] · 삭제 확인 뒤(모두 매도 확인 창)
  *   2 design:lint 「직접 덮개」 — 가짜 화면 파일(임시 폴더 · 커밋 안 함)이면 실패 · 지금 코드는 0
- *   3 나갈 때 묻기 — 자산 분류 정하기 · 자산 설정(목표 비율 · 현금 자동 반영) · 매수 창 · 규칙 편집 · 편집 화면(급등 탐지 설정 탭) — 다른 메뉴 · 뒤로 가기
+ *   3 나갈 때 묻기 — 자산 분류 정하기 · 자산 설정(목표 비율 · 현금 자동 반영) · 매수 창 · 규칙 편집 — 다른 메뉴 · 뒤로 가기
  *   4 문구(소스 검사) · 5 바뀐 파일(주문 · 자동매매 · 서버 · 로그인 · 서버가 함께 쓰는 src · designCheck 판정) · 6 목록 문서 줄 수
  * Vite + Playwright, `/api` 는 모두 `page.route` 가짜(만든 값) — 구글 · 토스 · 서버 호출 0(모르는 `/api` 는 503). 요소는 역할 + 이름 · `data-testid` · data 속성으로 찾는다.
  */
@@ -56,7 +56,6 @@ interface Ctl {
   tradeReply: { status: number; json: unknown };
   cashSettings: Gate | null;
   rules: Gate | null;
-  surge: Gate | null;
   count: { summary: number; trade: number };
 }
 
@@ -70,7 +69,7 @@ async function open(browser: Browser, size: { width: number; height: number }, h
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 120)));
-  const ctl: Ctl = { summary: null, trade: null, tradeReply: { status: 200, json: { id: 1 } }, cashSettings: null, rules: null, surge: null, count: { summary: 0, trade: 0 } };
+  const ctl: Ctl = { summary: null, trade: null, tradeReply: { status: 200, json: { id: 1 } }, cashSettings: null, rules: null, count: { summary: 0, trade: 0 } };
   // 모르는 /api 는 모두 503(사용자 서버로 가지 않게 — 먼저 단 길이 가장 늦게 본다)
   await page.route('**/api/**', (r) => (r.request().url().includes('/api/auth/me') ? r.fulfill({ json: { ok: true } }) : r.fulfill({ status: 503, json: { error: '시험 — 없음' } })));
   await page.route('**/api/asset/status', (r) => r.fulfill({ json: assetStatusSample(true) }));
@@ -100,13 +99,6 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     const g = ctl.rules;
     if (g) await g.wait;
     await r.fulfill({ status: 400, json: { error: '시험 — 저장 안 함' } }).catch(() => {});
-  });
-  const surgeSettings = { priceThreshold: 10, thresholdMode: 'auto', volumeThreshold: 200, minSurgeCount: 3, analysisPeriod: '6mo', regularityThreshold: 50, usePreset: true, useWatchlist: true, useRanking: true };
-  await page.route('**/api/surge/settings', async (r) => {
-    if (r.request().method() === 'GET') return r.fulfill({ json: { settings: surgeSettings, rankingUpdatedAt: null } });
-    const g = ctl.surge;
-    if (g) await g.wait;
-    await r.fulfill({ json: { settings: { ...surgeSettings, ...(JSON.parse(r.request().postData() ?? '{}') as object) } } }).catch(() => {});
   });
   await guard.step(`페이지 열기(${hash})`, () => page.goto(`${WEB}/${hash}`));
   await guard.step('화면 기다리기', () => wait(page));
@@ -473,54 +465,6 @@ try {
       await page.getByRole('dialog', { name: ASK }).waitFor({ timeout: 5000 });
       check('[145-3] 규칙 — 바꾼 뒤 뒤로 가기 → 확인 창 · 주소 그대로', (await page.evaluate(() => location.hash)) === hash0 && (await dialogCount(page, NAME)) === 1);
       check('[145-3] 규칙 — 페이지 오류 0', errors.length === 0, errors.join(' | '));
-      await ctx.close();
-    }
-
-    // ⑤ 편집 화면(급등 탐지 「설정」 탭) — 다른 메뉴 · 탭 · 뒤로 가기
-    {
-      const { page, ctx, errors, ctl } = await open(browser, size, '#/surge/settings', (p) => p.getByRole('button', { name: '설정 저장' }).waitFor({ timeout: 30_000 }));
-      const menu = (name: string) => page.locator('nav').getByRole('button', { name, exact: true }).first();
-      await menu('증시 일정').click();
-      await page.waitForFunction(() => location.hash.startsWith('#/calendar'), null, { timeout: 5000 });
-      check('[145-3] 편집 화면 — 바꾸지 않았으면 다른 메뉴로 바로 감', (await dialogCount(page, ASK)) === 0);
-      await page.evaluate(() => history.back());
-      await page.getByRole('button', { name: '설정 저장' }).waitFor({ timeout: 10_000 });
-      const num = () => page.getByRole('spinbutton').and(page.locator(':enabled')).first();
-      const orig = await num().inputValue();
-      await num().fill('77');
-      await menu('증시 일정').click();
-      const s = await askShape(page);
-      check('[145-3] 편집 화면 — 바꾼 뒤 다른 메뉴 → 확인 창(문구 · 단추 · 기본 초점) · 화면 그대로', askOk(s) && (await page.evaluate(() => location.hash)) === '#/surge/settings', JSON.stringify(s));
-      await page.getByRole('dialog', { name: ASK }).getByRole('button', { name: '취소' }).click();
-      check('[145-3] 편집 화면 — [취소] = 화면 그대로', (await page.evaluate(() => location.hash)) === '#/surge/settings' && (await page.getByRole('button', { name: '설정 저장' }).count()) === 1);
-      await page.getByRole('tab', { name: '탐지 히스토리' }).first().click({ timeout: 5000 });
-      const tabAsk = await dialogCount(page, ASK);
-      if (tabAsk) await page.getByRole('dialog', { name: ASK }).getByRole('button', { name: '취소' }).click();
-      check('[145-3] 편집 화면 — 바꾼 뒤 화면 안 탭 → 확인 창', tabAsk === 1);
-      // 뒤로 가기 — 앞에 기록을 쌓고(바꾼 것이 있으니 묻는다 → 저장하지 않고 닫기) 다시 와서 바꾼 뒤
-      await num().fill(orig);
-      await withBackEntry(page, (p) => p.getByRole('button', { name: '설정 저장' }).waitFor({ timeout: 10_000 }));
-      await num().fill('88');
-      await page.evaluate(() => history.back());
-      await page.getByRole('dialog', { name: ASK }).waitFor({ timeout: 5000 });
-      check('[145-3] 편집 화면 — 바꾼 뒤 뒤로 가기 → 확인 창 · 주소 그대로', (await page.evaluate(() => location.hash)) === '#/surge/settings');
-      await page.getByRole('dialog', { name: ASK }).getByRole('button', { name: '저장하지 않고 닫기' }).click();
-      await page.waitForFunction(() => location.hash.startsWith('#/calendar'), null, { timeout: 5000 });
-      check('[145-3] 편집 화면 — [저장하지 않고 닫기] = 가려던 곳으로', (await dialogCount(page, ASK)) === 0);
-      // 저장 중에는 떠나지 않는다
-      await page.evaluate(() => {
-        location.hash = '#/surge/settings';
-      });
-      await page.getByRole('button', { name: '설정 저장' }).waitFor({ timeout: 10_000 });
-      await num().fill('66');
-      ctl.surge = gate();
-      await page.getByRole('button', { name: '설정 저장' }).click();
-      await page.evaluate(() => history.back());
-      await sleep(300);
-      check('[145-3] 편집 화면 — 저장 중 뒤로 가기 = 묻지도 떠나지도 않음', (await dialogCount(page, ASK)) === 0 && (await page.evaluate(() => location.hash)) === '#/surge/settings');
-      ctl.surge.open();
-      ctl.surge = null;
-      check('[145-3] 편집 화면 — 페이지 오류 0', errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
   }

@@ -5,14 +5,12 @@
  *
  * 사용자가 물은 것에 **숫자로** 답하기 위한 도구다 (2026-09-25).
  *   1) 목표 수익률(3·5·10·15%)을 바꾸면 결과가 달라지는가
- *   2) 급등 탐지의 주기성 예측이 실제로 맞는가
- *   3) Gemini 분석이 정확한가  4) 뉴스 AI 판정이 맞았나
+ *   2) Gemini 분석이 정확한가  3) 뉴스 AI 판정이 맞았나
  *
- * ⚠️ **판정 엔진을 복사하지 않는다.** `findSurgeEvents`·`analyzePeriodicity`·
- * `scoredAnalyses` 를 그대로 부른다. 복사하면 진단과 실제 화면이 다른 말을 하게 된다.
+ * ⚠️ **판정 엔진을 복사하지 않는다.** `firstTouchFrequency`·`scoredAnalyses` 를 그대로 부른다.
+ * 복사하면 진단과 실제 화면이 다른 말을 하게 된다.
  * ⚠️ **미래 데이터 금지.** 과거 날짜 D 의 판정에는 **D 까지의 봉만** 넣는다.
- * ⚠️ **표본을 오염시키지 않는다.** `gemini_analysis` 에 새 행을 쓰지
- * 않는다. 급등 채점(기존 행의 결과 칸 채우기)만 예외다 — 그건 원래 돌아야 하는 기능이다.
+ * ⚠️ **표본을 오염시키지 않는다.** `gemini_analysis` 에 새 행을 쓰지 않는다.
  * ⚠️ **Gemini 를 새로 부르지 않는다** (비용·한도). 기존 기록만 읽는다.
  * ⚠️ HTTP API 를 거치지 않고 DB·함수를 직접 부른다 — 그래서 **로그인과 무관하게** 서버 안에서 돈다.
  */
@@ -26,14 +24,6 @@ import type { Candle } from '../../src/types/toss';
 import { getDb, loadCandles } from '../db';
 import { getCandles } from '../candleService';
 import {
-  analyzePeriodicity,
-  findSurgeEvents,
-  getHistory,
-  thresholdFor,
-} from '../surgeDetector';
-import { getSettings, listDetections } from '../surgeStore';
-import { refreshOutcomes } from '../surgeScanner';
-import {
   ROUND_TRIP_COST,
   atrPercent,
   dailyCandles,
@@ -41,12 +31,9 @@ import {
   type FreqRow,
 } from '../analysis/targetHit';
 import { SCORING_RULE, byPromptVersion, byTrigger, dailyScoredAnalyses, scoredAnalyses } from '../gemini/accuracy';
-import { marketDate, marketMonth } from '../../src/utils/marketDate';
 import type { DiagnoseSummary } from '../../src/types/diagnose';
 import { GEMINI_TRIGGER_LABEL as TRIGGER_LABEL } from '../../src/types/gemini';
 import { saveReport } from './store';
-
-const DAY_MS = 86_400_000;
 
 // ── 실행 설정 ────────────────────────────────────────────────────────────────
 
@@ -67,14 +54,11 @@ interface DiagnoseOptions {
 let QUICK = false;
 let FREQ_DAYS = 250;
 
-export const TOTAL_STEPS = 3;
+export const TOTAL_STEPS = 2;
 
 // ── 유틸 ─────────────────────────────────────────────────────────────────────
 
-const pct = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
 const round2 = (v: number) => Math.round(v * 100) / 100;
-/** 봉 날짜는 **그 시장의 날짜**다 — 국내 봉을 UTC 로 자르면 하루 앞당겨져 일요일이 찍힌다 */
-const dateOf = (ms: number, symbol: string) => marketDate(ms, symbol);
 
 /** 표본이 적으면 숫자를 믿을 수 없다 — 리포트가 그 사실을 먼저 말하게 한다 */
 const MIN_SAMPLE = 30;
@@ -115,223 +99,7 @@ function targetSymbols(override?: string[]): { symbols: string[]; source: string
 // ── 3-2. 목표 수익률별 "먼저 닿을 확률" ─────────────────────────────────────
 // 계산은 `server/analysis/targetHit.ts` 한 곳이다 — 스윙 화면의 「목표 수익률」 탭과 같은 함수.
 
-// ── 3-3. 급등: 주기성 예측이 실제로 맞는가 ──────────────────────────────────
-
-interface PeriodicCase {
-  symbol: string;
-  asOf: string;
-  surgeCount: number;
-  regularity: number;
-  avgInterval: number;
-  predicted: string;
-  hit: boolean;
-  /** 예상일이 기준일보다 과거인가 — "이미 지난 날짜" 사례 */
-  stale: boolean;
-  /**
-   * 기준일 기준 경과 일수 (지났을 때만) — 화면·리포트가 "예상일 지남(N일 경과)" 으로 적는다.
-   * ⚠️ `analyzePeriodicity().overdueDays` 는 **오늘** 기준이라 워크포워드에는 쓰지 않는다 — 여기서는 기준일로 잰다.
-   */
-  overdueDays: number | null;
-}
-
-interface SurgeVerdict {
-  cases: PeriodicCase[];
-  hitRate: number;
-  baseline: number;
-  edge: number;
-  byRegularity: { band: string; n: number; hit: number; base: number }[];
-  chase: { n: number; d1: number; d3: number; d5: number; d10: number; up5: number; down5: number };
-  staleCount: number;
-}
-
-/**
- * 워크포워드 — 매월 1일을 기준일로 삼아, **그날까지의 봉만**으로 엔진이 "주기적" 이라
- * 판정한 경우를 모으고 예상일 ±3일 안에 실제 급등이 있었는지 센다.
- *
- * ⚠️ 기준선(우연히 맞을 확률)을 함께 낸다. 그 종목의 과거 급등 빈도로 계산한
- * "아무 7일 창에 급등이 1번 이상 있을 확률" 이다. **적중률이 이보다 높아야** 의미가 있다.
- */
-async function surgeWalkForward(symbols: string[]): Promise<SurgeVerdict> {
-  const settings = getSettings();
-  /*
-    ⚠️ 워크포워드는 **설정의 기간(기본 6mo·126봉)이 아니라 가장 긴 `1y`** 를 쓴다.
-    126봉으로는 "기준일까지의 봉" 을 잘라 내고 나면 남는 구간이 거의 없어 판정이 한 건도
-    안 나온다(실제로 0건이었다). 지시서는 2년을 말했지만 기존 `/history` 경로가 받는
-    최댓값이 `1y` 다 — 엔진 타입을 넓히지 않고 가장 긴 값을 쓴다.
-  */
-  const period = '1y' as const;
-  const cases: PeriodicCase[] = [];
-  const chaseReturns = { d1: [] as number[], d3: [] as number[], d5: [] as number[], d10: [] as number[] };
-  let up5 = 0;
-  let down5 = 0;
-  let chaseN = 0;
-  const baselines: number[] = [];
-
-  for (const symbol of symbols) {
-    let candles: Candle[];
-    let marketCap: number | null = null;
-    try {
-      const h = await getHistory(symbol, period);
-      candles = h.candles;
-      marketCap = h.marketCap;
-    } catch {
-      continue;
-    }
-    if (candles.length < 120) continue;
-
-    const { threshold } = thresholdFor(settings.thresholdMode, settings.priceThreshold, marketCap);
-
-    // 전체 기간의 급등 빈도 → 기준선(아무 7일 창에 1번 이상 있을 확률)
-    const allEvents = findSurgeEvents(candles, threshold, settings.volumeThreshold, symbol);
-    const spanDays = (candles.at(-1)!.timestamp - candles[0].timestamp) / DAY_MS;
-    const perDay = spanDays > 0 ? allEvents.length / spanDays : 0;
-    baselines.push(Math.min(1, perDay * 7) * 100);
-
-    // 추격 매수: 급등 다음 날 시가에 샀다면
-    for (const e of allEvents) {
-      const idx = candles.findIndex((c) => dateOf(c.timestamp, symbol) === e.date);
-      const entryBar = candles[idx + 1];
-      if (!entryBar) continue;
-      chaseN += 1;
-      const entry = entryBar.open;
-      for (const [key, n] of [['d1', 1], ['d3', 3], ['d5', 5], ['d10', 10]] as const) {
-        const later = candles[idx + 1 + n];
-        if (later) chaseReturns[key].push(((later.close - entry) / entry) * 100);
-      }
-      // +5% 먼저 / −5% 먼저 (같은 날 둘 다면 손절)
-      for (let k = 1; k <= 10; k += 1) {
-        const bar = candles[idx + 1 + k];
-        if (!bar) break;
-        if (bar.low <= entry * 0.95) { down5 += 1; break; }
-        if (bar.high >= entry * 1.05) { up5 += 1; break; }
-      }
-    }
-
-    // 매월 1일 기준으로 워크포워드
-    for (let i = 120; i < candles.length; i += 1) {
-      // 달이 바뀌는 첫 봉만 — 월도 시장 시간대로 본다(국내 1일 봉은 UTC 로 전달 말일이다)
-      if (marketMonth(candles[i].timestamp, symbol) === marketMonth(candles[i - 1].timestamp, symbol)) continue;
-
-      const upto = candles.slice(0, i + 1); // ← 미래 차단
-      const events = findSurgeEvents(upto, threshold, settings.volumeThreshold, symbol);
-      const per = analyzePeriodicity(events, settings.minSurgeCount, settings.regularityThreshold);
-      if (!per.isPeriodic || !per.nextEstimatedDate) continue;
-
-      const asOfMs = upto.at(-1)!.timestamp;
-      const predMs = Date.parse(per.nextEstimatedDate);
-      const stale = predMs < asOfMs;
-
-      // 예상일 ±3일 안에 실제 급등이 있었나 (기준일 **이후**의 급등만 인정)
-      const hit = allEvents.some((e) => {
-        const ms = Date.parse(e.date);
-        return ms > asOfMs && Math.abs(ms - predMs) <= 3 * DAY_MS;
-      });
-
-      cases.push({
-        symbol,
-        asOf: dateOf(asOfMs, symbol),
-        surgeCount: per.surgeCount,
-        regularity: round2(per.regularity),
-        avgInterval: round2(per.avgInterval),
-        predicted: per.nextEstimatedDate,
-        hit,
-        stale,
-        overdueDays: stale
-          ? Math.round((Date.parse(dateOf(asOfMs, symbol)) - Date.parse(per.nextEstimatedDate)) / DAY_MS)
-          : null,
-      });
-    }
-  }
-
-  const hits = cases.filter((c) => c.hit).length;
-  const hitRate = cases.length ? (hits / cases.length) * 100 : 0;
-  const baseline = baselines.length ? baselines.reduce((a, b) => a + b, 0) / baselines.length : 0;
-
-  const band = (lo: number, hi: number) => {
-    const subset = cases.filter((c) => c.regularity >= lo && c.regularity < hi);
-    return {
-      band: `규칙성 ${lo}~${hi}%`,
-      n: subset.length,
-      hit: subset.length ? round2((subset.filter((c) => c.hit).length / subset.length) * 100) : 0,
-      base: round2(baseline),
-    };
-  };
-
-  const avg = (xs: number[]) => (xs.length ? round2(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
-
-  return {
-    cases,
-    hitRate: round2(hitRate),
-    baseline: round2(baseline),
-    edge: round2(hitRate - baseline),
-    byRegularity: [band(50, 70), band(70, 90), band(90, 101)],
-    chase: {
-      n: chaseN,
-      d1: avg(chaseReturns.d1),
-      d3: avg(chaseReturns.d3),
-      d5: avg(chaseReturns.d5),
-      d10: avg(chaseReturns.d10),
-      up5: chaseN ? round2((up5 / chaseN) * 100) : 0,
-      down5: chaseN ? round2((down5 / chaseN) * 100) : 0,
-    },
-    staleCount: cases.filter((c) => c.stale).length,
-  };
-}
-
-// ── 3-4. 급등 성과 채점 ─────────────────────────────────────────────────────
-
-/**
- * `surge_detections` 의 성과 칸이 비어 있던 이유를 확인하고 채운다.
- *
- * ⚠️ 채점은 `/api/surge/history` 를 **읽을 때만** 돈다(docs/rules/features.md 「급등 탐지」 — 별도 스케줄러를
- * 두지 않았다). 탐지 이력 화면을 열지 않으면 영영 비어 있는 **구조**이지 버그가 아니다.
- * 진단이 `refreshOutcomes()` 를 한 번 부르는 것은 원래 돌아야 하는 기능을 돌리는 것이라 허용된다.
- */
-async function surgeOutcomes() {
-  const before = listDetections();
-  const emptyBefore = before.filter((d) => d.actualSurged === null || d.priceAfter30d === null).length;
-
-  const updated = await refreshOutcomes().catch(() => 0);
-
-  const after = listDetections();
-  const emptyAfter = after.filter((d) => d.actualSurged === null || d.priceAfter30d === null).length;
-  const judged = after.filter((d) => d.actualSurged !== null);
-
-  const ret = (a: number | null, base: number | null) =>
-    a === null || base === null || base === 0 ? null : ((a - base) / base) * 100;
-  const avg = (xs: (number | null)[]) => {
-    const v = xs.filter((x): x is number => x !== null);
-    return v.length ? round2(v.reduce((a, b) => a + b, 0) / v.length) : null;
-  };
-
-  return {
-    total: after.length,
-    emptyBefore,
-    emptyAfter,
-    updated,
-    judged: judged.length,
-    hits: judged.filter((d) => d.actualSurged).length,
-    avg7: avg(after.map((d) => ret(d.priceAfter7d, d.priceAtDetection))),
-    avg14: avg(after.map((d) => ret(d.priceAfter14d, d.priceAtDetection))),
-    avg30: avg(after.map((d) => ret(d.priceAfter30d, d.priceAtDetection))),
-    rows: after.slice(0, 20).map((d) => ({
-      date: d.detectedAt.slice(0, 10),
-      symbol: d.symbol,
-      score: d.surgeScore,
-      // 탐지 당시 이미 지난 예상일은 경과로 적는다 (overdueDays — 화면과 같은 말)
-      expected: d.nextEstimatedDate
-        ? d.overdueDays != null
-          ? `${d.nextEstimatedDate} (탐지 시점에 예상일 지남, ${d.overdueDays}일 경과)`
-          : d.nextEstimatedDate
-        : '—',
-      r7: ret(d.priceAfter7d, d.priceAtDetection),
-      r30: ret(d.priceAfter30d, d.priceAtDetection),
-      surged: d.actualSurged,
-    })),
-  };
-}
-
-// ── 3-5. Gemini 정확도 ──────────────────────────────────────────────────────
+// ── 3-3. Gemini 정확도 ──────────────────────────────────────────────────────
 
 /**
  * 기존 채점(`gemini/accuracy.ts`)을 그대로 부른다 — 새로 호출하지 않는다.
@@ -447,13 +215,13 @@ export function outputDirFor(o: { hostname: string; platform: string; root: stri
 }
 
 /**
- * ⚠️ 지표 엔진(5001)이 꺼져 있으면 스윙 점수도 급등 채점도 전부 0·빈 값이 되는데,
- * 그것이 **결과처럼 보인다**(실제로 첫 실행에서 "BUY 0일 / 급등 채점 0건" 이 나왔고
+ * ⚠️ 지표 엔진(5001)이 꺼져 있으면 점수가 전부 0·빈 값이 되는데,
+ * 그것이 **결과처럼 보인다**(실제로 첫 실행에서 "BUY 0일" 이 나왔고
  * 원인은 엔진이 꺼진 것이었다). 숫자를 내기 전에 먼저 확인하고, 꺼져 있으면 멈춘다.
  */
 export class EngineDownError extends Error {
   constructor() {
-    super('지표 엔진(5001)이 응답하지 않습니다. 이 상태로 돌리면 급등 채점이 전부 0 으로 나와 결과처럼 보입니다 — 엔진을 먼저 띄우세요.');
+    super('지표 엔진(5001)이 응답하지 않습니다. 이 상태로 돌리면 숫자가 전부 0 으로 나와 결과처럼 보입니다 — 엔진을 먼저 띄우세요.');
     this.name = 'EngineDownError';
   }
 }
@@ -496,13 +264,7 @@ export async function runDiagnose(options: DiagnoseOptions = {}): Promise<Diagno
     };
   }
 
-  step(2, '급등 — 주기성 검증');
-  const detected = [...new Set(listDetections().map((d) => d.symbol))];
-  const surgePool = [...new Set([...detected, ...list])].slice(0, QUICK ? 8 : 25);
-  const surge = await surgeWalkForward(surgePool);
-  const outcomes = await surgeOutcomes();
-
-  step(3, 'Gemini 정확도');
+  step(2, 'Gemini 정확도');
   const gemini = await geminiAccuracy(list);
   // 뉴스 AI 판정 — 저장된 판정만 채점한다. Gemini 를 새로 부르지 않는다
   const news = newsAccuracy();
@@ -547,26 +309,7 @@ export async function runDiagnose(options: DiagnoseOptions = {}): Promise<Diagno
   md.push('');
 
   // Q2
-  md.push('### 2. 급등 탐지의 "며칠에 한 번" 예측이 맞는가?');
-  if (surge.cases.length === 0) {
-    md.push('- **판단 불가** — 워크포워드에서 "주기적" 판정이 한 건도 나오지 않았습니다.');
-  } else {
-    md.push(`- 주기적 판정 **${surge.cases.length}건**${weak(surge.cases.length)} 중 예상일 ±3일 적중 **${surge.hitRate}%**.`);
-    md.push(`- 우연히 맞을 확률(기준선) **${surge.baseline}%** → 차이 **${surge.edge >= 0 ? '+' : ''}${surge.edge}%p**.`);
-    md.push(
-      Math.abs(surge.edge) < 10 || surge.cases.length < MIN_SAMPLE
-        ? '- → **주기성 예측이 우연보다 낫다는 근거가 없습니다.**'
-        : surge.edge > 0
-          ? '- → 기준선보다 높습니다. 다만 표본과 기간을 늘려 재확인이 필요합니다.'
-          : '- → 기준선보다 **낮습니다**.',
-    );
-    md.push(`- 급등 **다음 날 시가에 산 경우**(${surge.chase.n}건): 1일 ${pct(surge.chase.d1)} · 5일 ${pct(surge.chase.d5)} · 10일 ${pct(surge.chase.d10)} / +5% 먼저 ${surge.chase.up5}% vs −5% 먼저 ${surge.chase.down5}%.`);
-    if (surge.staleCount) md.push(`- 예상일이 **이미 지난 날짜**로 나온 경우 ${surge.staleCount}건.`);
-  }
-  md.push('');
-
-  // Q3
-  md.push('### 3. Gemini 분석은 정확한가?');
+  md.push('### 2. Gemini 분석은 정확한가?');
   if (gemini.judged < MIN_SAMPLE) {
     md.push(`- **표본 부족 — 결론 내릴 수 없음** (채점 가능 ${gemini.judged}건, 전체 ${gemini.total}건 · 원본 ${gemini.raw}건을 종목·날짜별 1건으로 묶음).`);
   }
@@ -574,8 +317,8 @@ export async function runDiagnose(options: DiagnoseOptions = {}): Promise<Diagno
   md.push(`- 기준선(같은 종목을 아무 날 샀을 때 5일 뒤 상승 비율) **${gemini.baselineUp5}%** — AI 가 이보다 높아야 의미가 있습니다.`);
   md.push('');
 
-  // Q4
-  md.push('### 4. 뉴스 AI 판정(긍정·부정)은 맞았나?');
+  // Q3
+  md.push('### 3. 뉴스 AI 판정(긍정·부정)은 맞았나?');
   if (news.weak) {
     md.push(`- **표본 부족 — 결론 불가.** 5일 채점 ${news.d5.judged}건 — **${news.need}건 더** 쌓여야 판단할 수 있습니다(기준 ${NEWS_MIN_SAMPLE}건). 판정은 [AI 요약·판정] 버튼을 누를 때만 생깁니다.`);
   }
@@ -604,38 +347,7 @@ export async function runDiagnose(options: DiagnoseOptions = {}): Promise<Diagno
     md.push('');
   }
 
-  md.push('## 상세 2 — 급등: 주기성 워크포워드');
-  md.push('');
-  md.push(`대상 ${surgePool.length}종목 · 주기 판정 ${surge.cases.length}건 · 적중 ${surge.hitRate}% · 기준선 ${surge.baseline}% · 차이 ${surge.edge >= 0 ? '+' : ''}${surge.edge}%p`);
-  md.push('');
-  md.push(table(['구간', '건수', '적중률', '기준선'],
-    surge.byRegularity.map((b) => [b.band, b.n, `${b.hit}%`, `${b.base}%`])));
-  md.push('');
-  if (surge.cases.length) {
-    md.push(table(['기준일', '종목', '급등횟수', '규칙성', '평균간격', '예상일', '적중'],
-      surge.cases.slice(0, 30).map((c) => [
-        c.asOf, c.symbol, c.surgeCount, `${c.regularity}%`, `${c.avgInterval}일`,
-        c.overdueDays != null ? `${c.predicted} — 예상일 지남(${c.overdueDays}일 경과)` : c.predicted,
-        c.hit ? '✅' : '❌',
-      ])));
-    md.push('');
-  }
-
-  md.push('## 상세 3 — 급등 탐지 기록의 실제 성과');
-  md.push('');
-  md.push(`- 기록 ${outcomes.total}건 · 채점 전 미완 ${outcomes.emptyBefore}건 → 이번 실행으로 ${outcomes.updated}건 갱신 → 남은 미완 ${outcomes.emptyAfter}건`);
-  md.push(`- 채점 완료 ${outcomes.judged}건 중 30일 안 실제 급등 ${outcomes.hits}건`);
-  md.push(`- 평균 수익률: 7일 ${outcomes.avg7 === null ? '—' : pct(outcomes.avg7)} · 14일 ${outcomes.avg14 === null ? '—' : pct(outcomes.avg14)} · 30일 ${outcomes.avg30 === null ? '—' : pct(outcomes.avg30)}`);
-  md.push('');
-  if (outcomes.rows.length) {
-    md.push(table(['탐지일', '종목', '점수', '예상일', '7일', '30일', '실제급등'],
-      outcomes.rows.map((r) => [r.date, r.symbol, r.score, r.expected,
-        r.r7 === null ? '—' : pct(r.r7), r.r30 === null ? '—' : pct(r.r30),
-        r.surged === null ? '미채점' : r.surged ? '✅' : '❌'])));
-    md.push('');
-  }
-
-  md.push('## 상세 4 — Gemini 정확도');
+  md.push('## 상세 2 — Gemini 정확도');
   md.push('');
   md.push(`- 전체 ${gemini.total}건 · 채점 가능 ${gemini.judged}건 · 적중 ${gemini.rate}% (Gemini 만)`);
   md.push(`- 참고 — Claude 수동 분석(별도): ${gemini.claude.total}건 · 채점 ${gemini.claude.judged}건 · 적중 ${gemini.claude.rate}% ⚠️ 사용자가 고른 종목만이라 선택 편향 — Gemini 와 직접 비교하지 않는다`);
@@ -662,32 +374,30 @@ export async function runDiagnose(options: DiagnoseOptions = {}): Promise<Diagno
 
   fs.writeFileSync(`${base}.md`, md.join('\n'), 'utf8');
   fs.writeFileSync(`${base}.json`, JSON.stringify(
-    { server, stamp, symbols: list, freq, surge, outcomes, gemini, beforeRows, afterRows, elapsed },
+    { server, stamp, symbols: list, freq, gemini, beforeRows, afterRows, elapsed },
     null, 2), 'utf8');
 
 
   const summary = buildSummary({
     server, stamp, elapsed, list, source,
     freq, spyRow: pick(spy, 3, 10, '2:1') ?? null, sample,
-    surge, gemini, news,
+    gemini, news,
   });
-  const detail = { server, stamp, symbols: list, freq, surge, outcomes, gemini, beforeRows, afterRows, elapsed };
+  const detail = { server, stamp, symbols: list, freq, gemini, beforeRows, afterRows, elapsed };
   const id = saveReport(server, summary, detail);
 
   // ── 콘솔 요약 (20줄 이내) ──
   const consoleLines = [
     `── 진단 요약 (${server} · ${stamp} · ${elapsed}초) ──`,
     `1) +3%/−1.5%/10일 기대값 평균: ${sample.length ? round2(sample.reduce((a, r) => a + r.expectancy, 0) / sample.length) : '—'}%p (SPY ${pick(spy, 3, 10, '2:1')?.expectancy ?? '—'}%p)`,
-    `2) 급등 주기 적중 ${surge.hitRate}% vs 기준선 ${surge.baseline}% (차이 ${surge.edge >= 0 ? '+' : ''}${surge.edge}%p, 표본 ${surge.cases.length})`,
-    `3) Gemini 적중 ${gemini.rate}% vs 기준선 ${gemini.baselineUp5}% (채점 ${gemini.judged}건 · 원본 ${gemini.raw}건)`,
-    `급등 채점: ${outcomes.updated}건 갱신, 미완 ${outcomes.emptyAfter}건`,
+    `2) Gemini 적중 ${gemini.rate}% vs 기준선 ${gemini.baselineUp5}% (채점 ${gemini.judged}건 · 원본 ${gemini.raw}건)`,
     `표본 오염: gemini ${beforeRows.gemini}→${afterRows.gemini}`,
     `리포트: ${base}.md · DB #${id}`,
   ];
   return { id, summary, consoleLines };
 }
 
-// ── 요약 카드 (웹 「진단 리포트」 맨 위 네 장) ──────────────────────────────
+// ── 요약 카드 (웹 「진단 리포트」 맨 위 세 장) ──────────────────────────────
 
 interface DiagnoseOutcome {
   id: number;
@@ -698,22 +408,19 @@ interface DiagnoseOutcome {
 const mean = (xs: number[]) => (xs.length ? round2(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
 
 /**
- * 네 질문에 대한 **핵심 숫자 2~3개 + 결론 한 줄**. 결론 문장은 마크다운 리포트와 같은 기준으로
+ * 세 질문에 대한 **핵심 숫자 2~3개 + 결론 한 줄**. 결론 문장은 마크다운 리포트와 같은 기준으로
  * 만든다 — 웹과 파일이 다른 말을 하지 않게.
  */
 function buildSummary(x: {
   server: string; stamp: string; elapsed: number; list: string[]; source: string;
   freq: Record<string, { rows: FreqRow[]; atr: number | null }>;
   spyRow: FreqRow | null; sample: FreqRow[];
-  surge: SurgeVerdict;
   gemini: Awaited<ReturnType<typeof geminiAccuracy>>;
   news: NewsAccuracy;
 }): DiagnoseSummary {
   const avgHit = mean(x.sample.map((r) => r.hitTarget));
   const avgExp = mean(x.sample.map((r) => r.expectancy));
 
-  const s = x.surge;
-  const surgeWeak = s.cases.length < MIN_SAMPLE;
   const g = x.gemini;
   const aiWeak = g.judged < MIN_SAMPLE;
 
@@ -738,22 +445,6 @@ function buildSummary(x: {
           : avgExp <= 0
             ? '아무 날이나 사면 비용을 빼고 본전 이하입니다 — 목표만 바꿔서는 신호가 생기지 않습니다.'
             : '기준선이 플러스입니다 — SPY 와 비교해 시장보다 나은지 보세요.',
-    },
-    surge: {
-      cases: s.cases.length,
-      hitRate: s.hitRate,
-      baseline: s.baseline,
-      edge: s.edge,
-      chase: s.chase,
-      weak: surgeWeak,
-      conclusion:
-        s.cases.length === 0
-          ? '판단 불가 — "주기적" 판정이 한 건도 나오지 않았습니다.'
-          : Math.abs(s.edge) < 10 || surgeWeak
-            ? '주기성 예측이 우연보다 낫다는 근거가 없습니다.'
-            : s.edge > 0
-              ? '기준선보다 높습니다. 표본과 기간을 늘려 재확인이 필요합니다.'
-              : '기준선보다 낮습니다.',
     },
     ai: {
       claude: { total: g.claude.total, judged: g.claude.judged, rate: g.claude.rate },

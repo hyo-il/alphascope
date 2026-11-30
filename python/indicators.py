@@ -20,7 +20,6 @@ from fundamentals import (
     get_fundamentals,
     get_news,
     get_fx_sparkline,
-    get_history,
     get_market_overview,
     get_peers,
 )
@@ -210,20 +209,6 @@ def peers():
         return jsonify({"error": "symbols 파라미터가 필요합니다."}), 400
     try:
         return jsonify({"peers": get_peers(symbols)})
-    except Exception as error:  # noqa: BLE001
-        return jsonify({"error": f"{type(error).__name__}: {error}"}), 500
-
-
-@app.get("/history")
-def history():
-    """급등 탐지용 과거 일봉 — period=3mo|6mo|1y"""
-    symbol = (request.args.get("symbol") or "").upper()
-    period = request.args.get("period") or "6mo"
-    if not symbol:
-        return jsonify({"error": "symbol 파라미터가 필요합니다."}), 400
-    try:
-        candles, market_cap = get_history(symbol, period)
-        return jsonify({"symbol": symbol, "candles": candles, "marketCap": market_cap})
     except Exception as error:  # noqa: BLE001
         return jsonify({"error": f"{type(error).__name__}: {error}"}), 500
 

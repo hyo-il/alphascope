@@ -1,7 +1,7 @@
 /**
  * 한국 시각 글자 점검 — `npm run kstclock:test` · ⚠️ `DB_PATH=<사본>` 으로만 돈다(맨 첫 import · DB 는 쓰지 않는다 · 서버 없음).
  *
- * `kstClockText`(시황 띠 시계 · 시황 · 거래정지 화면 글자)가 PC 시간대와 상관없이 한국 시각인지 본다 — `TZ=America/New_York` · `TZ=UTC` 로 다시 돌려 확인.
+ * `kstClockText`(시황 띠 시계 · 시황 화면 글자)가 PC 시간대와 상관없이 한국 시각인지 본다 — `TZ=America/New_York` · `TZ=UTC` 로 다시 돌려 확인.
  * (v2.90.0 — 옛 시계 자리 저장 시험에서 이 부분만 옮김. 시계 자리 저장 서버 코드는 지움)
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다

@@ -169,7 +169,6 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
     [`${C}layout/WatchlistManager.tsx`, 'label="폴더 삭제 (종목은 폴더 밖으로)"'],
     [`${C}layout/WatchPanel.tsx`, 'label="관심 목록 관리 (폴더·순서)"'],
     [`${C}layout/WatchPanel.tsx`, 'label="접기" aria-label="관심 목록 패널 접기"'],
-    [`${C}surge/SurgeDashboard.tsx`, 'label="이 회차 삭제"'],
     [`${C}swing/TargetAnalysisParts.tsx`, 'label="이 결과 삭제"'],
     [`${C}backtest/BacktestView.tsx`, 'label="삭제" aria-label={`${when(item.createdAt)} 결과 삭제`}'],
     [`${C}ranking/RankingView.tsx`, "label={watched ? '관심 종목' : '관심 목록에 추가'}"],
@@ -178,17 +177,15 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
     [`${C}diagnose/DiagnoseView.tsx`, 'label="이 리포트 삭제 (웹 목록에서만)" aria-label="이 리포트 삭제"'],
   ];
   const notIcon = moved.filter(([f, n]) => tagOf(code(f), n) !== 'IconButton');
-  check(`[130-5] 글자 없는 맨 버튼 → IconButton ${moved.length}곳(툴팁 글 · 이름 그대로)`, moved.length === 14 && notIcon.length === 0, notIcon.map(([f, n]) => `${f} ${n}`).join(', '));
+  check(`[130-5] 글자 없는 맨 버튼 → IconButton ${moved.length}곳(툴팁 글 · 이름 그대로)`, moved.length === 13 && notIcon.length === 0, notIcon.map(([f, n]) => `${f} ${n}`).join(', '));
   const ariaKept = [
     [`${C}layout/WatchlistManager.tsx`, 'aria-label={`${f.name} 폴더 삭제`}'],
-    [`${C}surge/SurgeDashboard.tsx`, 'aria-label={`${roundLabel(round.at)} 회차 삭제`}'],
     [`${C}ranking/RankingView.tsx`, 'aria-label={watched ? `${row.symbol} 관심 종목` : `${row.symbol} 관심 목록에 추가`}'],
     [`${C}ui/ListRemoveButton.tsx`, 'aria-label={name ? `${name} ${label}` : label}'],
   ].filter(([f, n]) => tagOf(code(f), n) !== 'IconButton');
-  check('[130-5] 툴팁 글과 다른 화면 읽기 이름(aria-label)도 그대로 4곳', ariaKept.length === 0, ariaKept.join(', '));
+  check('[130-5] 툴팁 글과 다른 화면 읽기 이름(aria-label)도 그대로 3곳', ariaKept.length === 0, ariaKept.join(', '));
   const clicks = [
     [`${C}layout/WatchlistManager.tsx`, 'onClick={() => confirmDeleteFolder(f.id, f.name, f.symbols.length)}'],
-    [`${C}surge/SurgeDashboard.tsx`, 'onClick={() => confirmDelete(round.at, round.rows.length)}'],
     [`${C}swing/TargetAnalysisParts.tsx`, 'onClick={() => onDelete(record)}'],
     [`${C}backtest/BacktestView.tsx`, 'onClick={onRemove} />'],
     [`${C}diagnose/DiagnoseView.tsx`, 'onClick={confirmDelete} disabled={running} />'],
@@ -209,7 +206,8 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
   ];
   const keptBad = kept.filter(([f, n]) => tagOf(code(f), n) !== 'button');
   const logo = (code(`${C}layout/SideNav.tsx`).match(/<button[^>]*?data-tip="홈으로"/g) ?? []).length;
-  check(`[130-5] 그대로 둔 ${kept.length + 2}곳 — 맨 button 그대로(보이는 글자 · 로고 · 사진이 그 버튼의 내용)`, keptBad.length === 0 && logo === 2, `${keptBad.map(([f]) => f).join(', ')} · 로고 ${logo}`);
+  // 로고 [홈으로] 셋 — 펼친 메뉴 · 접힌 메뉴 · 패드 접힌 메뉴 두 줄 머리(187f597)
+  check(`[130-5] 그대로 둔 ${kept.length + 3}곳 — 맨 button 그대로(보이는 글자 · 로고 · 사진이 그 버튼의 내용)`, keptBad.length === 0 && logo === 3, `${keptBad.map(([f]) => f).join(', ')} · 로고 ${logo}`);
   // 「조건 보기」 2곳 — 아이콘만(md) · 툴팁 「조건 보기」
   const cond = [`${C}rules/RuleSelect.tsx`, `${C}rules/RulesView.tsx`].map((f) => ({ f, icon: /<IconButton size="md" icon=\{Eye\} label="조건 보기"/.test(code(f)), text: />\s*조건 보기\s*</.test(code(f)) }));
   check('[130-5] 「조건 보기」 2곳 아이콘만(IconButton md · 툴팁 「조건 보기」 · 글자 0)', cond.every((c) => c.icon && !c.text), JSON.stringify(cond));

@@ -244,11 +244,10 @@ const VP = { w: 1280, h: 1080 };
     ['src/components/asset/AssetAccountTable.tsx', /<ListRemoveButton [^\n]*label="목록에서 삭제" tipSide="right"/],
     ['src/components/common/SymbolTable.tsx', /<ListRemoveButton [^\n]*tipSide="right"/],
     ['src/components/paper-trading/AccountsOverview.tsx', /label="위로" data-tip-side="right"[\s\S]*label="아래로" data-tip-side="right"/],
-    ['src/components/surge/SurgeDashboard.tsx', /label="이 회차 삭제"[\s\S]{0,400}data-tip-side="right"/],
     ['src/components/ui/ListRemoveButton.tsx', /data-tip-side=\{tipSide\}/],
   ];
   const miss = sites.filter(([f, re]) => !re.test(code(f))).map(([f]) => f);
-  check(`[131-2] 옆 툴팁을 단 곳 ${sites.length - 1}파일(실시간 순위 별 · 매수 판단 · 종목 표 · 자산 계좌 표 · 계좌 ↑↓ · 급등 회차 삭제) + ListRemoveButton 선택 옵션`, miss.length === 0, miss.join(', '));
+  check(`[131-2] 옆 툴팁을 단 곳 ${sites.length - 1}파일(실시간 순위 별 · 매수 판단 · 종목 표 · 자산 계좌 표 · 계좌 ↑↓) + ListRemoveButton 선택 옵션`, miss.length === 0, miss.join(', '));
 }
 check('[128-2] 최대 폭 = 320 · 화면 − 16 가운데 작은 것', tipMaxWidth(1280) === 320 && tipMaxWidth(300) === 284 && tipMaxWidth(10) === 0);
 check(
@@ -333,11 +332,12 @@ check(
     // 161차: 폰 종목 지도 [보기] 아래 판(Dialog title) 하나를 더해 98 → 99 — 문서에 그 줄을 더함
     // 164차: 빈 상태(EmptyState title) 13곳을 더해 99 → 112 — 문서에 그 줄을 더함(165차에 맞춤)
     // 166차: 패드 빠른 주문 네 단추 쪽 가격 칸(NumberField title)을 지워 112 → 111 — 문서 그 줄은 「지움(166차)」
+    // v2.92.0: 급등 탐지 · 거래정지 화면 · 한 종목 검색 틀 · 진단 급등 카드 · 절을 지워 111 → 105(PageHeader 1 · EmptyState 3 · Card 1 · Section 1) — 문서 그 줄은 「지움(v2.92.0)」
     const key = (f: string, t: string, v: string) => `${f}|${t}|${v.replace(/\s+/g, ' ').slice(0, 60)}`;
     const want = keep.map((r) => key(r.file, r.tag, r.value.replace(/…$/, ''))).sort();
     const have = attrs.map((a) => key(a.file, a.tag, a.value)).sort();
     const sameKeep = want.length === have.length && want.every((w, i) => have[i].startsWith(w.slice(0, w.length)));
-    check(`[128-7] [129-1] 남은 title= ${grepCount}곳 = 툴팁 아닌 부품 속성 ${attrs.length}곳 = 문서 「바꾸지 않음」 ${keep.length}줄(111 · 파일 · 요소 · 값 같음)`, grepCount === attrs.length && keep.length === 111 && attrs.length === 111 && sameKeep, `${grepCount} · ${attrs.length} · ${keep.length} · 다른 첫 줄 ${want.find((w, i) => !have[i]?.startsWith(w)) ?? ''}`);
+    check(`[128-7] [129-1] 남은 title= ${grepCount}곳 = 툴팁 아닌 부품 속성 ${attrs.length}곳 = 문서 「바꾸지 않음」 ${keep.length}줄(105 · 파일 · 요소 · 값 같음)`, grepCount === attrs.length && keep.length === 105 && attrs.length === 105 && sameKeep, `${grepCount} · ${attrs.length} · ${keep.length} · 다른 첫 줄 ${want.find((w, i) => !have[i]?.startsWith(w)) ?? ''}`);
     // 바꾼 91곳 — 파일 안에 문서가 정한 속성(data-tip · data-tip-clip)과 그 값이 있다.
     // 줄 번호로 찾지 않는다(130차 — 줄이 밀리면 시험이 틀린 곳을 본다). 값으로 찾는다(공백 무시 · 문서의 「…」 앞까지).
     // 130차: 「아이콘 버튼」 줄은 공용 IconButton 으로 바뀌면 그 값이 `label` 로 간다(IconButton 이 data-tip = label).
@@ -364,9 +364,10 @@ check(
       if (left < same.filter((m) => byValue.get(m) == null).length) missing.push(`${r.file}:${r.line}(${valueOf(r).slice(0, 16)})`);
     }
     // 157차: 캡처 창 해상도 단추(설명 hint)가 공용 Segmented 가 되어 바꾼 곳 91 → 90 · 설명 51 → 50(문서 그 줄은 「지움(157차)」)
+    // v2.92.0: 급등 탐지 · 거래정지 화면을 지워 90 → 78 · 설명 50 → 40 · 긴 이름 15 → 14 · 아이콘 버튼 25 → 24(문서 그 줄은 「지움(v2.92.0)」)
     const kinds = { 설명: moved.filter((r) => r.kind === '설명').length, 긴이름: moved.filter((r) => r.kind === '긴 이름 전체 보기').length, 아이콘: moved.filter((r) => r.kind === '아이콘 버튼').length };
-    check(`[129-1] 바꾼 ${moved.length}곳(설명 ${kinds.설명} · 긴 이름 ${kinds.긴이름} → data-tip-clip · 아이콘 버튼 ${kinds.아이콘}) 모두 파일에 문서가 정한 속성 · 값(줄 번호 아닌 값으로 찾음)`, moved.length === 90 && kinds.설명 === 50 && kinds.긴이름 === 15 && kinds.아이콘 === 25 && missing.length === 0, missing.join(', '));
-    // 글자 없는 아이콘 버튼 25곳 — 화면 읽기 이름이 있다(공용 IconButton = label 필수 · 맨 button 은 aria-label 또는 안에 보이는 글자)
+    check(`[129-1] 바꾼 ${moved.length}곳(설명 ${kinds.설명} · 긴 이름 ${kinds.긴이름} → data-tip-clip · 아이콘 버튼 ${kinds.아이콘}) 모두 파일에 문서가 정한 속성 · 값(줄 번호 아닌 값으로 찾음)`, moved.length === 78 && kinds.설명 === 40 && kinds.긴이름 === 14 && kinds.아이콘 === 24 && missing.length === 0, missing.join(', '));
+    // 글자 없는 아이콘 버튼 24곳 — 화면 읽기 이름이 있다(공용 IconButton = label 필수 · 맨 button 은 aria-label 또는 안에 보이는 글자)
     const noName: string[] = [];
     const withText: string[] = [];
     const iconButtons: string[] = [];
@@ -407,7 +408,7 @@ check(
       if (e.kids && hasText(e.kids)) withText.push(`${r.file.replace('src/components/', '')}:${r.line}`);
       else noName.push(`${r.file}:${r.line}`);
     }
-    check(`[129-1] [130-5] 글자 없는 아이콘 버튼 25곳 모두 이름 있음(IconButton ${iconButtons.length}곳 · 안에 글자가 보이는 ${withText.length}곳은 그 글자가 이름 — ${withText.join(' · ')})`, noName.length === 0, noName.join(', '));
+    check(`[129-1] [130-5] 글자 없는 아이콘 버튼 24곳 모두 이름 있음(IconButton ${iconButtons.length}곳 · 안에 글자가 보이는 ${withText.length}곳은 그 글자가 이름 — ${withText.join(' · ')})`, noName.length === 0, noName.join(', '));
     const buttons = iconTextButtons(screenFiles());
     // 130차 — 문서 2 의 「아이콘만」 줄(조건 보기 2곳)은 공용 IconButton 으로 바뀌어 아이콘 + 글자 버튼에서 빠진다
     const iconOnlyRows = section(2).filter((l) => / \| 아이콘만 \| /.test(l)).length;

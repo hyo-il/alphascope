@@ -173,7 +173,7 @@ function PhoneChartTabs(props: ChartBottomTabsProps & { phone: NonNullable<Chart
       // 기억하지 못해도 이번 화면에서는 동작한다
     }
   };
-  // 「AI 분석」 탭을 열어 달라는 요청(옛 주소 #/analysis · 급등 탐지 [분석]) — 큰 화면과 같다
+  // 「AI 분석」 탭을 열어 달라는 요청(옛 주소 #/analysis) — 큰 화면과 같다
   const chartAiRequest = useAppStore((s) => s.chartAiRequest);
   const seenAiRequest = useRef(chartAiRequest);
   useEffect(() => {
@@ -230,7 +230,7 @@ function DeskChartTabs(props: ChartBottomTabsProps) {
 
   const collapsed = height <= HEADER_HEIGHT + 8;
 
-  // 「AI 분석」 탭을 열어 달라는 요청(옛 주소 #/analysis · 급등 탐지 [분석]). 처음 값(마운트 때 번호)은 무시한다
+  // 「AI 분석」 탭을 열어 달라는 요청(옛 주소 #/analysis). 처음 값(마운트 때 번호)은 무시한다
   const chartAiRequest = useAppStore((s) => s.chartAiRequest);
   const seenAiRequest = useRef(chartAiRequest);
 

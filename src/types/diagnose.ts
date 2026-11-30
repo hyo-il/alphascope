@@ -1,7 +1,7 @@
 import type { GeminiTrigger } from './gemini';
 /**
  * 진단 리포트 — 서버(`server/diagnose`)와 화면(`components/diagnose`)이 함께 쓰는 형태.
- * 요약(`summary`)은 카드 네 장, 상세(`detail`)는 접이식 표로 그린다.
+ * 요약(`summary`)은 카드 세 장, 상세(`detail`)는 접이식 표로 그린다.
  * 화면은 **JSON 에서** 표를 그린다 — 마크다운을 HTML 로 바꾸지 않는다.
  */
 
@@ -19,15 +19,6 @@ export interface DiagnoseSummary {
     spyHit: number | null;
     spyExp: number | null;
     n: number;
-    weak: boolean;
-    conclusion: string;
-  };
-  surge: {
-    cases: number;
-    hitRate: number;
-    baseline: number;
-    edge: number;
-    chase: { n: number; d1: number; d3: number; d5: number; d10: number; up5: number; down5: number };
     weak: boolean;
     conclusion: string;
   };
@@ -92,26 +83,6 @@ export interface DiagnoseFreqRow {
 
 export interface DiagnoseDetail {
   freq: Record<string, { rows: DiagnoseFreqRow[]; atr: number | null }>;
-  surge: {
-    cases: {
-      symbol: string;
-      asOf: string;
-      surgeCount: number;
-      regularity: number;
-      avgInterval: number;
-      predicted: string;
-      hit: boolean;
-      stale: boolean;
-      /** 기준일 기준 경과 일수(지났을 때만) — 그 전에 저장된 리포트에는 없다 */
-      overdueDays?: number | null;
-    }[];
-    hitRate: number;
-    baseline: number;
-    edge: number;
-    byRegularity: { band: string; n: number; hit: number; base: number }[];
-    chase: DiagnoseSummary['surge']['chase'];
-    staleCount: number;
-  };
   gemini: {
     /** 채점 규칙 문구 — 옛 리포트에는 없다 */
     rule?: string;

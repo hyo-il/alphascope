@@ -2,18 +2,17 @@
  * 앱 툴팁 화면 시험(128차 · v2.69.0) — `npm run tooltipui:test` · ⚠️ `DB_PATH=<사본>` 으로만 돈다(맨 첫 import · DB 는 쓰지 않는다).
  *
  * 128차 지시서 「꼭 지킬 동작」 3 · 4 · 5 의 화면 쪽(시험 이름 앞의 [128-n]) — 1280 × 1080 · 1440 × 900.
- * 129차(v2.69.1 · [129-1]): 바꾼 91곳의 묶음마다 대표 자리 — A 메뉴 · 오른쪽 패널 · 이름 칸 · B 실시간 순위 · 오늘 시황 · C 거래정지.
+ * 129차(v2.69.1 · [129-1]): 바꾼 91곳의 묶음마다 대표 자리 — A 메뉴 · 오른쪽 패널 · 이름 칸 · B 실시간 순위 · 오늘 시황.
  * Vite + Playwright, `/api` 는 모두 `page.route` 가짜(만든 값) — 구글 · 토스 · 서버 호출 0.
  * 시각은 페이지 안에서 잰다(마우스가 대상에 들어간 때 → 툴팁이 보인 때).
- * 131차(v2.69.3 · [131-n]): 2 실시간 순위 관심 별 툴팁은 옆(오른쪽 4px · 세로 가운데) — 다음 줄 종목 이름 칸과 겹침 0 ·
- *   3 거래정지 거래소 글자 말줄임 0(「전체」 · 「상위」 — 1280 은 좁은 칸이라 줄 툴팁 「시장 …」) · 다른 칸 말줄임 0.
+ * 131차(v2.69.3 · [131-n]): 2 실시간 순위 관심 별 툴팁은 옆(오른쪽 4px · 세로 가운데) — 다음 줄 종목 이름 칸과 겹침 0.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import path from 'node:path';
 import { chromium, type Browser, type Locator, type Page } from 'playwright';
 import { assetHistorySample, assetSheetSample, assetStatusSample, assetSummarySample, assetTradesSample } from './fixtures/asset/screenSample';
 import { briefSample, daySample, daysSample, statusSample } from './fixtures/marketBrief/screenSample';
-import { rankingSample, usHaltsSample } from './fixtures/usHalts/screenSample';
+import { rankingSample } from './fixtures/rankingSample';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -443,47 +442,6 @@ try {
       check(`[129-1] ${w}px — B 오늘 시황 「AI 꺼짐」 까닭 0.3초 뒤(${b2.delay}ms) · 14px`, shown(b2, want), JSON.stringify(b2));
       check(`[129-1] ${w}px — B 오늘 시황 화면에 title 속성 0`, (await titleCount(page)) === 0, String(await titleCount(page)));
       check(`[129-1] ${w}px — 오늘 시황 페이지 오류 0`, errors.length === 0, errors.join(' | '));
-      await ctx.close();
-    }
-    // C 거래정지(시각 칸 · 다른 열의 툴팁 칸)
-    {
-      const { page, ctx, errors } = await open(browser, size, '#/ushalts', (p) => p.getByRole('cell').locator('span[data-tip]'), async (p) => {
-        await p.route('**/api/us-halts', (r) => r.fulfill({ json: usHaltsSample(Date.now(), true, 3) }));
-        await p.route('**/api/rankings/live**', (r) => r.fulfill({ json: rankingSample(new URL(r.request().url()).searchParams.get('kind') as 'gainers', Date.now()) }));
-      });
-      const picks = await page.evaluate(() => {
-        const spans = [...document.querySelectorAll<HTMLElement>('table td span[data-tip]')];
-        const time = spans.find((s) => /\d/.test(s.textContent ?? ''));
-        const code = spans.find((s) => s.getAttribute('data-tip') !== time?.getAttribute('data-tip') && s.closest('td') !== time?.closest('td') && s.closest('td')?.cellIndex !== time?.closest('td')?.cellIndex);
-        time?.setAttribute('data-test-c1', '');
-        code?.setAttribute('data-test-c2', '');
-        return { c1: time?.getAttribute('data-tip') ?? null, c2: code?.getAttribute('data-tip') ?? null };
-      });
-      const c1 = picks.c1 ? await hover(page, page.locator('[data-test-c1]')) : null;
-      const c2 = picks.c2 ? await hover(page, page.locator('[data-test-c2]')) : null;
-      check(`[129-1] ${w}px — C 거래정지 시각 칸 0.3초 뒤(${c1?.delay}ms) 미국 시각 · 14px`, !!c1 && !!picks.c1 && shown(c1, picks.c1.trim()), JSON.stringify({ picks, c1 }));
-      check(`[129-1] ${w}px — C 거래정지 다른 칸(${picks.c2?.slice(0, 12)}…) 0.3초 뒤(${c2?.delay}ms) · 14px`, !!c2 && !!picks.c2 && shown(c2, picks.c2.trim()), JSON.stringify({ picks, c2 }));
-      check(`[129-1] ${w}px — C 거래정지 화면에 title 속성 0`, (await titleCount(page)) === 0, String(await titleCount(page)));
-      // [131-3] 거래소 글자(「NYSE American」 이 가장 긴 견본) 말줄임 0 · 다른 칸 말줄임 0 — 보기 「전체」 · 「상위」
-      for (const view of ['all', 'top'] as const) {
-        await page.evaluate((v) => localStorage.setItem('alphascope.usHaltsView.v2', JSON.stringify({ view: v, top: 30 })), view);
-        await page.reload();
-        await page.locator('[data-halt-row="LUDB"]').waitFor({ timeout: 30_000 });
-        await page.waitForTimeout(500);
-        const m = await page.evaluate(() => {
-          const compact = document.querySelector('[data-compact-reason]') != null;
-          const markets = [...document.querySelectorAll<HTMLElement>('[data-halt-row] [data-halt-market]')].map((e) => ({ t: e.textContent, w: e.clientWidth, sw: e.scrollWidth, tiny: e.hasAttribute('data-market-tiny') }));
-          const cut = (e: Element) => e instanceof HTMLElement && e.scrollWidth > e.clientWidth + 0.5 && getComputedStyle(e).textOverflow === 'ellipsis';
-          const others = [...document.querySelectorAll<HTMLTableRowElement>('[data-halt-row]')].flatMap((tr) => [...tr.cells].slice(1).flatMap((td) => [td, ...td.querySelectorAll('*')].filter(cut).map((e) => (e.textContent ?? '').slice(0, 16))));
-          const rowTip = document.querySelector<HTMLTableRowElement>('[data-halt-row="LUDB"]')?.cells[0]?.firstElementChild?.getAttribute('data-tip') ?? null; // 종목 칸 한 줄 상자
-          return { compact, markets, others, rowTip };
-        });
-        const amex = m.markets.find((x) => x.t === 'NYSE American');
-        const ok = m.compact ? m.markets.length === 0 && m.rowTip === '시장 NYSE American' : !!amex && m.markets.every((x) => x.sw <= x.w && !x.tiny);
-        check(`[131-3] ${w}px 「${view}」 — 거래소 글자 말줄임 0(${m.compact ? '좁은 칸 — 줄 툴팁 「시장 NYSE American」' : `「NYSE American」 ${amex?.w}/${amex?.sw}px`})`, ok, JSON.stringify(m));
-        check(`[131-3] ${w}px 「${view}」 — 다른 칸(사유 · 시각 · 재개 · 방향 · 거래대금) 말줄임 0`, m.others.length === 0, JSON.stringify(m.others));
-      }
-      check(`[129-1] ${w}px — 거래정지 페이지 오류 0`, errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
   }

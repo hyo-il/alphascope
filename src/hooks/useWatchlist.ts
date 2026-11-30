@@ -454,7 +454,7 @@ export function useWatchlist() {
     };
   }, []);
 
-  /** 폴더 순서 그대로 펼친 전체 종목 — 별 토글·급등·스윙이 쓰는 평면 목록 */
+  /** 폴더 순서 그대로 펼친 전체 종목 — 별 토글·스윙이 쓰는 평면 목록 */
   const watchlist = useMemo(() => folders.flatMap((f) => f.symbols), [folders]);
 
   /** 접히지 않은 폴더의 종목만 — 폴링 대상 */

@@ -582,8 +582,8 @@ try {
     check('[120-11] 시험 · 서버 출력에 금액 · 이름 · 코드 · 시트 ID 없음', leaks.length === 0, `${leaks.length}개`);
     const logs = ['server/asset/rowOps.ts', 'server/asset/trade.ts'].map((f) => fs.readFileSync(path.join(root, f), 'utf8'));
     check('[120-11] rowOps.ts 는 로그를 쓰지 않음 · trade.ts 는 기록 id 한 줄', !/console\./.test(logs[0]) && [...logs[1].matchAll(/console\.\w+\(/g)].length === 1);
-    const changed = chasuDiff(root, { base: 'a44b171', version: 'v2.67.0' }, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/marketBrief', 'server/rules', 'server/paperTradingService.ts', 'server/usHalts', 'server/marketCalendar.ts', 'server/heatmapSession.ts', 'server/quoteService.ts', 'src/services/toss', 'server/auth.ts', 'server/authGuard.ts', 'python']);
-    check('[120-12] 매매 · 주문 · 시황 · 자동매매 · 거래정지 · 휴장 달력 · 시세 · 장 시간 · 로그인 코드 바뀐 파일 0(a44b171 → v2.67.0 끝)', changed.status === 0 && changed.stdout.trim() === '', changed.stdout.trim() || changed.stderr.trim());
+    const changed = chasuDiff(root, { base: 'a44b171', version: 'v2.67.0' }, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/marketBrief', 'server/rules', 'server/paperTradingService.ts', 'server/marketCalendar.ts', 'server/heatmapSession.ts', 'server/quoteService.ts', 'src/services/toss', 'server/auth.ts', 'server/authGuard.ts', 'python']);
+    check('[120-12] 매매 · 주문 · 시황 · 자동매매 · 휴장 달력 · 시세 · 장 시간 · 로그인 코드 바뀐 파일 0(a44b171 → v2.67.0 끝)', changed.status === 0 && changed.stdout.trim() === '', changed.stdout.trim() || changed.stderr.trim());
   }
 } finally {
   srv.close();

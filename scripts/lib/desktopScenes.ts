@@ -16,7 +16,6 @@ import path from 'node:path';
 import { noColorLine } from './noColorClass';
 import { stockNamesReply } from './stockNamesReply';
 import { heatmapSample } from '../fixtures/mobileHeatmap/sample';
-import { rankingSample, usHaltsSample } from '../fixtures/usHalts/screenSample';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const json = (rel: string) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
@@ -242,23 +241,6 @@ const changelogSnap = (page: PageLike): Promise<string[]> =>
     return out;
   }, CHANGELOG_COUNT);
 
-/** 실험실 묶음(162차) — 미국 정규장 안(10:00 ET) · 급등 설정 만든 값 */
-export const LAB_FIXED = '2026-11-25T15:00:00.000Z';
-export const SURGE_SETTINGS_REPLY = {
-  settings: {
-    priceThreshold: 3,
-    thresholdMode: 'auto',
-    volumeThreshold: 200,
-    minSurgeCount: 3,
-    analysisPeriod: '6mo',
-    regularityThreshold: 50,
-    usePreset: false,
-    useWatchlist: true,
-    useRanking: true,
-  },
-  rankingUpdatedAt: '2026-11-25T13:00:00.000Z',
-};
-
 /** 증시 일정 견본(158차 — 7일 · 다른 달) */
 type CalendarSample = (u: string) => unknown;
 let calendarSample: CalendarSample | null = null;
@@ -439,7 +421,6 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
       tableRun('매매 규칙', '#/rules'),
       tableRun('매수 판단', '#/swing'),
       tableRun('백테스트 결과', '#/backtest'),
-      tableRun('급등 기록', '#/surge/history'),
       tableRun('설정 앱 기능', '#/settings-app'),
     ],
   },
@@ -664,34 +645,6 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
         ],
       },
     ],
-  },
-  {
-    // 162차(v2.87.0) — 실험실(급등 탐지 · 거래정지) 1280 그대로. 정답은 기준 커밋 9ee74ce 코드로 떴다
-    id: 'lab',
-    from: { test: 'surgebuy:test', check: '[1]' },
-    fixed: LAB_FIXED,
-    api: (u, method) => {
-      if (method !== 'GET') return NO_WRITE;
-      if (u.startsWith('/api/auth/me')) return { json: { loggedIn: true } };
-      if (u.startsWith('/api/surge/settings')) return { json: SURGE_SETTINGS_REPLY };
-      if (u.startsWith('/api/us-halts')) return { json: usHaltsSample(Date.parse(LAB_FIXED), true, 3) };
-      if (u.startsWith('/api/rankings/live')) {
-        const kind = new URL(u, 'http://x').searchParams.get('kind') === 'losers' ? 'losers' : 'gainers';
-        return { json: rankingSample(kind, Date.parse(LAB_FIXED)) };
-      }
-      return exactApi(TABLE_API)(u, method);
-    },
-    settle: 2500,
-    afterStyle: 300,
-    stepWait: 0,
-    snap: rootSnap,
-    norm: noColorLine,
-    runs: [
-      ['급등 목록', '#/surge/list'],
-      ['급등 종목 검색', '#/surge/search'],
-      ['급등 설정', '#/surge/settings'],
-      ['거래정지', '#/ushalts'],
-    ].map(([name, hash]) => ({ hash, steps: [{ name }] })),
   },
   {
     // 163차(v2.88.0) — 설정(업데이트 내역 · 앱 기능 설정 기기 8대). v2.90.0(테마 9-3 P8 · P9) — 1280 도 업데이트 내역 10개 + [이전 버전 더 보기] · 앱 기능 설정은 왼쪽 묶음 [로그인] 을 눌러 기기 5대 + [더 보기]

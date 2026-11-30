@@ -455,7 +455,7 @@ try {
   // ═══ 16 — 바뀐 파일(3b11085 → 지금) ═══
   {
     const CHASU: Chasu = { base: '3b11085', version: 'v2.78.0' };
-    const trading = chasuDiff(root, CHASU, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/rules', 'server/paperTradingService.ts', 'server/paperPerformanceService.ts', 'server/paperSnapshotScheduler.ts', 'server/aiCheck', 'server/marketBrief', 'server/usHalts', 'server/quoteService.ts', 'server/heatmapSession.ts', 'server/marketCalendar.ts', 'server/auth.ts', 'server/authGuard.ts', 'src/services', 'python']);
+    const trading = chasuDiff(root, CHASU, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/rules', 'server/paperTradingService.ts', 'server/paperPerformanceService.ts', 'server/paperSnapshotScheduler.ts', 'server/aiCheck', 'server/marketBrief', 'server/quoteService.ts', 'server/heatmapSession.ts', 'server/marketCalendar.ts', 'server/auth.ts', 'server/authGuard.ts', 'src/services', 'python']);
     check(`[151-16] 매매 · 시황 · 주문 · 자동매매 · 로그인 코드 바뀐 파일 0(${chasuLabel(root, CHASU)})`, trading.status === 0 && trading.stdout.trim() === '', trading.stdout.trim() || trading.stderr.trim());
     const show = spawnSync('git', ['show', '3b11085:server/asset/purchase.ts'], { cwd: root, encoding: 'utf8' }).stdout;
     const body = (src: string) => src.split('export function computeMonthlyBuy(')[1]?.split('\n}\n')[0] ?? '';

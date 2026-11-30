@@ -90,12 +90,18 @@ const git = (args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'u
 {
   const count = (txt: string, re: RegExp) => (txt.match(re) ?? []).length;
   const files = git(['grep', '-l', '-e', 'modal.confirm', '-e', 'danger: true', CHASU.base, '--', 'src']).split('\n').filter(Boolean).map((l) => l.replace(`${CHASU.base}:`, ''));
-  const now = git(['grep', '-l', '-e', 'modal.confirm', '-e', 'danger: true', '--', 'src']).split('\n').filter(Boolean);
+  // 뒤 모양 = 155차 끝 커밋(끝난 차수면 커밋끼리 — 뒤 차수가 지운 화면(v2.92.0)을 155차 몫으로 세지 않음 · CLAUDE.md 2-3)
+  const end = chasuEnd(root, CHASU);
+  const now = (end
+    ? git(['grep', '-l', '-e', 'modal.confirm', '-e', 'danger: true', end, '--', 'src']).split('\n').filter(Boolean).map((l) => l.replace(`${end}:`, ''))
+    : git(['grep', '-l', '-e', 'modal.confirm', '-e', 'danger: true', '--', 'src']).split('\n').filter(Boolean));
   const all = [...new Set([...files, ...now])];
   const diff: string[] = [];
   for (const f of all) {
     const before = spawnSync('git', ['show', `${CHASU.base}:${f}`], { cwd: root, encoding: 'utf8' }).stdout ?? '';
-    const after = fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f), 'utf8') : '';
+    const after = end
+      ? (spawnSync('git', ['show', `${end}:${f}`], { cwd: root, encoding: 'utf8' }).stdout ?? '')
+      : fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f), 'utf8') : '';
     for (const re of [/modal\.confirm\(/g, /danger: true/g]) if (count(before, re) !== count(after, re)) diff.push(`${f} ${re.source} ${count(before, re)}→${count(after, re)}`);
   }
   check(`[155-5] 확인 창 수 그대로(파일 ${all.length}개 · modal.confirm · danger: true) — 새 확인 창 0 · 없앤 확인 창 0`, diff.length === 0, diff.join(' · '));

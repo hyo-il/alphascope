@@ -6,8 +6,6 @@ import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import CompareView from './components/compare/CompareView';
 import PortfolioView from './components/portfolio/PortfolioView';
-import SurgeDashboard from './components/surge/SurgeDashboard';
-import UsHaltsView from './components/usHalts/UsHaltsView';
 import BuyJudgeView from './components/swing/BuyJudgeView';
 import RecordsView from './components/records/RecordsView';
 import BacktestView from './components/backtest/BacktestView';
@@ -97,7 +95,6 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
   const setSymbol = useAppStore((s) => s.setSymbol);
   const setTimeframe = useAppStore((s) => s.setTimeframe);
   const clearSymbol = useAppStore((s) => s.clearSymbol);
-  const openChartAi = useAppStore((s) => s.openChartAi);
   /** 상단 종목 검색 — 종목 탐색(page id home)에서 고르면 차트로 간다. 다른 화면에서는 그 화면에 머문다(오른쪽 패널은 `openChart`) */
   const searchSymbol = (next: string) => {
     setSymbol(next);
@@ -201,7 +198,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
   }, [compareMode]);
 
   const watch = useWatchlist();
-  const { watchlist, add, toggle } = watch;
+  const { watchlist, toggle } = watch;
   const { recent, remove: removeRecent, clear: clearRecent } = useRecentSymbols(symbol ?? '');
   const stockInfo = useStockInfo(symbol);
   // 종목 정보(시장)가 오기 전 · 못 받았을 때도 국내 종목 코드면 원화 — 차트 가격 · 최고 / 최저 · 자 정보가 「$」 로 나오지 않게(133차)
@@ -478,26 +475,11 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
     /*
      * 종목을 골라야 의미가 있는 화면인지는 메뉴 정의(`types/nav.ts`)가 안다 —
      * 여기에 화면 이름을 하나씩 나열하면 새 화면이 생길 때마다 빠뜨린다.
-     * (급등 탐지·비교는 오히려 여기서 종목을 고른다.)
+     * (비교는 오히려 여기서 종목을 고른다.)
      */
     if (!symbol && pageMeta(view)?.needsSymbol) return needSymbol;
 
     switch (view) {
-      case 'surge':
-        return (
-          <SurgeDashboard
-            watchlist={watchlist}
-            onSelectSymbol={openChart}
-            onWatch={add}
-            onAnalyze={(next) => {
-              // 「AI 분석」 화면은 따로 없다 — 차트로 가서 아래 「AI 분석」 탭을 연다
-              setSymbol(next);
-              openChartAi();
-            }}
-          />
-        );
-      case 'ushalts':
-        return <UsHaltsView onSelectSymbol={openChart} />;
       case 'swing':
         return (
           <BuyJudgeView />
@@ -692,7 +674,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
         )}
         {/*
           종목 헤더 — 차트·AI 분석·비교에서는 늘 떠 있다.
-          ⚠️ 계좌·설정·진단·급등·스윙·일정에서는 감춘다 — 계좌는 자체 헤더가 있어 겹치고,
+          ⚠️ 계좌·설정·진단·스윙·일정에서는 감춘다 — 계좌는 자체 헤더가 있어 겹치고,
           설정은 종목을 쓰지 않는다. **어느 화면인지는 `types/nav.ts` 가 안다** —
           여기에 화면 이름을 나열하면 새 화면이 생길 때마다 빠뜨린다 (needsSymbol 과 같은 이유).
         */}

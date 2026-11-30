@@ -61,7 +61,7 @@ const FUTURE_TRADE_MS = 60_000;
 const PROBE_TTL_MS = 60_000;
 const PROBE_SYMBOLS = 5;
 const CALENDAR_RETRY_MS = 5 * 60_000;
-/** 토스 달력 한 번 받기 시간 제한 — 넘기면 받기 실패와 같이 고정표(종목 지도 · 거래정지 · 오늘 시황 「발표됨」 이 이 캐시를 기다린다) */
+/** 토스 달력 한 번 받기 시간 제한 — 넘기면 받기 실패와 같이 고정표(종목 지도 · 오늘 시황 「발표됨」 이 이 캐시를 기다린다) */
 export const CALENDAR_TIMEOUT_MS = 10_000;
 let calendarTimeoutMs = CALENDAR_TIMEOUT_MS;
 const RETRY_MS = 5 * 60_000;
@@ -266,19 +266,6 @@ export async function heatmapSession(market: CalendarMarket, now = Date.now(), o
     }
   }
   return { span, nextStart, source };
-}
-
-/**
- * 다음 그 세션 한 칸(지금 진행 중인 것은 빼고) — `heatmapSession` 과 **같은 시간표**(토스 달력 캐시 → 못 받으면 고정표)를 읽기만 한다.
- * 거래정지 화면 「다음 정규장 MM-DD HH:MM」 이 쓴다(판단은 `heatmapSession` 그대로 — 이 함수는 시각만 찾는다). 14일 안에 없으면 null.
- */
-export async function nextSessionSpan(market: CalendarMarket, session: HeatmapSession, now = Date.now()): Promise<{ start: number; end: number } | null> {
-  const spans = await tossSpans(market, now);
-  const hit = spans?.find((s) => s.session === session && s.start > now);
-  if (hit) return { start: hit.start, end: hit.end };
-  // 토스 칸에 없으면 고정표(조기 마감은 모른다 — 끝 시각이 16:00 ET 로 나올 수 있다. 판단 regularOpen 은 heatmapSession 그대로)
-  const f = fixedNextSpan(market, now, (x) => x.session === session);
-  return f ? { start: f.start, end: f.end } : null;
 }
 
 /**

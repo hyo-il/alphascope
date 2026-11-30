@@ -43,11 +43,6 @@ export const LIST_GAP = 'space-y-1';
  * 매매 규칙 목록(버튼 28px 줄)과 종목 목록 표(계좌 ② · 백테스트 ①)가 같은 높이가 된다.
  */
 export const LIST_TABLE_ROW = 'h-10 touch:h-11';
-/**
- * `LIST_TABLE_ROW` 의 높이(CSS 값) — 줄 N개 높이를 계산할 때(거래정지 「며칠째 정지 중」 5줄 칸). 마우스 40px · 손가락 화면 44px
- * (`index.css` 의 `--list-table-row-h` — 같은 값 · 조건은 `touch` 변형 한 곳).
- */
-export const LIST_TABLE_ROW_H = 'var(--list-table-row-h)';
 /** 고정(sticky) 머리줄 높이 — 몸통 높이를 줄 수로 정하는 표에서 머리줄도 높이를 고정한다(13px 글자 + 위아래 8px 와 같은 36px) */
 export const TABLE_HEAD_ROW = 'h-9';
 export const TABLE_HEAD_ROW_PX = 36;
@@ -137,7 +132,7 @@ export const ORDER_INDENT = 'pl-[2.375rem]';
 export const PRIMARY_BUTTON_COLOR = 'bg-accent-button text-white hover:bg-accent-button-hover active:bg-accent-button-hover';
 /**
  * 매수 · 매도 색 — 「매수 = 초록(bullish) · 매도 = 빨강(bearish)」(미국 증권 기준 · 테마 9-1 R3) 정의는 여기 한 곳.
- * 빠른주문 지정가 · 시장가 · `Button` 의 `buy` · `sell` · 급등 카드 「모의 매수」 가 함께 쓴다. 색 바탕 위 글은 `bg-primary`(흰 글은 대비 4.5 미달).
+ * 빠른주문 지정가 · 시장가 · `Button` 의 `buy` · `sell` 이 함께 쓴다. 색 바탕 위 글은 `bg-primary`(흰 글은 대비 4.5 미달).
  * 꺼진 버튼은 각 버튼의 `disabled:opacity-40` 으로만 옅어진다. 딱지(거래 내역 등)는 `ORDER_BUY_BADGE` · `ORDER_SELL_BADGE` + 글자 「매수」 「매도」.
  */
 export const ORDER_BUY_COLOR = 'bg-bullish text-bg-primary hover:brightness-110';
@@ -206,7 +201,7 @@ export const PHONE_DIALOG_MAX_H = 'max-h-[calc(100dvh-64px)]';
 export const DIALOG_SWIPE_CLOSE_PX = 80;
 
 /**
- * 폰 카드(v2.76.0 · 테마 4-1 — `ui/DataCard`) — 폰 모양에서 표 대신 그리는 카드 한 벌(계좌 보유 · 다음 차수 매수 판단 · 거래정지).
+ * 폰 카드(v2.76.0 · 테마 4-1 — `ui/DataCard`) — 폰 모양에서 표 대신 그리는 카드 한 벌(계좌 보유 · 다음 차수 매수 판단).
  * 바탕 bg-secondary · 둥근 12 · 안 여백 위아래 12 / 옆 16 · 줄 사이 8 · 숫자 고정 폭 · 카드 사이 8.
  * 카드 위 이름표 글은 `text-secondary`(테마 1-1 — `text-muted` 는 bg-secondary 위 4.22 라 쓰지 않음).
  */

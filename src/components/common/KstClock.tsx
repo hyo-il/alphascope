@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { kstClockText } from '../../utils/marketDate';
 
 /**
- * **한국 시간** 시계 글(사용자 결정 2026-10-21) — 미국 장 시작 · 거래정지 해제 시각을 한국 시간으로 바로 본다.
+ * **한국 시간** 시계 글(사용자 결정 2026-10-21) — 미국 장 시작 시각을 한국 시간으로 바로 본다.
  * 시계는 모든 크기에서 시황 띠 안(`market/MarketStrip` — 폰 · 패드는 맨 왼쪽 · 1280 이상은 맨 오른쪽 · v2.89.0 테마 9-3 P1).
  * - 시각: 매 초 `Date.now()` 로 다시 계산한다(`utils/marketDate.kstClockText` — PC 시간대와 상관없이 Asia/Seoul).
  *   숨긴 탭에서 돌아오면(`visibilitychange`) 곧바로 다시 그린다 — 밀린 타이머의 틀린 초를 보이지 않게.

@@ -133,8 +133,6 @@ const FROM_DESIGN_CHECK: [string, string, string, string, Kind][] = [
   ['swing-history-날짜펼침', '퀀트-매수판단-history-날짜펼침', '퀀트 › 매수 판단 › history', '날짜 펼침', 'page'],
   ['backtest-고급', '퀀트-백테스트-고급설정', '퀀트 › 백테스트', '고급 설정 펼침', 'page'],
   ['records-analysis-성적표', '퀀트-검증기록-analysis-성적표', '퀀트 › 검증 기록 › analysis', '성적표', 'page'],
-  // 실험실
-  ['ushalts-예시', '실험실-거래정지-예시', '실험실 › 거래정지', '가짜 거래정지 목록', 'page'],
   // 차트
   ['chart-아래AI탭-전체', '차트-아래탭-AI분석-전체', '차트·비교 › 차트 › 아래 탭', 'AI 분석(프롬프트 펼침 · Gemini 결과는 가짜)', 'page'],
   ['popover-날짜고르기', '증시일정-날짜고르기', '증시 일정', '날짜 고르기 판', 'dialog'],

@@ -178,79 +178,13 @@ CREATE TABLE IF NOT EXISTS paper_snapshots (
   UNIQUE(account_id, date)
 );
 
--- ─────────────────────────────────────────────────────────────────────────────
--- 급등 탐지 (Step 9)
---
--- 탐지는 "한 바퀴" 단위로 남긴다 — 같은 detected_at 을 가진 행들이 한 번의 실행이다.
--- 실제 매매는 하지 않는다. 탐지와 평가만 기록한다.
--- ─────────────────────────────────────────────────────────────────────────────
-
-CREATE TABLE IF NOT EXISTS surge_detections (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  detected_at TEXT NOT NULL,             -- ISO 8601 (한 실행 = 같은 값)
-  symbol TEXT NOT NULL,
-  name TEXT,
-
-  -- 주기성 분석 결과
-  surge_count INTEGER NOT NULL,
-  avg_interval REAL,
-  std_deviation REAL,
-  regularity REAL,                       -- 0~100
-  last_surge_date TEXT,
-  next_estimated_date TEXT,
-  days_until_next INTEGER,
-
-  -- 급등 가능성 평가
-  surge_score INTEGER NOT NULL,          -- 0~100
-  grade TEXT NOT NULL,                   -- 'HIGH' | 'MEDIUM' | 'LOW' | 'NONE'
-  reason TEXT,
-  signals_snapshot TEXT,                 -- JSON
-
-  -- 이력
-  surge_history TEXT,                    -- JSON: [{date, changePercent}]
-  price_at_detection REAL,
-
-  -- 성과 추적 (탐지 후 채워 넣는다)
-  price_after_7d REAL,
-  price_after_14d REAL,
-  price_after_30d REAL,
-  actual_surged INTEGER,                 -- 1 / 0 / null(아직 판정 전)
-  actual_surge_date TEXT,
-  actual_surge_percent REAL
-);
-
-CREATE INDEX IF NOT EXISTS idx_surge_detected ON surge_detections(detected_at DESC);
-CREATE INDEX IF NOT EXISTS idx_surge_symbol ON surge_detections(symbol, detected_at DESC);
-
--- 급등 탐지 설정 · yfinance 일봉 캐시 (24시간)
-CREATE TABLE IF NOT EXISTS surge_settings (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS surge_history_cache (
-  symbol TEXT NOT NULL,
-  period TEXT NOT NULL,                  -- '3mo' | '6mo' | '1y'
-  data TEXT NOT NULL,                    -- JSON: Candle[]
-  updated_at TEXT NOT NULL,
-  PRIMARY KEY (symbol, period)
-);
-
 -- 스윙 투자 추천 표(swing_recommendations)는 v2.45.0 에 지웠다 — 매수 판단은 buy_judgments 에 남긴다.
 -- ⚠️ 운영 DB 에서 DROP 하지 않는다(이미 있는 표는 그대로 남고, 읽고 쓰는 코드가 없다). v2.44.0 데이터 정리 때 비웠다.
 
--- 급등 탐지의 종목 풀 — 토스 랭킹 캐시
---
--- 랭킹은 Rate Limit 소모가 크고(RANKING 5/s) 하루에도 여러 번 바뀌는데,
--- 주기성 분석은 몇 달을 보는 성질이라 하루 두세 번이면 충분하다.
-CREATE TABLE IF NOT EXISTS surge_ranking_cache (
-  type TEXT PRIMARY KEY,           -- MARKET_TRADING_VOLUME | TOP_GAINERS | ...
-  ranked_at TEXT,                  -- 토스가 알려 준 랭킹 기준 시각
-  data TEXT NOT NULL,              -- JSON: RankingEntry[]
-  updated_at TEXT NOT NULL
-);
+-- 급등 탐지 · 거래정지 표(surge_detections · surge_settings · surge_history_cache · surge_ranking_cache · us_halts)는 v2.92.0 에 기능과 함께 지웠다.
+-- ⚠️ 운영 DB 에서 DROP 하지 않는다(이미 있는 표는 그대로 남고, 읽고 쓰는 코드가 없다).
 
--- 앱 전역 설정 (키-값). 급등 전용인 surge_settings 와 섞지 않는다 —
+-- 앱 전역 설정 (키-값). 기능 이름이 붙은 표에 얹지 않는다 —
 -- 이름이 기능에 묶여 있으면 다음 세션이 못 찾는다.
 -- 지금 쓰는 키 예: tradingRules.seeded · buyJudge.* · swing.goal (예전 strategyProfile 은 v2.45.0 부터 읽지 않는다)
 CREATE TABLE IF NOT EXISTS app_settings (
@@ -470,37 +404,6 @@ CREATE TABLE IF NOT EXISTS ai_check_uses (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ai_check_uses_account ON ai_check_uses(account_id, created_at DESC);
-
--- 미국 거래정지 (v2.55.0, 실험실) — Nasdaq Trader 거래정지 RSS(`server/usHalts/`)를 1분마다 받아 쌓는다.
--- 한 정지 = 한 줄(키 = 종목 + 정지 날짜 + 정지 시각 — 원문 문자열 그대로). 같은 종목이 다시 멈추면 새 줄.
--- ⚠️ 원문 칸(raw_*)은 받은 문자열 그대로 둔다(약관 — 피드를 고치거나 왜곡하지 않는다). 계산한 값은 따로 칸을 둔다.
--- 30일 보관(정지 날짜 기준, 하루 한 번 지움). 방향은 **추정**이다(토스 1분봉 — 정답 칸이 없어 맞았는지 확인할 수 없다).
-CREATE TABLE IF NOT EXISTS us_halts (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  raw_issue_symbol TEXT NOT NULL,
-  raw_halt_date TEXT NOT NULL,          -- MM/DD/YYYY (ET)
-  raw_halt_time TEXT NOT NULL,          -- HH:MM:SS(.mmm) (ET)
-  raw_issue_name TEXT NOT NULL DEFAULT '',
-  raw_market TEXT NOT NULL DEFAULT '',
-  raw_reason_code TEXT NOT NULL DEFAULT '',
-  raw_pause_threshold_price TEXT NOT NULL DEFAULT '',
-  raw_resumption_date TEXT NOT NULL DEFAULT '',
-  raw_resumption_quote_time TEXT NOT NULL DEFAULT '',
-  raw_resumption_trade_time TEXT NOT NULL DEFAULT '',
-  halt_day TEXT NOT NULL,               -- 정지 날짜(미국, YYYY-MM-DD) — 원문 날짜를 바꿔 적은 것
-  halt_at_ms INTEGER NOT NULL,          -- 정지 시각(epoch ms) — 원문 날짜 · 시각(ET)으로 계산
-  first_seen_at TEXT NOT NULL,          -- 처음 본 시각(UTC ISO)
-  first_seen_kst TEXT NOT NULL,         -- 처음 본 시각(한국 시간 YYYY-MM-DD HH:MM:SS)
-  resume_seen_at TEXT,                  -- 재개 칸(ResumptionTradeTime)이 처음 채워진 것을 본 시각(UTC ISO)
-  direction_est TEXT NOT NULL,          -- 방향 추정: pending · up · down · unknown · none(LULD 아님)
-  direction_est_json TEXT,              -- 추정에 쓴 값(봉 시각 · 종가 · 판정 못 한 이유)
-  updated_at TEXT NOT NULL,
-  last_listed_at TEXT,                  -- 마지막으로 Nasdaq 목록에서 본 시각(UTC ISO, v2.55.1) — 지난 정지가 목록에서 사라졌는지 판단
-  turnover_5m_usd REAL,                 -- 정지 전 5분 거래대금(달러 — 1분봉 종가 × 거래량(주식 수) 합). NULL = 모름(토스에 없음 · 받기 실패 · 지난 정지)
-  turnover_checked_at TEXT,             -- 거래대금을 낸 시각(UTC ISO). NULL = 아직(1분봉을 한 번 부를 차례)
-  UNIQUE (raw_issue_symbol, raw_halt_date, raw_halt_time)
-);
-CREATE INDEX IF NOT EXISTS idx_us_halts_day ON us_halts (halt_day, halt_at_ms);
 
 -- 오늘 시황 (v2.59.0, 탐색 → 오늘 시황) — 평일 06:55 KST 뒤 첫 10분 확인에 오전판 1번(auto) + 「시황 분석」 버튼(button, 횟수 제한 없음).
 -- 한 번 만들 때마다 한 줄(같은 날 여러 번이면 모두 남긴다). brief_date = 만든 한국 날짜. 30일 보관(하루 한 번 지움).

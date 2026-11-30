@@ -284,7 +284,7 @@ if (!process.env.CAPTURE_ROOT) {
 
   // ── 12 — 바뀐 파일(ba656c6 → 지금) ──
   const CHASU: Chasu = { base: BASE, version: 'v2.80.0' };
-  const trading = chasuDiff(root, CHASU, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/rules', 'server/paperTradingService.ts', 'server/paperPerformanceService.ts', 'server/paperSnapshotScheduler.ts', 'server/aiCheck', 'server/marketBrief', 'server/usHalts', 'server/quoteService.ts', 'server/heatmapSession.ts', 'server/marketCalendar.ts', 'server/auth.ts', 'server/authGuard.ts', 'src/services', 'python']);
+  const trading = chasuDiff(root, CHASU, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/rules', 'server/paperTradingService.ts', 'server/paperPerformanceService.ts', 'server/paperSnapshotScheduler.ts', 'server/aiCheck', 'server/marketBrief', 'server/quoteService.ts', 'server/heatmapSession.ts', 'server/marketCalendar.ts', 'server/auth.ts', 'server/authGuard.ts', 'src/services', 'python']);
   check(`[153-12] 매매 · 시황 · 주문 · 자동매매 · 로그인 코드 바뀐 파일 0(${chasuLabel(root, CHASU)})`, trading.status === 0 && trading.stdout.trim() === '', trading.stdout.trim() || trading.stderr.trim());
   const writes = chasuDiff(root, CHASU, ['--name-only'], ['server/asset/trade.ts', 'server/asset/cashMoves.ts', 'server/asset/google.ts', 'server/asset/rowOps.ts']);
   check('[153-12] server/asset/trade.ts(쓰기 함수) · cashMoves.ts(applyCashMove) · google.ts · rowOps.ts 바뀐 줄 0 — 시트 쓰기 경로를 새로 만들지 않음', writes.status === 0 && writes.stdout.trim() === '', writes.stdout.trim());

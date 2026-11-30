@@ -179,7 +179,7 @@ try {
     const touchesTrade = hunks.some((l) => /tradeCash|parseCashAmount|recordTrade|recordNewHolding|undoCashMove/.test(l));
     check('[142-5] routes.ts 매수 · 매도 · 되돌리기 줄 그대로 — 바뀐 줄은 pair · 시트 응답 · import 뿐', !touchesTrade && /tradeCash\('buy'/.test(tradeRoutes), hunks.filter((l) => /tradeCash|recordTrade/.test(l)).length.toString());
 
-    const trading = chasuDiff(root, CHASU, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/rules', 'server/paperTradingService.ts', 'server/paperPerformanceService.ts', 'server/paperSnapshotScheduler.ts', 'server/aiCheck', 'server/marketBrief', 'server/usHalts', 'server/quoteService.ts', 'server/heatmapSession.ts', 'server/marketCalendar.ts', 'server/auth.ts', 'server/authGuard.ts', 'server/index.ts', 'src/services', 'python']);
+    const trading = chasuDiff(root, CHASU, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/rules', 'server/paperTradingService.ts', 'server/paperPerformanceService.ts', 'server/paperSnapshotScheduler.ts', 'server/aiCheck', 'server/marketBrief', 'server/quoteService.ts', 'server/heatmapSession.ts', 'server/marketCalendar.ts', 'server/auth.ts', 'server/authGuard.ts', 'server/index.ts', 'src/services', 'python']);
     check('[142-6] 매매 · 주문 · 로그인 · 시황 코드 바뀐 파일 0(54cfc1a → 그 차수 끝)', trading.status === 0 && trading.stdout.trim() === '', trading.stdout.trim() || trading.stderr.trim());
     const serverChanged = chasuDiff(root, CHASU, ['--name-only'], ['server']).stdout.trim().split('\n').filter(Boolean);
     check('[142-6] 서버에서 바뀐 파일은 server/asset/routes.ts 하나(142차 끝까지)', serverChanged.every((f) => f === 'server/asset/routes.ts'), serverChanged.join(','));

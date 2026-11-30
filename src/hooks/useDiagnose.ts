@@ -9,7 +9,7 @@ import type {
  * 진단 리포트 화면용 훅.
  *
  * 실행은 서버가 시작만 하고 돌려준다(오라클 52초). 실행 중일 때만 진행률을 폴링하고,
- * 끝나면 목록을 다시 읽어 새 리포트를 고른다 — 급등 탐지(`useSurge`)와 같은 방식이다.
+ * 끝나면 목록을 다시 읽어 새 리포트를 고른다.
  */
 
 async function json<T>(url: string, init?: RequestInit): Promise<T> {

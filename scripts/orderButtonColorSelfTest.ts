@@ -67,10 +67,6 @@ check('[색-4] 주문 버튼에 bg-bearish/15 · bg-accent/15 글자 0곳', !ord
 const button = read('src/components/ui/Button.tsx');
 check('[색-4] 공용 Button 의 buy · sell 이 같은 정의를 씀', button.includes('buy: ORDER_BUY_COLOR') && button.includes('sell: ORDER_SELL_COLOR'));
 
-const surge = read('src/components/surge/SurgeCard.tsx');
-// 카드 단추는 목록(`{ key, label, onClick, buy }`)으로 그린다(47afa2a 부터) — 「모의 매수」 줄의 동작 · 표시와 그 단추가 `buy` 면 BUY_BUTTON 을 쓰는지 본다
-const surgeBuyRow = surge.split('\n').find((l) => l.includes("label: '모의 매수'")) ?? '';
-check('[119-9] 「모의 매수」 = 매수 색 정의(ORDER_BUY_COLOR) · 글자 · 동작 그대로', /const BUY_BUTTON = `[^`]*\$\{ORDER_BUY_COLOR\}`/.test(surge) && surgeBuyRow.includes('onPaperBuy(detection.symbol, detection.priceAtDetection)') && surgeBuyRow.includes('buy: true') && surge.includes('className={a.buy ? BUY_BUTTON : BUTTON}'));
 
 const playwrightTests = ['scripts/orderButtonColorSelfTest.ts', 'scripts/assetTradeUiSelfTest.ts', 'scripts/assetLockSelfTest.ts'].map(read);
 check('[121-8] Playwright 시험 셋 모두 브라우저 띄우기 · 닫기를 공용 시간 제한(browserStepGuard) 안에서', playwrightTests.every((t) => t.includes("guard.step('브라우저 띄우기'") && t.includes("guard.step('브라우저 닫기'") && t.includes('guard.mark(name)')));

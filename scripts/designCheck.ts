@@ -34,7 +34,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type Locator, type Page } from 'playwright';
 import { NAV_GROUPS, PAGE_TABS } from '../src/types/nav';
-import { rankingSample, usHaltsSample } from './fixtures/usHalts/screenSample';
 import { briefSample, daySample, daysSample, mismatchSample, outlookSample, statusSample } from './fixtures/marketBrief/screenSample';
 import { assetNewPlanSample, assetTradesSample, assetHistorySample, assetSheetFailureSample, assetSheetSample, assetStatusSample, assetSummaryFailureSample, assetSummarySample, planSheetSample } from './fixtures/asset/screenSample';
 import { CASH_SAMPLE_KIWOOM, cashViewSample } from './fixtures/asset/screenSample'; // v2.71.0 현금 자동 반영 장면
@@ -200,19 +199,6 @@ export function targets(): Target[] {
       hash: '#/ranking',
       open: async (page: Page) => { await page.waitForTimeout(1500); await hoverTip(page, page.getByRole('button', { name: /관심 목록에 추가$/ })); },
     },
-    {
-      name: 'tooltip-C-거래정지-시각',
-      hash: '#/ushalts',
-      before: async (page: Page) => {
-        await page.route('**/api/us-halts', (r) => r.fulfill({ json: usHaltsSample(Date.now(), true, 3) }).catch(() => {}));
-        await page.route('**/api/rankings/live**', (r) => r.fulfill({ json: rankingSample(new URL(r.request().url()).searchParams.get('kind') as 'gainers', Date.now()) }).catch(() => {}));
-      },
-      open: async (page: Page) => { await page.waitForTimeout(1200); await hoverTip(page, page.getByRole('cell', { name: /\d{1,2}:\d{2}/ }).first().locator('span[data-tip]')); },
-      after: async (page: Page) => {
-        await page.unroute('**/api/us-halts');
-        await page.unroute('**/api/rankings/live**');
-      },
-    },
     { name: 'dialog-자동매매설정-고급', hash: '#/portfolio/paper', open: async (page) => { await openAccountSettings(page); await expandAdvanced(page); } },
     { name: 'backtest-고급', hash: '#/backtest', open: expandAdvanced },
     // 계좌 상세 윗줄의 [입금] · [출금] 창(v2.52.0) — 금액을 넣은 모양으로 잰다. 출금은 출금할 수 있는 돈보다 많이 넣어 막힌 모양
@@ -279,8 +265,8 @@ export function targets(): Target[] {
         await page.waitForTimeout(1500);
       },
     },
-    // v2.68.3 — 탭 줄 아래 가림 띠(공용 ScrollTopShade): 매수 판단 · 급등 탐지 · 검증 기록을 스크롤해 첫 칸 아래 끝이 위 끝 3px 아래에 오게(내용이 짧으면 끝에 빈 칸을 붙여 스크롤이 생기게)
-    ...(['#/swing/list', '#/surge/list', '#/records/analysis'] as const).map((hash) => ({
+    // v2.68.3 — 탭 줄 아래 가림 띠(공용 ScrollTopShade): 매수 판단 · 검증 기록을 스크롤해 첫 칸 아래 끝이 위 끝 3px 아래에 오게(내용이 짧으면 끝에 빈 칸을 붙여 스크롤이 생기게)
+    ...(['#/swing/list', '#/records/analysis'] as const).map((hash) => ({
       name: `${hash.split('/')[1]}-스크롤탭줄`,
       hash,
       open: async (page: Page) => {
@@ -291,7 +277,7 @@ export function targets(): Target[] {
           const pad = document.createElement('div');
           pad.style.height = '1500px';
           sc.appendChild(pad);
-          // 첫 칸 — 탭 내용을 감싼 상자(급등 탐지 · 검증 기록)면 그 안의 첫 칸
+          // 첫 칸 — 탭 내용을 감싼 상자(검증 기록)면 그 안의 첫 칸
           const wrap = sc.children[1] as HTMLElement | undefined;
           const first = wrap && wrap.getBoundingClientRect().height > 300 ? ((wrap.firstElementChild as HTMLElement | null) ?? wrap) : wrap;
           if (first) sc.scrollTop = first.getBoundingClientRect().bottom - sc.getBoundingClientRect().top - 3;
@@ -301,15 +287,14 @@ export function targets(): Target[] {
     })),
     { name: 'records-analysis-성적표', hash: '#/records/analysis', open: async (page) => { await page.waitForTimeout(1200); await page.getByRole('radio', { name: '성적표' }).click().catch(() => page.getByRole('button', { name: '성적표' }).click()); await page.waitForTimeout(1500); } },
     { name: 'nav-퀀트접힘', hash: '#/rules', open: click(/^퀀트/) },
-    // 실험실은 소메뉴 「급등 탐지」 를 보인다(펼친 메뉴 · 접힌 메뉴 플라이아웃)
-    { name: 'nav-실험실-펼침', hash: '#/surge/list' },
+    // 접힌 메뉴 플라이아웃(소메뉴 넷인 퀀트)
     {
-      name: 'nav-접힌메뉴-실험실',
+      name: 'nav-접힌메뉴-퀀트',
       hash: '#/rules',
       open: async (page: Page) => {
         await page.getByRole('button', { name: '메뉴 접기' }).click();
         await page.waitForTimeout(400);
-        await page.getByRole('navigation').getByRole('button', { name: '실험실', exact: true }).hover();
+        await page.getByRole('navigation').getByRole('button', { name: '퀀트', exact: true }).hover();
         await page.waitForTimeout(400);
       },
     },
@@ -386,7 +371,7 @@ export function targets(): Target[] {
         await page.waitForTimeout(700);
       },
     },
-    // v2.72.2 — 저장하지 않고 나갈 때 묻기(규칙 창 Esc · 급등 탐지 설정에서 다른 메뉴) · 막는 로딩(급등 탐지 설정 저장 중 — 5초 늦춤)
+    // v2.72.2 — 저장하지 않고 나갈 때 묻기(규칙 창 Esc)
     {
       name: 'leave-규칙창-묻기',
       hash: '#/rules',
@@ -395,36 +380,6 @@ export function targets(): Target[] {
         await page.getByRole('dialog', { name: '새 규칙 만들기' }).getByRole('textbox').first().fill('점검 규칙');
         await page.keyboard.press('Escape');
         await page.waitForTimeout(500);
-      },
-    },
-    {
-      name: 'leave-급등설정-묻기',
-      hash: '#/surge/settings',
-      open: async (page: Page) => {
-        await page.getByRole('spinbutton').and(page.locator(':enabled')).first().fill('77');
-        await page.getByRole('navigation').getByRole('button', { name: '증시 일정', exact: true }).first().click();
-        await page.waitForTimeout(500);
-      },
-      after: async (page: Page) => {
-        // 바꾼 값을 버리고 떠난다(다음 장면의 주소 바꾸기가 묻지 않게)
-        await page.evaluate(() => (location.hash = '#/home'));
-        await page.getByRole('dialog', { name: '저장하지 않고 닫을까요?' }).getByRole('button', { name: '저장하지 않고 닫기' }).click({ timeout: 3000 }).catch(() => {});
-      },
-    },
-    {
-      name: 'block-급등설정-저장중',
-      hash: '#/surge/settings',
-      before: async (page: Page) => {
-        await page.route('**/api/surge/settings', async (r) => {
-          if (r.request().method() === 'GET') return r.continue().catch(() => undefined);
-          await new Promise((res) => setTimeout(res, 5000));
-          await r.continue().catch(() => undefined);
-        });
-      },
-      after: (page: Page) => page.unroute('**/api/surge/settings'),
-      open: async (page: Page) => {
-        await page.getByRole('button', { name: '설정 저장' }).click();
-        await page.waitForTimeout(700);
       },
     },
     {
@@ -501,22 +456,6 @@ export function targets(): Target[] {
         await page.evaluate((v) => localStorage.setItem('alphascope.heatmapView', JSON.stringify({ ...v, period: '1d', off: { market: [], watch: [] }, watchSize: 'cap' })), v);
       },
       open: (page: Page) => pickMarket(page, market),
-    })),
-    // 거래정지 — 긴 종목명 · 긴 사유 · 순위 칸까지 모든 칸 한 줄인지(가짜 응답 — DB · Nasdaq · 토스 그대로). 「상위」(기본) · 「전체」(순위 칸 없음) · 「급상승」 · 정규장 밖
-    // 「며칠째9」 = 장기 정지 9줄(5줄 칸 + 칸 안 스크롤 · v2.58.1)
-    ...([['예시', 'top', true, 3], ['전체', 'all', true, 3], ['급상승', 'gainers', true, 3], ['정규장밖', 'top', false, 3], ['며칠째9', 'top', true, 9]] as const).map(([label, view, regular, ongoing]) => ({
-      name: `ushalts-${label}`,
-      hash: '#/ushalts',
-      before: async (page: Page) => {
-        await page.evaluate((v) => localStorage.setItem('alphascope.usHaltsView.v2', JSON.stringify({ view: v, top: 10 })), view);
-        await page.route('**/api/us-halts', (r) => r.fulfill({ json: usHaltsSample(Date.now(), regular, ongoing) }).catch(() => {}));
-        await page.route('**/api/rankings/live**', (r) => r.fulfill({ json: rankingSample(new URL(r.request().url()).searchParams.get('kind') as 'gainers', Date.now()) }).catch(() => {}));
-      },
-      after: async (page: Page) => {
-        await page.unroute('**/api/us-halts');
-        await page.unroute('**/api/rankings/live**');
-        await page.evaluate(() => localStorage.removeItem('alphascope.usHaltsView.v2'));
-      },
     })),
     // 오늘 시황 — 채워진 브리핑(오전판 · 오후판) · AI 없음(데이터만) · 진행 중(가짜 응답 — DB · Gemini 그대로)
     ...(

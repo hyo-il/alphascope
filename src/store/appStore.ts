@@ -99,7 +99,7 @@ interface AppState {
    */
   goHome: (opts?: { replace?: boolean }) => void;
   /**
-   * 차트 아래 「AI 분석」 탭을 열어 달라는 요청 번호 — 「AI 분석」 화면을 없애면서 옛 주소 `#/analysis`·급등 탐지 [분석] 이
+   * 차트 아래 「AI 분석」 탭을 열어 달라는 요청 번호 — 「AI 분석」 화면을 없애면서 옛 주소 `#/analysis` 가
    * 차트로 가며 그 탭을 연다. `ChartBottomTabs` 가 번호가 바뀌는 것을 보고 탭을 바꾼다(탭 상태는 그 컴포넌트 안에 있다).
    */
   chartAiRequest: number;
