@@ -1,6 +1,6 @@
 /**
  * 자산 시트 점검(v2.65.1 · 114차 B) — `npm run -s asset:check-sheet -- --sheet <시트 ID>` · **읽기만**(구글 `values:batchGet` 값 1번 · 수식 1번).
- * 원본 시트로 바꾸기 전에(오라클에서) 「이 시트를 앱에 연결해도 되나」 를 칸마다 「맞음 / 다름」 으로 보인다.
+ * 시트를 연결하거나 바꾸기 전에(오라클에서) 「이 시트를 앱에 연결해도 되나」 를 칸마다 「맞음 / 다름」 으로 보인다.
  *
  * - 시트: `--sheet <ID>`(또는 `--sheet=<ID>`) · 없으면 `.env` 의 `ASSET_SHEET_ID`. 열쇠: `.env` 의 `GOOGLE_SA_KEY_FILE`.
  * - 보는 칸은 모두 `server/asset/sheetLayout.ts` 한 곳에서 가져온다(새 목록을 손으로 적지 않는다):
