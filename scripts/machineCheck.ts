@@ -32,6 +32,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'dotenv';
 import Database from 'better-sqlite3';
+import { codeState, markPassed, recordFor, reportLine } from './lib/checkPass';
 import { ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, packageJsonScriptsOnly, planBatches, selectChanged, splitTests, type Batch } from './lib/checkScope';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -511,6 +512,10 @@ async function main() {
   }
   const partial = opt.only || opt.from || opt.batch !== null || opt.changed !== null || opt.failed;
   const fullRun = !partial && !opt.quick && !opt.browserOnly && head.length === HEAD_STEPS.length;
+  // 통과 기록(`scripts/lib/checkPass.ts` — Stop 훅이 읽음): 빠른 검사 전부(`--quick`) · 전체 검사만 · 시작 때 코드 상태를 잡아 둔다
+  const passScope = !partial && opt.quick && head.length === HEAD_STEPS.length ? 'quick' : fullRun ? 'full' : null;
+  const startState = passScope ? codeState(ROOT) : null;
+  const t0 = Date.now();
 
   const steps: Step[] = [];
   if (head.includes('tsc app')) steps.push({ name: 'tsc app', kind: 'types', cmd: 'npx', args: ['tsc', '-p', 'tsconfig.app.json', '--noEmit'], test: false, browser: false });
@@ -606,6 +611,13 @@ async function main() {
   if (!fullRun) console.log(`\n오늘 쌓인 결과를 합친 표: npm run check:all -- ${scopeFlag ? `${scopeFlag} ` : ''}--summary`);
   console.log(`결과표: ${path.relative(ROOT, path.join(dir, 'summary.md'))} · ${path.relative(ROOT, ledgerPath(dir))}`);
   if (bad.length) console.log(`\n실패 · 시간 초과 ${bad.length}개: ${bad.map((b) => b.name).join(', ')}`);
+  if (passScope) {
+    const seconds = (Date.now() - t0) / 1000;
+    // 검사 도중 코드가 바뀌었으면(같은 값이 아니면) 남기지 않는다
+    const endState = !bad.length && startState ? codeState(ROOT) : null;
+    const marked = !!endState && endState.key === startState!.key && markPassed(ROOT, endState, passScope, Math.round(seconds));
+    console.log(`\n${reportLine(passScope, seconds, recordFor(ROOT).rec)}${bad.length ? '' : marked ? ' · 통과 기록 남김' : ' · 통과 기록 못 남김(검사 중 코드가 바뀜)'}`);
+  }
   process.exit(bad.length ? 1 : 0);
 }
 

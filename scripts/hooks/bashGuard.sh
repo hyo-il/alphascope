@@ -1,9 +1,12 @@
 #!/bin/bash
-# Claude Code PreToolUse(Bash) 훅 — 검사 · 시험 · 빌드 출력을 파이프로 자르는 명령을 막는다(v2.83.0 검사 줄이기 · CLAUDE.md 2-1).
+# Claude Code PreToolUse(Bash) 훅 하나 — 두 가지를 막는다(관리 루트 `docs/rules/훅.md`).
 #
-# 막는 것: 한 파이프 줄(;  &&  ||  줄바꿈으로 나뉜 조각)의 앞쪽에 `npm run` · `npx tsc` · `npx tsx scripts/` · `vite build` 가 있고,
-#          그 뒤 파이프(`|` · `|&`) 단계가 `tail` · `head` · `grep` · `sed` · `awk` 로 시작하는 명령.
-# 막으면: 이유 한 줄을 stderr 로 내고 종료 코드 2(Claude Code 가 실행하지 않음). 그 밖은 종료 코드 0(그대로 실행).
+# 1. 검사 출력 자르기(v2.83.0 · CLAUDE.md 2-1): 한 파이프 줄(;  &&  ||  줄바꿈으로 나뉜 조각)의 앞쪽에 `npm run` · `npx tsc` · `npx tsx scripts/` · `vite build` 가 있고,
+#    그 뒤 파이프(`|` · `|&`) 단계가 `tail` · `head` · `grep` · `sed` · `awk` 로 시작하는 명령.
+# 2. `rm` 에 글자 `*`(v2.92.1 · Work/CLAUDE.md 0-6 · 반복문 글롭도): 따옴표 안 글(커밋 메시지 · 문자열)과 heredoc 본문을 빼고, 명령 낱말로 `rm`(`/bin/rm` · `git rm` 포함)이
+#    있고 남은 글에 `*` 가 있으면 막음. `sh -c '…'` · `bash -c "…"` 안의 명령도 본다. `rm -f "${X:?}/a"` 처럼 `*` 없는 지우기는 통과.
+#    (`permissions.deny` 의 `Bash(...)` 에서 `*` 는 늘 「아무 글」 이라 글자 `*` 를 가리킬 수 없어 훅으로 막는다.)
+# 막으면: 이유 한 줄을 stderr 로 내고 종료 코드 2(Claude Code 가 실행하지 않음). 그 밖 · 읽지 못한 입력은 종료 코드 0(그대로 실행).
 # 설정: 관리 루트 `.claude/settings.json` 의 hooks.PreToolUse(matcher Bash) — 끄려면 그 줄을 지운다.
 # 시험: `npm run hooks:test`(scripts/hooksSelfTest.ts).
 set -u
@@ -55,11 +58,27 @@ function dropHeredocs(s) {
   }
   return out.join("\n");
 }
+// 2. rm + 글자 * — 따옴표 안 글을 뺀 명령에서 본다(`-c '…'` 안은 따로 다시 본다)
+function unquoted(c) {
+  return c.replace(/\x27[^\x27]*\x27/g, "\x27\x27").replace(/"(?:\\.|[^"\\])*"/g, "\"\"");
+}
+function rmGlob(c) {
+  if (!c) return false;
+  for (const m of c.matchAll(/-c\s+(["\x27])([\s\S]*?)\1/g)) if (rmGlob(m[2])) return true;
+  const s = unquoted(c);
+  if (!s.includes("*")) return false;
+  return s.split(/[\s;&|()`{}<>]+|\$\(/).filter(Boolean).some((w) => w === "rm" || /\/rm$/.test(w));
+}
+if (rmGlob(dropHeredocs(cmd))) {
+  process.stderr.write("`rm` 에 `*` 를 쓰지 않습니다(Work/CLAUDE.md 0-6 · 반복문 글롭도) — 지울 파일을 하나씩 적거나 \"${변수:?}\" 모양 경로를 쓰세요(scripts/hooks/bashGuard.sh · docs/rules/훅.md)\n");
+  process.exit(2);
+}
+// 1. 검사 출력 자르기
 for (const stages of split(dropHeredocs(cmd))) {
   const first = stages.findIndex((st) => CHECK.test(st));
   if (first < 0) continue;
   if (stages.slice(first + 1).some((st) => TRIM.test(st))) {
-    process.stderr.write("검사 출력은 자르지 않습니다 — `--summary` · `summary.md` 를 보세요(scripts/hooks/blockTrimmedChecks.sh · CLAUDE.md 2-1)\n");
+    process.stderr.write("검사 출력은 자르지 않습니다 — `--summary` · `summary.md` 를 보세요(scripts/hooks/bashGuard.sh · CLAUDE.md 2-1)\n");
     process.exit(2);
   }
 }
