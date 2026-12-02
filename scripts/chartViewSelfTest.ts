@@ -206,10 +206,11 @@ async function open(browser: Browser, size: { width: number; height: number }, _
   return { page, ctx, errors };
 }
 
-/** 차트 위 종목 검색 칸에 코드를 넣고 Enter — 캔들이 다 들어올 때까지 */
+/** 제목 줄 [종목 찾기] 창(v2.89.0 — 1280 이상은 화면 안 검색칸 없음)에 코드를 넣고 Enter — 캔들이 다 들어올 때까지 */
 async function choose(page: Page, symbol: string) {
-  const input = page.getByPlaceholder('종목명 또는 티커').first();
   await guard.step(`종목 고르기 ${symbol}`, async () => {
+    await page.getByTestId('title-bar').getByRole('button', { name: '종목 찾기' }).click();
+    const input = page.getByRole('dialog', { name: '종목 찾기' }).getByRole('textbox', { name: '종목명 또는 티커' });
     await input.fill(symbol);
     await input.press('Enter');
     await page.getByTestId('candle-chart').waitFor({ timeout: 30_000 });
@@ -781,7 +782,8 @@ try {
       const keepHit = { x: b0.x + b0.w * 0.6, y: b0.y + b0.h * 0.88 };
       const closes: [string, () => Promise<void>][] = [
         ['Esc', () => page.keyboard.press('Escape')],
-        ['바깥 누르기', () => page.mouse.click(5, 5)],
+        // 바깥 = 제목 줄 제목 글(누름 동작 없음) — 맨 위 (5,5) 는 v2.89.0 부터 누르면 시황 창이 열리는 시황 띠라 그 덮개가 다음 장면을 막는다
+        ['바깥 누르기', () => page.getByTestId('title-bar').getByRole('heading').click()],
         ['휠', async () => { await page.mouse.move(b0.x + b0.w * 0.5, b0.y + b0.h * 0.5); await page.mouse.wheel(0, 40); }],
       ];
       for (const [name, act] of closes) {
@@ -791,10 +793,11 @@ try {
         const opened = await menu.isVisible();
         await act();
         await page.waitForTimeout(250);
-        check(`[132-3] ${w}px — 메뉴는 ${name}에 닫힘(그림은 남음)`, opened && !(await menu.isVisible()) && (await others()));
+        const left = await menu.isVisible();
+        check(`[132-3] ${w}px — 메뉴는 ${name}에 닫힘(그림은 남음)`, opened && !left && (await others()), `열림 ${opened} · 닫은 뒤 보임 ${left}`);
       }
       // 화면 끝 — 오른쪽 아래 끝에서 연 메뉴 · 왼쪽 위 끝에서 고른 「삭제」 버튼도 칸 안
-      await page.mouse.click(5, 5);
+      await page.getByTestId('title-bar').getByRole('heading').click(); // 고른 것 풀기 — 맨 위 (5,5) 는 시황 띠(v2.89.0)
       await draw(page, '추세선', 2, [0.005, 0.02], [0.99, 0.97]);
       const edgeId = await probe(page, (p) => p.drawings.getAllDrawings().find((d) => d.type === 'trend-line')?.id ?? '');
       await page.mouse.click(b0.x + b0.w * 0.006, b0.y + b0.h * 0.025);
@@ -810,12 +813,15 @@ try {
       await page.mouse.click(keepHit.x + 40, keepHit.y);
       await page.waitForTimeout(250);
       const sel = await selectedType(page);
-      const input = page.getByPlaceholder('종목명 또는 티커').first();
-      await input.click();
+      // 1280 이상은 화면 안 검색칸이 없어(v2.89.0) 제목 줄 [종목 찾기] 창의 입력 칸에서 친다
+      await page.getByTestId('title-bar').getByRole('button', { name: '종목 찾기' }).click();
+      const input = page.getByRole('dialog', { name: '종목 찾기' }).getByRole('textbox', { name: '종목명 또는 티커' });
+      await input.fill('000660');
       await input.press('End');
       await input.press('Backspace');
       await input.press('Delete');
       check(`[132-3] ${w}px — 입력 칸에서 Backspace · Delete 는 그림을 지우지 않음`, sel === 'horizontal-line' && (await others()), String(sel));
+      await page.getByRole('dialog', { name: '종목 찾기' }).getByRole('button', { name: '닫기' }).click();
 
       // 다시 열어도 없음 — 다 지운 뒤 새로 열기(지운 그림이 되살아나지 않음)
       await page.getByRole('button', { name: '모두 삭제', exact: true }).click();

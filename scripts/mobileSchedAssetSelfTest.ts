@@ -404,12 +404,16 @@ try {
       els.map((e) => {
         const r = e.getBoundingClientRect();
         const a = getComputedStyle(e, '::after');
-        return { name: e.getAttribute('aria-label'), top: Math.round(r.top), hit: Math.min(Math.max(r.width, parseFloat(a.width) || 0), Math.max(r.height, parseFloat(a.height) || 0)) };
+        return { name: e.getAttribute('aria-label'), top: Math.round(r.top), mid: Math.round(r.top + r.height / 2), hit: Math.min(Math.max(r.width, parseFloat(a.width) || 0), Math.max(r.height, parseFloat(a.height) || 0)) };
       }),
     );
     const time = (await page.getByTestId('asset-phone-head').innerText()).trim();
-    check('[158-4] 402 머리 한 줄 — 왼쪽 「읽은 시각」 · 오른쪽 [연금 포함] [다시 읽기] [잠그기] [설정] · 같은 줄 · 누르는 칸 44', btns.map((b) => b.name).join('|') === '연금 포함|다시 읽기|잠그기|설정' && new Set(btns.map((b) => b.top)).size === 1 && btns.every((b) => b.hit >= 44) && /^읽은 시각\s+\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(time) && Boolean(head && head.h <= 44), JSON.stringify({ btns, time, head }));
-    check('[158-136] 402 「연금 포함 · 읽은 시각」 줄 한 줄 · 아이콘이 다음 줄로 내려가지 않음 [점검 136]', new Set(btns.map((b) => b.top)).size === 1 && Boolean(head && head.h <= 44), JSON.stringify(head));
+    // v2.88.0 — 왼쪽은 「읽은 시각 HH:MM」 + [?](읽은 날짜 — 날짜는 그 안) 한 줄. [?] 는 작은 단추라 윗변 대신 가운데 높이를 아이콘 단추와 견준다
+    const tipBtn = btns.find((b) => b.name === '읽은 날짜');
+    const icons = btns.filter((b) => b.name !== '읽은 날짜');
+    const oneLine = new Set(icons.map((b) => b.top)).size === 1 && Boolean(tipBtn && Math.abs(tipBtn.mid - icons[0].mid) <= 1) && Boolean(head && head.h <= 44);
+    check('[158-4] 402 머리 한 줄 — 왼쪽 「읽은 시각」 + [?] · 오른쪽 [연금 포함] [다시 읽기] [잠그기] [설정] · 같은 줄 · 누르는 칸 44', btns.map((b) => b.name).join('|') === '읽은 날짜|연금 포함|다시 읽기|잠그기|설정' && oneLine && btns.every((b) => b.hit >= 44) && /^읽은 시각\s+\d{2}:\d{2}/.test(time), JSON.stringify({ btns, time, head }));
+    check('[158-136] 402 「연금 포함 · 읽은 시각」 줄 한 줄 · 아이콘이 다음 줄로 내려가지 않음 [점검 136]', oneLine, JSON.stringify(head));
     const pen = page.getByTestId('asset-phone-head').getByRole('button', { name: '연금 포함' });
     const before = await pen.getAttribute('aria-pressed');
     await pen.click();

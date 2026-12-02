@@ -395,7 +395,8 @@ try {
   {
     const FILES = execFileSync('git', ['grep', '-l', '<table', '--', 'src/components'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter((f) => f && !f.endsWith('ui/ScrollTable.tsx'));
     const bare = FILES.filter((f) => /overflow-x-auto/.test(fs.readFileSync(path.join(root, f), 'utf8')));
-    check(`[148-11] 표가 있는 파일 ${FILES.length}개에 맨 overflow-x-auto 0`, FILES.length >= 32 && bare.length === 0, bare.join(', '));
+    // 하한 31 — v2.92.0 에 급등 탐지 · 거래정지 화면(표가 있던 파일 둘)을 지움(33 → 31)
+    check(`[148-11] 표가 있는 파일 ${FILES.length}개에 맨 overflow-x-auto 0`, FILES.length >= 31 && bare.length === 0, `파일 ${FILES.length}개 · ${bare.join(', ')}`);
     const lint = spawnSync('npx', ['tsx', 'scripts/designLint.ts'], { cwd: root, encoding: 'utf8' });
     check('[148-11] design:lint 통과(「맨 overflow-x-auto 표」 · 「미는 표 아님」 0)', lint.status === 0 && !/맨 overflow-x-auto 표|미는 표 아님/.test(lint.stdout), lint.stdout.split('\n').slice(-3).join(' '));
   }

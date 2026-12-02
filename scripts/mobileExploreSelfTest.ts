@@ -16,7 +16,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
-import { chasuChanged, chasuLabel, chasuPatch, chasuUntracked, type Chasu } from './lib/chasuRange';
+import { chasuChanged, chasuEnd, chasuLabel, chasuPatch, chasuUntracked, type Chasu } from './lib/chasuRange';
 import { stockNamesReply } from './lib/stockNamesReply';
 import { TEST_SERVER_SWITCHES } from './lib/testServerEnv';
 import { outputDirFor } from '../server/diagnose/report';
@@ -268,8 +268,12 @@ await part('2 · 6. 1280 그대로 · 바뀐 파일', async () => {
   const trade = ['server', 'python', 'db', 'src/services/toss', 'src/utils/marketBrief.ts', 'src/types/ranking.ts', 'src/types/marketBrief.ts'];
   const changed = [...chasuChanged(root, CHASU, trade), ...chasuUntracked(root, CHASU, trade)];
   check('[6] 서버 · 시세 · 시황 · 순위 · 매매 코드 바뀐 파일 = server/diagnose/report.ts 하나', changed.length === 1 && changed[0] === 'server/diagnose/report.ts', changed.join(', '));
-  // 그 파일의 바뀐 줄은 outputDir() · outputDirFor() 안뿐
-  const after = fs.readFileSync(path.join(root, 'server/diagnose/report.ts'), 'utf8').split('\n');
+  // 그 파일의 바뀐 줄은 outputDir() · outputDirFor() 안뿐 — 줄 번호는 그 차수 끝 커밋의 파일로 잰다(뒤 차수가 같은 파일을 고쳐도 걸리지 않게 · chasuRange 머리)
+  const end = chasuEnd(root, CHASU);
+  const after = (end
+    ? spawnSync('git', ['show', `${end}:server/diagnose/report.ts`], { cwd: root, encoding: 'utf8' }).stdout
+    : fs.readFileSync(path.join(root, 'server/diagnose/report.ts'), 'utf8')
+  ).split('\n');
   const from = after.findIndex((l) => l.includes('* 출력 위치 — 맥은 관리 루트'));
   const to = after.findIndex((l, i) => i > from && l.startsWith('export class EngineDownError'));
   const hunks = [...chasuPatch(root, CHASU, ['server/diagnose/report.ts']).matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)].map((m) => [Number(m[1]), Number(m[1]) + Number(m[2] ?? 1)]);

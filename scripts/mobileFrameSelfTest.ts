@@ -169,7 +169,9 @@ try {
     await overlay.waitFor({ timeout: 5000 });
     await page.waitForTimeout(300);
     const after = await box(page, '[data-layout-body]');
-    check('[146-4] [메뉴 펼치기] → 덮개 메뉴 156 · 본문 폭 · 자리 그대로', (await overlay.boundingBox())?.width === 156 && JSON.stringify(before) === JSON.stringify(after), `${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+    // 덮개 메뉴 폭 200 — v2.88.0 에 156 → 200(로고 [홈으로] 와 [닫기] 의 누르는 칸 44 겹침 없앰 · SideNav)
+    const overlayW = (await overlay.boundingBox())?.width;
+    check('[146-4] [메뉴 펼치기] → 덮개 메뉴 200 · 본문 폭 · 자리 그대로', overlayW === 200 && JSON.stringify(before) === JSON.stringify(after), `메뉴 폭 ${overlayW} · ${JSON.stringify(before)} → ${JSON.stringify(after)}`);
     // 큰 화면 펼친 메뉴와 같은 동작 — 다른 대메뉴를 누르면 그 묶음의 화면으로 바로 간다(같은 이동 함수)
     await overlay.getByRole('button', { name: '퀀트' }).click();
     await page.waitForTimeout(600);

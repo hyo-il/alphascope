@@ -3,7 +3,7 @@
  * 화면 정리 시험(122차 · v2.67.3) — `npm run uitidy:test` · ⚠️ `DB_PATH=<사본>` 으로만 돈다(맨 첫 import).
  *
  * 지시서 「꼭 지킬 동작」(시험 이름 앞의 [122-n]): 비교 검색칸 안내 글자 잘림 · 관심 목록 말 「폴더」 · 저장 값 그대로 · 체크박스 세로 가운데 · 규칙 칸 왼쪽 끝.
- * 123차 · v2.67.4([123-n]): 규칙 창 고급 설정이 저장 줄에 가리지 않음 · 다른 창 모양 그대로 · 시황 줄 간격 · 「VIX 공포지수」 한 줄 · 카드 높이.
+ * 123차 · v2.67.4([123-n]): 규칙 창 고급 설정이 저장 줄에 가리지 않음 · 다른 창 모양 그대로(시황 줄 [123-3] · [123-4] 는 v2.89.0 에 그 카드 줄을 지워 뺌).
  * 124차 · v2.68.0([124-6]): 규칙 창 고급 설정을 펼치면 그 자리로 스크롤 · 접을 때 · 처음 열 때는 안 함 · 동작 줄이기면 바로.
  * 127차 · v2.68.3([127-2]): 매수 판단 · 검증 기록 탭 줄 아래 가림 띠(공용 `ui/ScrollTopShade`) — 맨 위 겹침 0 · 스크롤 때 잘린 끝 덮음.
  * 131차 · v2.69.3([131-1]): 오른쪽 패널 관심 · 최근 · 계좌 탭 x 같음 · 「계좌」 탭 톱니 자리는 누를 수 없는 빈 자리 · 관심 탭 톱니 그대로 열림.
@@ -457,40 +457,8 @@ try {
       }
     }
 
-    // 123차 — 시황 줄
-    {
-      const { page, ctx } = await open(browser, '#/rules', size);
-      const cards = page.locator('section:has(> div > h2:text-is("시황")) article');
-      await cards.nth(6).waitFor({ timeout: 10_000 });
-      const rows = await cards.evaluateAll((els) => els.map((el) => {
-        const [name, value, change] = [...el.querySelectorAll('p')] as HTMLElement[];
-        const box = (n: HTMLElement) => {
-          const r = document.createRange();
-          r.selectNodeContents(n);
-          return r;
-        };
-        const svg = el.querySelector('svg') as SVGElement;
-        const nameLines = new Set([...box(name).getClientRects()].map((x) => Math.round(x.top))).size;
-        const textRight = Math.max(...[name, value, change].map((n) => box(n).getBoundingClientRect().right));
-        return {
-          name: name.textContent, value: value.textContent, change: change.textContent, nameLines,
-          valueGap: svg.getBoundingClientRect().left - box(value).getBoundingClientRect().right,
-          textGap: svg.getBoundingClientRect().left - textRight,
-          svgW: svg.getBoundingClientRect().width, cardRight: el.getBoundingClientRect().right - svg.getBoundingClientRect().right,
-          h: el.getBoundingClientRect().height,
-        };
-      }));
-      console.log(`      측정 ${size.width}px — ${rows.map((r) => `${r.name}: 간격 ${r.textGap.toFixed(1)} · 차트 ${r.svgW.toFixed(0)} · 줄 ${r.nameLines} · 높이 ${r.h}`).join(' | ')}`);
-      const usd = rows.find((r) => r.name === 'USD/KRW');
-      const vix = rows.find((r) => r.name === 'VIX 공포지수');
-      check(`[123-3] ${size.width}px — USD/KRW 금액 ↔ 미니 차트 ≥ 4px`, !!usd && usd.valueGap >= 4, JSON.stringify(usd));
-      check(`[123-3] ${size.width}px — 모든 카드 글자 ↔ 미니 차트 ≥ 4px`, rows.length === 7 && rows.every((r) => r.textGap >= 4), JSON.stringify(rows.map((r) => r.textGap)));
-      check(`[123-3] ${size.width}px — 「VIX 공포지수」 한 줄(이름 그대로)`, vix?.nameLines === 1, JSON.stringify(vix));
-      check(`[123-3] ${size.width}px — 카드 높이 모두 같음`, new Set(rows.map((r) => r.h)).size === 1, JSON.stringify(rows.map((r) => r.h)));
-      check(`[123-3] ${size.width}px — 미니 차트가 카드 안에 보임(20px 이상 — 네 자리 등락이 난 가장 긴 숫자 기준)`, rows.every((r) => r.svgW >= 20 && r.cardRight >= 0), JSON.stringify(rows.map((r) => r.svgW)));
-      check(`[123-4] ${size.width}px — 시황 숫자 · 등락 표시 그대로`, usd?.value === '₩1,456.78' && usd.change === '—' && vix?.value === '16.32' && vix.change === '−0.45 (−2.68%)' && rows[3].value === '23,500.12' && rows[3].change === '−1,234.56 (−4.99%)', JSON.stringify(rows));
-      await ctx.close();
-    }
+    // 123차 시황 줄([123-3] 간격 · 한 줄 · 높이 · [123-4] 숫자 표시) — v2.89.0 에 1280 이상 시황 카드 줄(MarketOverview)을 지우고
+    // 시황 띠 + 펼친 시황 창(폰 · 패드와 같은 창)으로 바꿔 잴 대상이 없다. 띠 · 창은 mobileframe:test [146-7] · desktop:test 가 본다.
 
     // 127차 — 탭 줄 아래 가림 띠(공용 ScrollTopShade) — 매수 판단 · 검증 기록
     for (const hash of ['#/swing/list', '#/records/target']) {

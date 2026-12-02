@@ -227,7 +227,8 @@ try {
         await page.keyboard.press('Tab');
         await page.waitForTimeout(60);
         const next = await tip(page);
-        await page.locator('body').click({ position: { x: 2, y: 2 } }).catch(() => {});
+        // 초점 빼기 — 제목 줄 제목 글(누름 동작 없음). 맨 위 (2,2) 는 v2.89.0 부터 누르면 시황 창이 열리는 시황 띠라 그 덮개가 뒤 장면을 막는다
+        await page.getByTestId('title-bar').getByRole('heading').click().catch(() => {});
         check(`[128-1] ${w}px — 초점이 다음 대상으로 옮겨 가면 그 툴팁으로(「다시 읽기」)`, next?.text === '다시 읽기', JSON.stringify(next));
       }
       // 긴 이름 — 잘렸을 때만
