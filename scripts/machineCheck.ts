@@ -616,7 +616,7 @@ async function main() {
     // 검사 도중 코드가 바뀌었으면(같은 값이 아니면) 남기지 않는다
     const endState = !bad.length && startState ? codeState(ROOT) : null;
     const marked = !!endState && endState.key === startState!.key && markPassed(ROOT, endState, passScope, Math.round(seconds));
-    console.log(`\n${reportLine(passScope, seconds, recordFor(ROOT).rec)}${bad.length ? '' : marked ? ' · 통과 기록 남김' : ' · 통과 기록 못 남김(검사 중 코드가 바뀜)'}`);
+    console.log(`\n${reportLine(passScope, seconds, recordFor(ROOT).rec)}${bad.length ? '' : marked ? ' · 통과 기록 남김' : !startState || !endState ? ' · 통과 기록 못 남김(git 상태를 읽지 못함)' : ' · 통과 기록 못 남김(검사 중 코드가 바뀜)'}`);
   }
   process.exit(bad.length ? 1 : 0);
 }

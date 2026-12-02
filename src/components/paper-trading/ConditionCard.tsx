@@ -38,7 +38,8 @@ export default function ConditionCard({
   useEffect(() => setOpen(false), [s.accountId]);
 
   return (
-    <Panel pad="sm" className="mx-3 my-2 space-y-2">
+    // 폰: 바깥 줄(탭 줄 · 자동매매 줄 · 「최근 판단」)은 스크롤 칸 안쪽 16 에서 시작 — 카드도 같은 왼쪽 끝(v2.92.1 · 1280 이상 그대로)
+    <Panel pad="sm" className="mx-3 my-2 space-y-2 phone:mx-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="shrink-0 text-xs font-semibold text-text-primary">지금 조건</p>
         <p className="min-w-0 text-caption text-text-secondary">

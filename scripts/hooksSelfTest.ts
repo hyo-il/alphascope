@@ -4,7 +4,7 @@
  * - Bash 실행 전 훅 `scripts/hooks/bashGuard.sh`: Claude Code 와 같은 모양의 입력(`{"tool_input":{"command":"…"}}`)으로
  *   ① 검사 출력 자르기 ② `rm` + 글자 `*` — 막을 명령은 종료 코드 2 · 막지 않을 명령은 0.
  * - Stop 훅 `scripts/hooks/stopCheck.ts`: 가짜 저장소 · 가짜 검사(`ALPHASCOPE_HOOK_TEST=1`)로 네 차례(통과 기록 같음 · 본 코드 통과 ·
- *   다시 일하는 중 같은 실패 · 그 밖 검사). 진짜 세션을 끝내는 시험은 하지 않는다. 가짜 저장소는 `reports/hooks-test/<pid>`(git 이 무시) · 끝나면 지운다.
+ *   다시 일하는 중 같은 실패 · 그 밖 검사). 진짜 세션을 끝내는 시험은 하지 않는다. 가짜 저장소는 `os.tmpdir()` 아래 `mkdtemp`(맥 `/var/folders/…/T` — `/tmp` 아님 · 다른 시험과 같은 자리 · 저장소가 iCloud 「문서」 안이라 저장소 안에 만들고 지우면 빈 폴더가 다시 생긴 적 있음) · 끝나면 지운다.
  * - 관리 루트 `.claude/settings.json` 이 보이는 자리(본 저장소)에서는 금지 4줄 · 두 훅 연결을 본다(scratch worktree 는 건너뜀).
  * - `~/.claude/settings.json` 해시가 시험 앞뒤로 그대로인지 본다(읽기만).
  */
@@ -50,15 +50,15 @@ const ALLOW = [
 
 for (const c of BLOCK) {
   const r = run(c);
-  check(`[B-훅 자르기] 막음(종료 2 · 안내 글): ${c}`, r.status === 2 && r.stderr.includes('검사 출력은 자르지 않습니다'), `종료 ${r.status} · ${r.stderr}`);
+  check(`[C-훅] 막음(종료 2 · 안내 글): ${c}`, r.status === 2 && r.stderr.includes('검사 출력은 자르지 않습니다'), `종료 ${r.status} · ${r.stderr}`);
 }
 for (const c of ALLOW) {
   const r = run(c);
-  check(`[B-훅 자르기] 통과(종료 0): ${c}`, r.status === 0 && r.stderr === '', `종료 ${r.status} · ${r.stderr}`);
+  check(`[C-훅] 통과(종료 0): ${c}`, r.status === 0 && r.stderr === '', `종료 ${r.status} · ${r.stderr}`);
 }
 {
   const r = spawnSync('bash', [HOOK], { input: 'not json', encoding: 'utf8' });
-  check('[B-훅 자르기] 읽지 못한 입력은 막지 않음(종료 0)', r.status === 0, `종료 ${r.status}`);
+  check('[C-훅] 읽지 못한 입력은 막지 않음(종료 0)', r.status === 0, `종료 ${r.status}`);
 }
 
 /** 막을 명령 — `rm` 에 글자 `*`(반복문 글롭 · `sh -c` 안 포함) */
@@ -78,9 +78,8 @@ for (const c of RM_ALLOW) {
 const userSettings = path.join(os.homedir(), '.claude', 'settings.json');
 const hashOf = (f: string) => (fs.existsSync(f) ? crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') : null);
 const userHashBefore = hashOf(userSettings);
-const work = path.join(root, 'reports', 'hooks-test', String(process.pid));
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'as-hooks-'));
 try {
-  fs.rmSync(work, { recursive: true, force: true });
   const repo = path.join(work, 'repo');
   fs.mkdirSync(repo, { recursive: true });
   const record = path.join(work, 'check-passed.json');
@@ -124,8 +123,6 @@ try {
   }
 } finally {
   fs.rmSync(work, { recursive: true, force: true });
-  const parent = path.dirname(work);
-  if (fs.existsSync(parent) && fs.readdirSync(parent).length === 0) fs.rmdirSync(parent);
 }
 check('[B-훅] 가짜 저장소 · 임시 파일 남지 않음', !fs.existsSync(work));
 

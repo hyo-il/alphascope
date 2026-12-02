@@ -40,11 +40,6 @@ export function marketDate(timestamp: number, symbol: string): string {
   return formatterOf(marketTimeZone(symbol)).format(new Date(timestamp));
 }
 
-/** 시장 시간대 기준 월(0~11) — "달이 바뀌는 첫 봉" 판정용 */
-export function marketMonth(timestamp: number, symbol: string): number {
-  return Number(marketDate(timestamp, symbol).slice(5, 7)) - 1;
-}
-
 // ── 장 마감 판정 (AI 채점 기준일) ──────────────────────────────────
 
 /** 정규장 마감 시각(현지, 자정부터 분) — 미국 16:00 ET · 국내 15:30 KST */

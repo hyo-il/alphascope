@@ -74,6 +74,7 @@ const split = splitTests(root, names);
     fs.mkdirSync(path.join(tmp, 'scripts', 'lib'), { recursive: true });
     fs.copyFileSync(path.join(root, 'scripts', 'machineCheck.ts'), path.join(tmp, 'scripts', 'machineCheck.ts'));
     fs.copyFileSync(path.join(root, 'scripts', 'lib', 'checkScope.ts'), path.join(tmp, 'scripts', 'lib', 'checkScope.ts'));
+    fs.copyFileSync(path.join(root, 'scripts', 'lib', 'checkPass.ts'), path.join(tmp, 'scripts', 'lib', 'checkPass.ts'));
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(tmp, 'node_modules'));
     fs.symlinkSync(path.join(root, 'python'), path.join(tmp, 'python')); // 지표 엔진 5002 가 없으면 띄운다(끝나면 스스로 끔)
     const mark = (n: string) => `import fs from 'node:fs';\nfs.writeFileSync(${JSON.stringify(path.join(tmp, 'ran'))} + '/${n}', '');\n`;
@@ -195,12 +196,13 @@ const split = splitTests(root, names);
 // ── v2.83.0 검사 줄이기 E1 ~ E6 ──
 const cli = path.join(root, 'node_modules/tsx/dist/cli.mjs');
 const kstDay = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
-/** 가짜 저장소 — machineCheck · checkScope 사본 + 가짜 시험(부르면 ran/<이름> 표시) + 사본 DB 자리 */
+/** 가짜 저장소 — machineCheck · checkScope · checkPass 사본 + 가짜 시험(부르면 ran/<이름> 표시) + 사본 DB 자리 */
 function fakeRepo(tag: string, tests: Record<string, { browser?: boolean; file?: string }>, extra: (dir: string) => void = () => {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `as-mc-${tag}-`));
   fs.mkdirSync(path.join(dir, 'scripts', 'lib'), { recursive: true });
   fs.copyFileSync(path.join(root, 'scripts', 'machineCheck.ts'), path.join(dir, 'scripts', 'machineCheck.ts'));
   fs.copyFileSync(path.join(root, 'scripts', 'lib', 'checkScope.ts'), path.join(dir, 'scripts', 'lib', 'checkScope.ts'));
+  fs.copyFileSync(path.join(root, 'scripts', 'lib', 'checkPass.ts'), path.join(dir, 'scripts', 'lib', 'checkPass.ts'));
   fs.symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'));
   fs.symlinkSync(path.join(root, 'python'), path.join(dir, 'python'));
   fs.mkdirSync(path.join(dir, 'ran'));

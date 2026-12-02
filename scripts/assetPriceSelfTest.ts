@@ -476,7 +476,8 @@ try {
     process.env.ASSET_PRICE_WRITE_ENABLED = 'true';
     process.env.ASSET_SYNC_ENABLED = 'true';
   }
-  check('[113-6] 시험 서버 끄는 스위치 8개 · ASSET_PRICE_WRITE_ENABLED=false 포함', Object.values(TEST_SERVER_SWITCHES).filter((v) => v === 'false').length === 8 && TEST_SERVER_SWITCHES.ASSET_PRICE_WRITE_ENABLED === 'false');
+  // v2.92.0 에서 거래정지 스위치(US_HALTS_ENABLED)를 지워 일곱(v2.92.1 — 기대값을 그때 고치지 않아 깨져 있었음)
+  check('[113-6] 시험 서버 끄는 스위치 7개 · ASSET_PRICE_WRITE_ENABLED=false 포함', Object.values(TEST_SERVER_SWITCHES).filter((v) => v === 'false').length === 7 && TEST_SERVER_SWITCHES.ASSET_PRICE_WRITE_ENABLED === 'false');
   // 주소 그대로 — 로그인 문지기 + 자산 문지기 + 라우트
   {
     fresh();
