@@ -23,6 +23,8 @@
  *  16. 차트 축 숫자 잘림 — 칸이 여럿인 차트의 오른쪽 축 글자가 칸 위아래 끝에 닿음 0(가격 칸 맨 아래 · 거래량 칸 맨 위 숫자가 경계에서 맞붙지 않게)
  *  `[data-measure-skip]` 안(업데이트 내역 같은 기록 글)은 12~14 를 재지 않는다
  * 결과: `<OUT>/report.md`(화면별 표) · `<OUT>/{1280,1920}/<이름>.png` · `<OUT>/result.json`.
+ * v2.92.1 — 1440 에서 기본 장면(화면 id — `scripts/lib/sceneList.ts` `planScenes`)을 찍으면 `<OUT>/scene-<화면 id>.png` + `<OUT>/장면목록.json`
+ *   (AgentOffice 기획서 그림) · OUT 이 버전 폴더면 새 폴더에 없는 장면을 옛 버전 폴더에서 복사해 합친다(옛 폴더 지우기는 `npm run design:prune`).
  *
  * 쓰는 법(테스트 서버를 띄운 뒤):
  *   DB_PATH=<사본 DB> npm run design:check            — 사본 DB 에 점검용 로그인 세션을 만든다
@@ -40,6 +42,7 @@ import { CASH_SAMPLE_KIWOOM, cashViewSample } from './fixtures/asset/screenSampl
 import { cashViewManualSample } from './fixtures/asset/screenSample'; // v2.72.0 직접 입출금 장면
 import { CHANGELOG } from '../src/data/changelog';
 import { sortDayRows } from '../src/utils/buyJudgeOrder';
+import { SCENE_SIZE, mergeOlder, planScenes, recordScenes, versionKey } from './lib/sceneList';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BASE = process.env.BASE ?? 'http://localhost:5180';
@@ -95,8 +98,9 @@ export function targets(): Target[] {
   for (const g of NAV_GROUPS) {
     for (const p of g.pages) {
       const tabs = (PAGE_TABS as unknown as Record<string, readonly { id: string; path: string }[]>)[p.id];
+      // v2.92.1 — 기본 장면(화면 id 이름 · 처음 연 모양 — 탭이 있는 화면은 탭 없는 주소 = 첫 탭) · 기획서 그림 `장면목록.json`(scripts/lib/sceneList.ts)
+      list.push({ name: p.id, hash: `#/${p.id}` });
       if (tabs?.length) for (const t of tabs) list.push({ name: `${p.id}-${t.path}`, hash: `#/${p.id}/${t.path}` });
-      else list.push({ name: p.id, hash: `#/${p.id}` });
     }
   }
   const click = (text: string | RegExp) => async (page: Page) => {
@@ -2708,6 +2712,8 @@ async function main() {
   const openContext = browser.newContext.bind(browser);
   browser.newContext = (o) => openContext(o?.viewport && o.viewport.width < 1280 ? { ...o, isMobile: true, hasTouch: true } : o);
   const all: { size: string; name: string; issues: { kind: string; detail: string }[]; console: string[] }[] = [];
+  const planNames = new Set(planScenes());
+  const sceneShots: Record<string, string> = {};
   for (const size of SIZES) {
     const dir = path.join(OUT, String(size.w));
     fs.mkdirSync(dir, { recursive: true });
@@ -2747,6 +2753,7 @@ async function main() {
       if (t.open) await t.open(page).catch((e) => consoleErrors.push(`창 열기 실패: ${String(e).slice(0, 120)}`));
       const issues = await page.evaluate(measure);
       await page.screenshot({ path: path.join(dir, `${t.name}.png`) });
+      if (size.w === SCENE_SIZE && planNames.has(t.name)) sceneShots[t.name] = path.join(dir, `${t.name}.png`);
       all.push({ size: String(size.w), name: t.name, issues, console: [...consoleErrors] });
       if (t.open) await page.keyboard.press('Escape').catch(() => {});
       if (t.after) await t.after(page).catch(() => {});
@@ -2785,6 +2792,13 @@ async function main() {
   }
   fs.writeFileSync(path.join(OUT, 'report.md'), md.join('\n'));
   fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify(all, null, 1));
+  // 기획서 그림 — 이번에 찍은 기본 장면 + (버전 폴더면) 옛 폴더에서 새 폴더에 없는 장면 복사
+  if (Object.keys(sceneShots).length || versionKey(path.basename(OUT))) {
+    const list = recordScenes(OUT, sceneShots);
+    const got = versionKey(path.basename(OUT)) ? mergeOlder(path.dirname(OUT), path.basename(OUT), 'copy') : [];
+    const count = Object.keys(list).length + got.length;
+    console.log(`장면목록.json — 이번에 찍은 기본 장면 ${Object.keys(sceneShots).length}개${got.length ? ` · 옛 폴더에서 합친 ${got.length}개` : ''} · 모두 ${count} / ${planNames.size}`);
+  }
   const total = all.reduce((n, r) => n + r.issues.length + r.console.length, 0);
   console.log(`\n디자인 측정 — 고칠 곳 ${total}건 · 보고서 ${path.relative(process.cwd(), path.join(OUT, 'report.md'))}`);
   process.exit(0);

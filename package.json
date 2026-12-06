@@ -50,6 +50,7 @@
     "heatmapsession:test": "tsx scripts/heatmapSessionSelfTest.ts",
     "design:lint": "tsx scripts/designLint.ts",
     "design:check": "tsx scripts/designCheck.ts",
+    "design:prune": "tsx scripts/designPrune.ts",
     "ussample:run": "tsx scripts/usCloseSampler.ts",
     "ussample:report": "tsx scripts/usCloseReport.ts",
     "ussample:test": "tsx scripts/usCloseSelfTest.ts",
@@ -113,6 +114,7 @@
     "tidy:test": "tsx scripts/tidySelfTest.ts",
     "machinecheck:test": "tsx scripts/machineCheckSelfTest.ts",
     "hooks:test": "tsx scripts/hooksSelfTest.ts",
+    "scenelist:test": "tsx scripts/sceneListSelfTest.ts",
     "designrules:test": "tsx scripts/designRulesSelfTest.ts"
   },
   "dependencies": {
