@@ -1,16 +1,20 @@
 /**
  * 검사 통과 기록 한 곳(v2.92.1) — `npm run check:quick` · `check:all`(`scripts/machineCheck.ts`)과 Stop 훅(`scripts/hooks/stopCheck.ts`)이 함께 쓴다.
  *
- * - 기록 = 그때의 코드 상태(HEAD + 커밋 안 된 바뀜 + 새 파일 내용)를 한 값(`key`)으로 줄인 것 · 범위 · 버전 · 걸린 시간.
+ * - 기록 = 그때의 코드 상태(검사가 보는 파일들 — git 이 추적하는 파일 + 무시 목록 밖 새 파일 — 의 **내용 해시** · 커밋 번호는 넣지 않음)를 한 값(`key`)으로
+ *   줄인 것 · 범위 · 버전 · 걸린 시간. 검사를 통과한 뒤 같은 내용을 커밋만 해도 같은 열쇠다(공통 일하는 법 7-1).
  *   Stop 훅은 지금 코드가 기록과 같으면 검사를 다시 돌리지 않는다(끝 점검의 마지막 검사와 두 번 돌지 않게 — 공통 일하는 법 7절).
- * - 자리: `<저장소>/reports/machine-check/check-passed.json`(`reports/` 는 `.gitignore` — 기록이 코드 상태 값에 섞이지 않는다).
- *   시험 실행(`ALPHASCOPE_HOOK_TEST=1`)은 `ALPHASCOPE_CHECK_PASS_FILE`(절대 경로 · 진짜 기록과 다른 파일)만 쓴다 · 없으면 쓰지도 읽지도 않음(null).
+ * - 자리: `<저장소>/reports/machine-check/check-passed.json` · Stop 훅 실행 기록 `hooks.log`(같은 폴더 · 최근 50줄) — `reports/` 는 `.gitignore`.
+ *   Stop 훅이 검사를 실제로 도는 동안만 「검사 중」 표시 `~/Library/Caches/Alphascope/checking/stop-<pid>.json`(끝 · 실패 · 시간 넘음 · 꺼짐에 지움).
+ *   시험 실행(`ALPHASCOPE_HOOK_TEST=1`)은 `ALPHASCOPE_CHECK_PASS_FILE`(절대 경로 · 진짜 기록과 다른 파일)만 쓴다 · 실행 기록 · 「검사 중」 은 그 옆 ·
+ *   없으면 쓰지도 읽지도 않음(null).
  * - git 은 읽기만(`--no-optional-locks` — 색인 파일도 고치지 않는다).
  * - 자세한 것: 관리 루트 `docs/rules/훅.md`.
  */
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export const TEST_ENV = 'ALPHASCOPE_HOOK_TEST';
@@ -47,26 +51,30 @@ function git(repo: string, args: string[]): Buffer | null {
   return r.stdout;
 }
 
-/** 지금 코드 상태 — git 이 아니거나 읽지 못하면 null */
+/**
+ * 지금 코드 상태 — 열쇠 = 검사가 보는 파일들(추적 파일 + 무시 목록 밖 새 파일)의 이름 · 내용 해시. 커밋 번호는 넣지 않는다.
+ * 지운 추적 파일은 「없음」 으로 셈(지운 것도 바뀜) · 링크는 가리키는 글. head · dirty 는 기록용. git 이 아니거나 읽지 못하면 null.
+ */
 export function codeState(repo: string): CodeState | null {
-  const head = git(repo, ['rev-parse', 'HEAD']);
-  const diff = git(repo, ['diff', 'HEAD', '--binary', '--no-ext-diff', '--no-color']);
-  const others = git(repo, ['ls-files', '--others', '--exclude-standard', '-z']);
-  if (!head || !diff || !others) return null;
+  const list = git(repo, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']);
+  const status = git(repo, ['status', '--porcelain', '-z', '--untracked-files=normal']);
+  if (!list || !status) return null;
+  const head = git(repo, ['rev-parse', '-q', '--verify', 'HEAD'])?.toString('utf8').trim() ?? '';
   const h = crypto.createHash('sha256');
-  h.update(head.toString('utf8').trim());
-  h.update('\0diff\0');
-  h.update(diff);
-  const untracked = others.toString('utf8').split('\0').filter(Boolean).sort();
-  for (const f of untracked) {
-    h.update(`\0new\0${f}\0`);
+  const files = [...new Set(list.toString('utf8').split('\0').filter(Boolean))].sort();
+  for (const f of files) {
+    h.update(`\0file\0${f}\0`);
+    const abs = path.join(repo, f);
     try {
-      h.update(fs.readFileSync(path.join(repo, f)));
+      const st = fs.lstatSync(abs);
+      if (st.isSymbolicLink()) h.update(`link\0${fs.readlinkSync(abs)}`);
+      else if (st.isFile()) h.update(fs.readFileSync(abs));
+      else h.update('(파일 아님)');
     } catch {
-      h.update('(읽지 못함)');
+      h.update('(없음)');
     }
   }
-  return { key: h.digest('hex'), head: head.toString('utf8').trim(), dirty: diff.length > 0 || untracked.length > 0 };
+  return { key: h.digest('hex'), head, dirty: status.length > 0 };
 }
 
 function readRecord(file: string | null): PassRecord {
@@ -128,4 +136,85 @@ export function reportLine(scope: Scope, seconds: number, rec: PassRecord): stri
   const name = scope === 'full' ? '전체(check:all)' : '빠른(check:quick)';
   const last = rec.lastFull?.version ? `v${rec.lastFull.version}` : '기록 없음(보고에 PROMPTS_INDEX 로 적음)';
   return `검사 범위 ${name} · 걸린 시간 ${Math.round(seconds)}초 · 마지막 전체 검사 ${last}`;
+}
+
+/** 「마지막 전체 검사」 한 줄 — `npm run check:all -- --last-full` 이 낸다(보고 줄 「마지막 전체 검사 v○」) */
+export function lastFullLine(rec: PassRecord): string {
+  const f = rec.lastFull;
+  return f?.version ? `마지막 전체 검사 v${f.version} · ${f.at} · 커밋 ${f.head.slice(0, 7)}` : '마지막 전체 검사 기록 없음';
+}
+
+// ───────── 나눠 돌린 전체 검사(v2.92.1) ─────────
+/** 날짜별 결과(`last.json`) 한 줄 — 그 단계를 돌린 코드 열쇠(`key` — 돌기 앞뒤 코드가 같을 때만 남김) */
+export interface LedgerEntry { result: string; key?: string }
+/**
+ * 「전체 통과」 인가 — 꼭 있어야 할 단계(타입 · 린트 · 빌드 + `:test` 전부)가 모두 통과이고 모두 같은 코드(`key`)에서 돌았나.
+ * `check:all` 을 `--batch` · `--failed` · `--only` 로 나눠 돌려도 같은 코드에서 모두 통과하면 참.
+ */
+export function fullCovered(entries: Record<string, LedgerEntry>, required: string[], key: string): { ok: boolean; missing: string[] } {
+  const missing = required.filter((n) => {
+    const e = entries[n];
+    return !e || e.result !== 'pass' || e.key !== key;
+  });
+  return { ok: required.length > 0 && missing.length === 0, missing };
+}
+
+// ───────── Stop 훅 실행 기록 · 「검사 중」 표시 ─────────
+export const HOOK_LOG_LINES = 50;
+/** 실행 기록 자리 — 통과 기록 옆 `hooks.log`(시험 실행은 가짜 기록 옆 · 없으면 null) */
+export function hookLogPath(repo: string, env: NodeJS.ProcessEnv = process.env): string | null {
+  const file = recordPath(repo, env);
+  return file ? path.join(path.dirname(file), 'hooks.log') : null;
+}
+function kst(d = new Date()): string {
+  return new Date(d.getTime() + 9 * 3600_000).toISOString().slice(0, 19).replace('T', ' ');
+}
+/** 한 번마다 한 줄(시작 · 끝 · 걸린 초 · 결과) — 최근 `HOOK_LOG_LINES` 줄만 둔다 */
+export function hookLog(repo: string, startedMs: number, result: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  const file = hookLogPath(repo, env);
+  if (!file) return false;
+  try {
+    const end = Date.now();
+    const line = `${kst(new Date(startedMs))} → ${kst(new Date(end))} · ${((end - startedMs) / 1000).toFixed(1)}초 · stop · ${result}`;
+    let lines: string[] = [];
+    try {
+      lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+    } catch {
+      lines = [];
+    }
+    lines.push(line);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, `${lines.slice(-HOOK_LOG_LINES).join('\n')}\n`);
+    fs.renameSync(tmp, file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 「검사 중」 폴더 — 진짜 = `~/Library/Caches/Alphascope/checking` · 시험 실행은 가짜 기록 옆 `checking`(없으면 null) */
+export function checkingDir(repo: string, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (!testing(env)) return path.join(os.homedir(), 'Library', 'Caches', 'Alphascope', 'checking');
+  const file = recordPath(repo, env);
+  return file ? path.join(path.dirname(file), 'checking') : null;
+}
+/** 검사를 실제로 돌릴 때만 `stop-<pid>.json`({pid, startedAt, limitSec}) — 임시 이름에 쓴 뒤 이름 바꾸기 · 자리 · 쓰기 실패는 null */
+export function startMarker(repo: string, limitSec: number, env: NodeJS.ProcessEnv = process.env): string | null {
+  const dir = checkingDir(repo, env);
+  if (!dir) return null;
+  const file = path.join(dir, `stop-${process.pid}.json`);
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(`${file}.tmp`, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), limitSec }));
+    fs.renameSync(`${file}.tmp`, file);
+    return file;
+  } catch {
+    return null;
+  }
+}
+/** 자기 표시만 지움(몇 번 불러도 됨) */
+export function endMarker(file: string | null): void {
+  if (!file) return;
+  for (const f of [file, `${file}.tmp`]) fs.rmSync(f, { force: true });
 }

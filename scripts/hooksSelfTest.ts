@@ -4,7 +4,9 @@
  * - Bash 실행 전 훅 `scripts/hooks/bashGuard.sh`: Claude Code 와 같은 모양의 입력(`{"tool_input":{"command":"…"}}`)으로
  *   ① 검사 출력 자르기 ② `rm` + 글자 `*` — 막을 명령은 종료 코드 2 · 막지 않을 명령은 0.
  * - Stop 훅 `scripts/hooks/stopCheck.ts`: 가짜 저장소 · 가짜 검사(`ALPHASCOPE_HOOK_TEST=1`)로 네 차례(통과 기록 같음 · 본 코드 통과 ·
- *   다시 일하는 중 같은 실패 · 그 밖 검사). 진짜 세션을 끝내는 시험은 하지 않는다. 가짜 저장소는 `os.tmpdir()` 아래 `mkdtemp`(맥 `/var/folders/…/T` — `/tmp` 아님 · 다른 시험과 같은 자리 · 저장소가 iCloud 「문서」 안이라 저장소 안에 만들고 지우면 빈 폴더가 다시 생긴 적 있음) · 끝나면 지운다.
+ *   다시 일하는 중 같은 실패 · 그 밖 검사) + v2.92.1 내용 해시 열쇠(커밋만 바뀌면 다시 안 돎) · 한도 넘김(막지 않음 · 검사 무리 꺼짐) · 실행 기록 50줄 ·
+ *   「검사 중」 파일(도는 동안만) · 캡처 중 건너뜀(가짜 프로세스 목록 `ALPHASCOPE_CAPTURE_PROCS` — 통과 · 본 코드 기록 안 남김). 진짜 세션을 끝내는 시험은 하지 않는다.
+ * - 고치기 전 훅(같은 `bashGuard.sh`): 캡처 중 Work 안 Edit · Write · MultiEdit 막힘 · 안 돌 때 통과 · Work 밖 통과(가짜 Work `ALPHASCOPE_WORK_ROOT`). 가짜 저장소는 `os.tmpdir()` 아래 `mkdtemp`(맥 `/var/folders/…/T` — `/tmp` 아님 · 다른 시험과 같은 자리 · 저장소가 iCloud 「문서」 안이라 저장소 안에 만들고 지우면 빈 폴더가 다시 생긴 적 있음) · 끝나면 지운다.
  * - 관리 루트 `.claude/settings.json` 이 보이는 자리(본 저장소)에서는 금지 4줄 · 두 훅 연결을 본다(scratch worktree 는 건너뜀).
  * - `~/.claude/settings.json` 해시가 시험 앞뒤로 그대로인지 본다(읽기만).
  */
@@ -14,7 +16,9 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-import { realRecordPath, recordPath } from './lib/checkPass';
+import { checkingDir, HOOK_LOG_LINES, realRecordPath, recordPath } from './lib/checkPass';
+import { captureFiles, matchCapture } from './lib/captureProcs';
+import { LIMIT_SEC, SETTINGS_TIMEOUT_SEC } from './hooks/stopCheck';
 
 const root = path.resolve(import.meta.dirname, '..');
 const HOOK = path.join(root, 'scripts/hooks/bashGuard.sh');
@@ -74,6 +78,41 @@ for (const c of RM_ALLOW) {
   check(`[B-훅②] 통과(종료 0): ${c}`, r.status === 0 && r.stderr === '', `종료 ${r.status} · ${r.stderr}`);
 }
 
+// ───────── ② 캡처 중 고치기 막기(v2.92.1 — 같은 bashGuard.sh · 가짜 Work · 가짜 프로세스 목록) ─────────
+{
+  const fakeWork = fs.mkdtempSync(path.join(os.tmpdir(), 'as-work-'));
+  try {
+    const capturing = '5150 node /x/node_modules/tsx/dist/cli.mjs scripts/designCheck.ts';
+    const edit = (tool: string, file: string, procs: string, cwd = fakeWork) =>
+      spawnSync('bash', [HOOK], { input: JSON.stringify({ tool_name: tool, cwd, tool_input: { file_path: file, old_string: 'a', new_string: 'b', content: 'c' } }), encoding: 'utf8', env: { ...process.env, ALPHASCOPE_HOOK_TEST: '1', ALPHASCOPE_WORK_ROOT: fakeWork, ALPHASCOPE_CAPTURE_PROCS: procs } });
+    const inside = path.join(fakeWork, 'Alphascope', 'CLAUDE.md');
+    for (const tool of ['Edit', 'Write', 'MultiEdit']) {
+      const r = edit(tool, inside, capturing);
+      check(`[훅② 캡처] 캡처 중 Work 안 ${tool} → 막힘(종료 2 · 「캡처가 끝난 뒤 고쳐 주세요」)`, r.status === 2 && r.stderr.includes('캡처가 끝난 뒤 고쳐 주세요'), `종료 ${r.status} · ${r.stderr}`);
+    }
+    const rel = edit('Edit', 'Alphascope/docs/a.md', capturing);
+    check('[훅② 캡처] 상대 경로도 cwd 기준으로 Work 안이면 막힘', rel.status === 2, `종료 ${rel.status}`);
+    for (const tool of ['Edit', 'Write']) {
+      const r = edit(tool, inside, '');
+      check(`[훅② 캡처] 캡처가 안 돌면 Work 안 ${tool} 통과(0)`, r.status === 0 && r.stderr === '', `종료 ${r.status} · ${r.stderr}`);
+    }
+    const other = edit('Edit', inside, '77 sh -c node scripts/check-pass.mjs start\n78 node scripts/designCheckHelper.ts');
+    check('[훅② 캡처] 다른 프로젝트 · 다른 이름 스크립트는 캡처가 아님 → 통과(0)', other.status === 0, `종료 ${other.status} · ${other.stderr}`);
+    const outside = edit('Write', path.join(os.tmpdir(), 'as-outside.txt'), capturing);
+    check('[훅② 캡처] 캡처 중이어도 Work 밖 파일은 통과(0)', outside.status === 0 && outside.stderr === '', `종료 ${outside.status} · ${outside.stderr}`);
+    const bash = spawnSync('bash', [HOOK], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git status' } }), encoding: 'utf8', env: { ...process.env, ALPHASCOPE_HOOK_TEST: '1', ALPHASCOPE_WORK_ROOT: fakeWork, ALPHASCOPE_CAPTURE_PROCS: capturing } });
+    check('[훅② 캡처] Bash 는 캡처 중이어도 지금처럼(자르기 · rm 만 봄) 통과', bash.status === 0, `종료 ${bash.status}`);
+  } finally {
+    fs.rmSync(fakeWork, { recursive: true, force: true });
+  }
+  // 캡처 찾기 한 곳 — 대상 고르기 · 줄 맞추기
+  const files = captureFiles(root);
+  check('[캡처 찾기] 대상 = design:check · 디자인 리뷰 캡처 · desktop:test · Playwright 시험(브라우저 아닌 시험은 아님)', ['scripts/designCheck.ts', 'scripts/designReviewShots.ts', 'scripts/desktopSelfTest.ts', 'scripts/mobileFrameSelfTest.ts'].every((f) => files.includes(f)) && !files.includes('scripts/hooksSelfTest.ts') && !files.includes('scripts/machineCheck.ts'), files.join(','));
+  const lines = ['1 node /a/tsx/dist/cli.mjs scripts/desktopSelfTest.ts', '2 node /a/alphascope/scripts/designCheck.ts', '3 node scripts/machineCheck.ts --quick', '4 vim my-scripts/desktopSelfTest.ts', `${process.pid} node scripts/designCheck.ts`].join('\n');
+  const got = matchCapture(lines, files).map((l) => l.split(' ')[0]);
+  check('[캡처 찾기] 명령 줄 낱말이 scripts/<대상> 으로 끝나는 줄만(자기 프로세스 · 검사 실행기 · 다른 폴더 이름 빼고)', got.join(',') === '1,2', got.join(','));
+}
+
 // ───────── Stop 훅 네 차례(가짜 저장소 · 가짜 검사) ─────────
 const userSettings = path.join(os.homedir(), '.claude', 'settings.json');
 const hashOf = (f: string) => (fs.existsSync(f) ? crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex') : null);
@@ -91,7 +130,8 @@ try {
   g('add', '-A');
   g('commit', '-q', '-m', '처음');
   const fakeCheck = { cmd: process.execPath, args: ['-e', `const fs=require('fs');fs.appendFileSync(${JSON.stringify(counter)},'x');console.log('가짜 검사 실패 줄');process.exit(Number(fs.readFileSync(${JSON.stringify(exitFile)},'utf8')))`] };
-  const env = { ...process.env, ALPHASCOPE_HOOK_TEST: '1', ALPHASCOPE_CHECK_PASS_FILE: record, ALPHASCOPE_STOP_REPO: repo, ALPHASCOPE_STOP_CHECK_CMD: JSON.stringify(fakeCheck) };
+  // 캡처 찾기는 가짜 프로세스 목록(빈 것 = 안 돎)으로 — 진짜 캡처가 같이 돌아도 시험이 흔들리지 않게
+  const env: NodeJS.ProcessEnv = { ...process.env, ALPHASCOPE_HOOK_TEST: '1', ALPHASCOPE_CHECK_PASS_FILE: record, ALPHASCOPE_STOP_REPO: repo, ALPHASCOPE_STOP_CHECK_CMD: JSON.stringify(fakeCheck), ALPHASCOPE_CAPTURE_PROCS: '' };
   const stop = (again: boolean, e: NodeJS.ProcessEnv = env) => spawnSync(TSX, [STOP], { input: JSON.stringify({ hook_event_name: 'Stop', stop_hook_active: again }), encoding: 'utf8', env: e });
   const runs = () => (fs.existsSync(counter) ? fs.readFileSync(counter, 'utf8').length : 0);
 
@@ -114,8 +154,79 @@ try {
   fs.writeFileSync(record, JSON.stringify(rec));
   r = stop(false);
   check('[B-훅③ ②] 지난번 본 코드와 같고 그때 통과 → 0(검사 안 돎)', rec.seen?.ok === true && r.status === 0 && runs() === 3, `종료 ${r.status} · 검사 ${runs()}번`);
+  // ── v2.92.1 ③ 열쇠 = 파일 내용 해시: 통과한 뒤 같은 내용을 커밋만 함 → 다시 안 돎
+  {
+    r = stop(false);
+    const n0 = runs();
+    // 통과 기록을 다시 만든다(바로 앞 차례에서 passed 를 지웠으므로) — 통과하는 검사로 한 번
+    fs.writeFileSync(path.join(repo, 'b.txt'), '셋\n');
+    fs.writeFileSync(exitFile, '0');
+    r = stop(false);
+    const n1 = runs();
+    g('add', '-A');
+    g('commit', '-q', '-m', '검사 뒤 커밋만');
+    fs.writeFileSync(exitFile, '1');
+    r = stop(false);
+    check('[훅③ 해시] 통과 뒤 같은 내용을 커밋만 함(커밋 번호만 바뀜) → 다시 안 돎(0)', n1 === n0 + 1 && r.status === 0 && runs() === n1, `종료 ${r.status} · 검사 ${n0}→${n1}→${runs()}`);
+    fs.writeFileSync(path.join(repo, 'b.txt'), '넷\n');
+    r = stop(false);
+    check('[훅③ 해시] 파일 내용이 바뀜 → 다시 돎', r.status === 2 && runs() === n1 + 1, `종료 ${r.status} · 검사 ${runs()}`);
+  }
+  // ── 「검사 중」 파일: 검사가 도는 동안만 있음 · 실패 뒤 지워짐
+  const checking = checkingDir(repo, env)!;
+  const seenMarker = path.join(work, 'marker-seen.txt');
+  const markerCheck = (code: number, sleepMs = 0) => ({ cmd: process.execPath, args: ['-e', `const fs=require('fs');fs.appendFileSync(${JSON.stringify(counter)},'x');let l=[];try{l=fs.readdirSync(${JSON.stringify(checking)})}catch{};fs.writeFileSync(${JSON.stringify(seenMarker)},l.join(','));fs.writeFileSync(${JSON.stringify(path.join(work, 'child.pid'))},String(process.pid));setTimeout(()=>process.exit(${code}),${sleepMs})`] });
+  {
+    fs.writeFileSync(path.join(repo, 'b.txt'), '다섯\n');
+    r = stop(false, { ...env, ALPHASCOPE_STOP_CHECK_CMD: JSON.stringify(markerCheck(1)) });
+    const during = fs.existsSync(seenMarker) ? fs.readFileSync(seenMarker, 'utf8') : '';
+    const after = fs.existsSync(checking) ? fs.readdirSync(checking) : [];
+    check('[훅③ 검사 중] 검사가 도는 동안 checking/stop-<pid>.json 이 있고 · 끝나면(실패) 지워짐', r.status === 2 && /^stop-\d+\.json$/.test(during) && after.length === 0, `종료 ${r.status} · 도는 중 「${during}」 · 뒤 ${after.join(',')}`);
+    check('[훅③ 검사 중] 진짜 자리 = ~/Library/Caches/Alphascope/checking(시험 실행은 가짜 기록 옆)', checkingDir(root, {}) === path.join(os.homedir(), 'Library', 'Caches', 'Alphascope', 'checking') && checking === path.join(work, 'checking'));
+  }
+  // ── 한도 넘김 → 검사 무리를 끄고 막지 않음(0) · 「검사 중」 지워짐 · 본 코드 기록 안 남김
+  {
+    fs.writeFileSync(path.join(repo, 'b.txt'), '여섯\n');
+    const seenBefore = JSON.stringify((JSON.parse(fs.readFileSync(record, 'utf8')) as { seen?: unknown }).seen);
+    const t = Date.now();
+    r = stop(false, { ...env, ALPHASCOPE_STOP_CHECK_CMD: JSON.stringify(markerCheck(1, 30_000)), ALPHASCOPE_STOP_LIMIT_MS: '800' });
+    const ms = Date.now() - t;
+    const pid = Number(fs.readFileSync(path.join(work, 'child.pid'), 'utf8'));
+    let alive = true;
+    try {
+      process.kill(pid, 0);
+    } catch {
+      alive = false;
+    }
+    const seenAfter = JSON.stringify((JSON.parse(fs.readFileSync(record, 'utf8')) as { seen?: unknown }).seen);
+    const after = fs.existsSync(checking) ? fs.readdirSync(checking) : [];
+    const last = fs.readFileSync(path.join(work, 'hooks.log'), 'utf8').trim().split('\n').pop() ?? '';
+    check('[훅③ 한도] 한도를 넘음 → 막지 않음(0) · 검사 프로세스 꺼짐 · 「검사 중」 지워짐 · 본 코드 기록 그대로 · 기록 「시간 넘음」', r.status === 0 && ms < 15_000 && !alive && after.length === 0 && seenAfter === seenBefore && /시간 넘음/.test(last), `종료 ${r.status} · ${ms}ms · 살아 있음 ${alive} · ${last}`);
+    check(`[훅③ 한도] 설정 timeout ${SETTINGS_TIMEOUT_SEC}초 = 빠른 검사 평소(약 181초)의 2배 안 · 안쪽 한도 ${LIMIT_SEC}초 < 설정`, SETTINGS_TIMEOUT_SEC <= 181 * 2 && LIMIT_SEC < SETTINGS_TIMEOUT_SEC);
+  }
+  // ── 캡처 중 → 검사 · 막기 없이 0 · 통과 · 본 코드 기록 안 남김 · 기록 「캡처 중이라 건너뜀」
+  {
+    fs.writeFileSync(path.join(repo, 'b.txt'), '일곱\n');
+    const recBefore = fs.readFileSync(record, 'utf8');
+    const n = runs();
+    const procs = '4242 node /x/node_modules/tsx/dist/cli.mjs scripts/desktopSelfTest.ts\n4243 sh -c node scripts/check-pass.mjs start';
+    r = stop(false, { ...env, ALPHASCOPE_CAPTURE_PROCS: procs });
+    const last = fs.readFileSync(path.join(work, 'hooks.log'), 'utf8').trim().split('\n').pop() ?? '';
+    check('[훅③ 캡처] 캡처 · 화면 테스트가 도는 중 → 검사 안 돎 · 0 · 통과 · 본 코드 기록 그대로 · 기록 「캡처 중이라 건너뜀」', r.status === 0 && runs() === n && fs.readFileSync(record, 'utf8') === recBefore && /캡처 중이라 건너뜀/.test(last), `종료 ${r.status} · 검사 ${n}→${runs()} · ${last}`);
+    r = stop(false);
+    check('[훅③ 캡처] 캡처가 끝난 다음 차례 → 검사함', r.status === 2 && runs() === n + 1, `종료 ${r.status} · 검사 ${runs()}`);
+  }
+  // ── 실행 기록 50줄
+  {
+    const logFile = path.join(work, 'hooks.log');
+    fs.writeFileSync(logFile, Array.from({ length: 70 }, (_, i) => `옛 줄 ${i}`).join('\n') + '\n');
+    r = stop(false);
+    const lines = fs.readFileSync(logFile, 'utf8').trim().split('\n');
+    check(`[훅③ 기록] 한 번마다 한 줄(시작 → 끝 · 초 · 결과) · 최근 ${HOOK_LOG_LINES}줄만`, lines.length === HOOK_LOG_LINES && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d → \d{4}-\d\d-\d\d \d\d:\d\d:\d\d · [\d.]+초 · stop · /.test(lines[lines.length - 1]) && lines[0] === '옛 줄 21', `${lines.length}줄 · 끝 ${lines[lines.length - 1]} · 첫 ${lines[0]}`);
+  }
+  const nMissing = runs();
   r = stop(false, { ...env, ALPHASCOPE_STOP_REPO: path.join(work, '없는-폴더') });
-  check('[B-훅③] git 을 읽지 못하는 자리(없는 폴더) → 막지 않음(0)', r.status === 0 && runs() === 3, `종료 ${r.status} · 검사 ${runs()}번`);
+  check('[B-훅③] git 을 읽지 못하는 자리(없는 폴더) → 막지 않음(0)', r.status === 0 && runs() === nMissing, `종료 ${r.status} · 검사 ${runs()}번`);
   check('[B-훅③] 시험 실행은 진짜 기록 자리를 쓰지 않음(가짜 자리 없으면 null)', recordPath(root, { ALPHASCOPE_HOOK_TEST: '1' }) === null && recordPath(root, { ALPHASCOPE_HOOK_TEST: '1', ALPHASCOPE_CHECK_PASS_FILE: realRecordPath(root) }) === null && recordPath(root, {}) === realRecordPath(root));
   {
     const ign = spawnSync('git', ['-C', root, 'check-ignore', '-q', realRecordPath(root)]);
@@ -138,9 +249,9 @@ check('[B-훅] 가짜 저장소 · 임시 파일 남지 않음', !fs.existsSync(
     const deny = ['Read(**/.env)', 'Read(**/.env.*)', 'Read(**/.dev.vars)', 'Read(**/secrets/**)'];
     check('[B-훅①] permissions.deny — 비밀값 읽기 금지 4줄', deny.every((d) => cfg.permissions?.deny?.includes(d)), JSON.stringify(cfg.permissions ?? null));
     const pre = cfg.hooks?.PreToolUse ?? [];
-    check('[B-훅②] PreToolUse(Bash) 가 bashGuard.sh 하나를 부름(Bash 훅을 늘리지 않음)', pre.length === 1 && pre[0].matcher === 'Bash' && pre[0].hooks?.length === 1 && pre[0].hooks[0].command.includes('scripts/hooks/bashGuard.sh'), JSON.stringify(pre));
+    check('[B-훅②] PreToolUse(Bash|Edit|Write|MultiEdit) 가 bashGuard.sh 하나를 부름(훅을 늘리지 않음)', pre.length === 1 && pre[0].matcher === 'Bash|Edit|Write|MultiEdit' && pre[0].hooks?.length === 1 && pre[0].hooks[0].command.includes('scripts/hooks/bashGuard.sh'), JSON.stringify(pre));
     const st = cfg.hooks?.Stop ?? [];
-    check('[B-훅③] Stop 훅이 stopCheck.ts 를 부름(제한 900초)', st.length === 1 && st[0].hooks?.length === 1 && st[0].hooks[0].command.includes('scripts/hooks/stopCheck.ts') && st[0].hooks[0].timeout === 900, JSON.stringify(st));
+    check(`[B-훅③] Stop 훅이 stopCheck.ts 를 부름(제한 ${SETTINGS_TIMEOUT_SEC}초 = stopCheck.ts 와 같음)`, st.length === 1 && st[0].hooks?.length === 1 && st[0].hooks[0].command.includes('scripts/hooks/stopCheck.ts') && st[0].hooks[0].timeout === SETTINGS_TIMEOUT_SEC, JSON.stringify(st));
     check('[B-훅] 훅 종류 두 개(Bash 실행 전 · Stop)', Object.keys(cfg.hooks ?? {}).sort().join(',') === 'PreToolUse,Stop', Object.keys(cfg.hooks ?? {}).join(','));
   }
 }
