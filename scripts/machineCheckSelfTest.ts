@@ -17,6 +17,10 @@
  * E4 `--batch` — `--plan 8` 묶음 n 번만 부름(시간 기록이 바뀌어도 얼린 묶음 그대로) · 5분 넘는 시험 혼자 · 같은 시간이면 묶음 목록이 같음 · 이름 순
  * E5 훅 — `hooks:test`(막을 명령 5 · 막지 않을 명령 5 이상) 통과
  * E6 앱 코드 — 이 차수 커밋(메시지 「v2.83.0 검사 줄이기」) · 작업 트리의 `src` · `server` · `python` 바뀐 파일 0
+ * v2.92.1 나눠 돌린 전체 검사 기록(가짜 git 저장소 · 가짜 `last.json`):
+ * F1 `fullCovered` — 모두 같은 열쇠로 통과면 참 · 하나 빠짐 · 다른 열쇠 · 실패면 거짓
+ * F2 앞 묶음(타입 · 린트 · 빌드 + t1)이 같은 코드로 통과한 기록 + 이번 `--only t2` 통과 → 「전체 통과」 기록(`lastFull`) · `--last-full` 이 그 버전을 냄
+ * F3 앞 묶음 하나가 빠짐(빌드 기록 없음) · 다른 코드에서 통과 → 「전체」 아님(`lastFull` 없음 · 「남은 것」 줄)
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -26,6 +30,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, packageJsonScriptsOnly, planBatches, selectChanged, splitTests, testFiles, usesBrowser } from './lib/checkScope';
 import { allScenes, DESKTOP_GROUPS, DESKTOP_SIZES, fixtureFile, sizeKey } from './lib/desktopScenes';
+import { codeState, fullCovered } from './lib/checkPass';
 
 const root = path.resolve(import.meta.dirname, '..');
 let pass = 0;
@@ -176,10 +181,14 @@ const split = splitTests(root, names);
     const text = fs.readFileSync(md, 'utf8');
     const bytes = fs.statSync(md).size;
     // v2.85.0 — 2-4 기계 검사 순서(제자리 수정 · 사용자 결정 2026-11-28 「브라우저 시험은 고친 부분만」) · 1280 그대로 = desktop:test
-    const rules = [/`npm run check:quick`/, /그 차수의 새 시험[^\n]*`desktop:test`/, /--failed --also/, /브라우저 시험은 고친 부분만/, /사용자가 요청할 때만/, /Bash 한 번에 묶음 하나/, /5분 넘는 시험은 혼자/, /1280 그대로 = `desktop:test`/];
-    const miss = rules.filter((re) => !re.test(text)).map(String);
+    const rules = [/`npm run check:quick`/, /그 차수의 새 시험[^\n]*`desktop:test`/, /--failed --also/, /브라우저 시험은 고친 부분만/, /Bash 한 번에 묶음 하나/, /1280 그대로 = `desktop:test`/];
+    // v2.92.1 — CLAUDE.md 크기를 줄이며 자세한 두 줄은 `docs/rules/workflow.md` 「검증 등급」 으로 옮김(CLAUDE.md 2-4 가 그 절을 가리킴) — 그 자리에서 본다
+    const wf = path.resolve(md, '..', 'docs', 'rules', 'workflow.md');
+    const wfText = fs.existsSync(wf) ? fs.readFileSync(wf, 'utf8') : '';
+    const moved = [/사용자가 요청할 때만/, /5분 넘는 시험은 혼자/];
+    const miss = [...rules.filter((re) => !re.test(text)), ...moved.filter((re) => !re.test(wfText)).map((re) => `workflow.md ${re}`), ...(/`workflow\.md` 「검증 등급」/.test(text) ? [] : ['CLAUDE.md 2-4 → workflow.md 「검증 등급」 가리킴'])].map(String);
     // 바이트 한도는 CLAUDE.md 2-6 「25,600바이트(25KiB) 안」 과 같게(v2.90.0 — 시험만 25,000 이라 v2.89.0 25,372 바이트부터 어긋났다)
-    check(`[154-7] CLAUDE.md ${bytes}바이트 < 25,600 · 2-4 규칙 줄(v2.85.0 순서)`, bytes < 25_600 && miss.length === 0, miss.join(' · '));
+    check(`[154-7] CLAUDE.md ${bytes}바이트 < 25,600 · 2-4 규칙 줄(v2.85.0 순서 · 자세한 두 줄은 workflow.md 「검증 등급」)`, bytes < 25_600 && miss.length === 0, miss.join(' · '));
   }
 }
 
@@ -334,6 +343,69 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
     check('[v2.83.0-E4] 없는 묶음 번호 → 멈춤(종료 2)', none.status === 2 && /묶음 9 이 없습니다/.test(none.stderr), none.stderr);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// ── v2.92.1 F1 ~ F3 나눠 돌린 전체 검사 기록 ──
+{
+  const e = (result: string, key?: string) => ({ result, ...(key ? { key } : {}) });
+  const req = ['tsc app', 'build', 't1', 't2'];
+  const all = { 'tsc app': e('pass', 'K'), build: e('pass', 'K'), t1: e('pass', 'K'), t2: e('pass', 'K') };
+  check('[v2.92.1-F1] fullCovered — 모두 같은 열쇠로 통과 → 전체', fullCovered(all, req, 'K').ok);
+  check('[v2.92.1-F1] 하나 빠짐 → 아님(빠진 이름)', JSON.stringify(fullCovered({ ...all, build: undefined as never }, req, 'K').missing) === '["build"]');
+  check('[v2.92.1-F1] 다른 코드(열쇠)에서 통과 · 열쇠 없음 → 아님', !fullCovered({ ...all, t1: e('pass', 'J') }, req, 'K').ok && !fullCovered({ ...all, t1: e('pass') }, req, 'K').ok);
+  check('[v2.92.1-F1] 실패 · 시간 초과가 있으면 → 아님', !fullCovered({ ...all, t2: e('fail', 'K') }, req, 'K').ok && !fullCovered({ ...all, t2: e('timeout', 'K') }, req, 'K').ok);
+  check('[v2.92.1-F1] 꼭 있을 것이 비면 → 아님', !fullCovered({}, [], 'K').ok);
+
+  const HEAD = ['tsc app', 'tsc node', 'design:lint', 'build'];
+  const gitRepo = (dir: string) => {
+    fs.writeFileSync(path.join(dir, '.gitignore'), 'reports/\nran/\ndb/\nnode_modules\npython\n');
+    fs.mkdirSync(path.join(dir, 'src', 'data'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'src', 'data', 'changelog.ts'), "export const CHANGELOG = [{ version: 'v9.9.9' }];\n");
+    const g = (...a: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=시험', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+    g('init', '-q');
+    g('add', '-A');
+    g('commit', '-q', '-m', '처음');
+  };
+  const fakeLedger = (dir: string, names: string[], key: string) => {
+    const day = path.join(dir, 'reports', 'machine-check', kstDay());
+    fs.mkdirSync(day, { recursive: true });
+    const entries = Object.fromEntries(names.map((n) => [n, { kind: HEAD.includes(n) ? 'build' : 'test', result: 'pass', seconds: 1, at: '2026-12-06 00:00:00', key }]));
+    fs.writeFileSync(path.join(day, 'last.json'), JSON.stringify({ updatedAt: '2026-12-06 00:00:00', entries }, null, 2));
+  };
+  const recordOf = (dir: string) => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(dir, 'reports', 'machine-check', 'check-passed.json'), 'utf8')) as { lastFull?: { version: string }; passed?: { scope: string } };
+    } catch {
+      return {};
+    }
+  };
+  // F2 — 앞 묶음 + 이번 묶음 = 전체
+  const d2 = fakeRepo('full', { 't1:test': {}, 't2:test': {} }, gitRepo);
+  try {
+    const key = codeState(d2)!.key;
+    fakeLedger(d2, [...HEAD, 't1:test'], key);
+    const r = mc(d2, ['--only', 't2:test', '--skip-types', '--skip-lint', '--skip-build']);
+    const rec = recordOf(d2);
+    const last = mc(d2, ['--last-full']);
+    check('[v2.92.1-F2] 앞 묶음(타입 · 린트 · 빌드 + t1) 같은 코드 통과 + 이번 --only t2 통과 → 「전체 통과」 기록 남김', r.status === 0 && rec.lastFull?.version === '9.9.9' && rec.passed?.scope === 'full' && /전체 통과 기록 남김\(나눠 돌린 묶음 합침\)/.test(r.stdout), `종료 ${r.status} · ${JSON.stringify(rec)} · ${r.stdout.slice(-300)}${r.stderr.slice(-300)}`);
+    check('[v2.92.1-F2] --last-full → 「마지막 전체 검사 v9.9.9」(돌리지 않음)', last.status === 0 && /^마지막 전체 검사 v9\.9\.9 · /.test(last.stdout) && ranOf(d2).join(',') === 't2', `${last.stdout}${last.stderr}`);
+  } finally {
+    fs.rmSync(d2, { recursive: true, force: true });
+  }
+  // F3 — 하나 빠짐 · 다른 코드
+  const d3 = fakeRepo('notfull', { 't1:test': {}, 't2:test': {} }, gitRepo);
+  try {
+    const key = codeState(d3)!.key;
+    fakeLedger(d3, ['tsc app', 'tsc node', 'design:lint', 't1:test'], key);
+    const r1 = mc(d3, ['--only', 't2:test', '--skip-types', '--skip-lint', '--skip-build']);
+    check('[v2.92.1-F3] 앞 묶음 하나 빠짐(빌드 기록 없음) → 「전체」 아님 · 남은 것 줄', r1.status === 0 && !recordOf(d3).lastFull && /전체 통과까지 남은 것 1개.*build/.test(r1.stdout), `${JSON.stringify(recordOf(d3))} · ${r1.stdout.slice(-300)}`);
+    fakeLedger(d3, [...HEAD, 't1:test'], 'f'.repeat(64));
+    const r2 = mc(d3, ['--only', 't2:test', '--skip-types', '--skip-lint', '--skip-build']);
+    const none = mc(d3, ['--last-full']);
+    check('[v2.92.1-F3] 앞 묶음이 다른 코드에서 통과 → 「전체」 아님 · --last-full 은 「기록 없음」', r2.status === 0 && !recordOf(d3).lastFull && none.stdout.trim() === '마지막 전체 검사 기록 없음', `${JSON.stringify(recordOf(d3))} · ${none.stdout}`);
+  } finally {
+    fs.rmSync(d3, { recursive: true, force: true });
   }
 }
 

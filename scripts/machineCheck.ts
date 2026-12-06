@@ -26,13 +26,18 @@
  *       짠 묶음은 오늘 폴더 `plan.json` 에 범위 옵션별로 얼려 둔다) · `--batch <n>`(같은 범위 옵션의 n 번째 묶음만 돈다 — 얼려 둔 묶음 그대로 ·
  *       없으면 8분으로 짜서 얼림) · `--summary`(오늘 쌓인 결과를 합친 표 — 돌리지 않음 · 범위 옵션과 함께 쓰면 그 범위만)
  * `--run` · `--failed` 는 고른 것이 8분 묶음 하나에 들지 않으면 돌리지 않고 `--batch <n>` 명령을 낸다(Bash 한 번 10분 안 — `CLAUDE.md` 2-4).
+ * `--last-full`(v2.92.1): 통과 기록의 「마지막 전체 검사 v○」 한 줄만 낸다(돌리지 않음 — 보고 줄).
+ *
+ * 통과 기록(`scripts/lib/checkPass.ts` — Stop 훅이 읽음): `--quick` 을 옵션 없이 전부 통과하면 「빠른」. 「전체」 는 `last.json` 으로 본다(v2.92.1) —
+ * 돌린 단계마다 그 코드 열쇠(`key` — 돌기 앞뒤 코드가 같을 때만)를 남기고, 오늘 `last.json` 에서 타입 · 린트 · 빌드 + `:test` 전부가
+ * **같은 열쇠로 통과**면(옵션 없는 한 번이든 `--batch` · `--failed` · `--only` 로 나눠 돌렸든) 「전체 통과」(`lastFull`)를 남긴다(`fullCovered`).
  */
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'dotenv';
 import Database from 'better-sqlite3';
-import { codeState, markPassed, recordFor, reportLine } from './lib/checkPass';
+import { codeState, fullCovered, lastFullLine, markPassed, recordFor, reportLine } from './lib/checkPass';
 import { ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, packageJsonScriptsOnly, planBatches, selectChanged, splitTests, type Batch } from './lib/checkScope';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -43,7 +48,8 @@ const TAIL_LINES = 40;
 
 type Kind = 'types' | 'lint' | 'build' | 'test';
 type Outcome = 'pass' | 'fail' | 'timeout';
-interface Entry { kind: Kind; browser?: boolean; result: Outcome; seconds: number; at: string }
+/** `key` = 그 단계를 돌린 코드 열쇠(돌기 앞뒤가 같을 때만 · 나눠 돌린 전체 검사 합치기 — `fullCovered`) */
+interface Entry { kind: Kind; browser?: boolean; result: Outcome; seconds: number; at: string; key?: string }
 interface Ledger { updatedAt: string; entries: Record<string, Entry> }
 interface Step { name: string; kind: Kind; cmd: string; args: string[]; test: boolean; browser: boolean }
 
@@ -57,6 +63,7 @@ function parseArgs(argv: string[]) {
   const o = {
     only: null as string[] | null, from: null as string | null, skipTypes: false, skipLint: false, skipBuild: false, timeoutMin: 9, plan: null as number | null,
     summary: false, quick: false, browserOnly: false, changed: null as string | null, run: false, failed: false, also: [] as string[], batch: null as number | null,
+    lastFull: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -84,6 +91,7 @@ function parseArgs(argv: string[]) {
     } else if (a === '--timeout') o.timeoutMin = positive(next(), a);
     else if (a === '--plan') o.plan = positive(next(), a);
     else if (a === '--summary') o.summary = true;
+    else if (a === '--last-full') o.lastFull = true;
     else fail(`모르는 옵션: ${a}`);
   }
   if (o.quick && o.browserOnly) fail('--quick 과 --browser-only 는 함께 쓰지 않습니다');
@@ -424,6 +432,10 @@ function tail(file: string, n: number): string {
 // ───────── 본문 ─────────
 async function main() {
   const opt = parseArgs(process.argv.slice(2));
+  if (opt.lastFull) {
+    console.log(lastFullLine(recordFor(ROOT).rec));
+    return;
+  }
   const tests = allTests();
   const split = splitTests(ROOT, tests);
   const browser = new Set(split.browser);
@@ -512,9 +524,10 @@ async function main() {
   }
   const partial = opt.only || opt.from || opt.batch !== null || opt.changed !== null || opt.failed;
   const fullRun = !partial && !opt.quick && !opt.browserOnly && head.length === HEAD_STEPS.length;
-  // 통과 기록(`scripts/lib/checkPass.ts` — Stop 훅이 읽음): 빠른 검사 전부(`--quick`) · 전체 검사만 · 시작 때 코드 상태를 잡아 둔다
-  const passScope = !partial && opt.quick && head.length === HEAD_STEPS.length ? 'quick' : fullRun ? 'full' : null;
-  const startState = passScope ? codeState(ROOT) : null;
+  // 통과 기록(`scripts/lib/checkPass.ts` — Stop 훅이 읽음): 빠른 검사 전부(`--quick`)는 이 실행으로 · 전체는 끝에 `last.json` 으로(나눠 돌린 것 합침).
+  // 시작 때 코드 상태를 잡아 둔다(끝에 같을 때만 단계마다 열쇠를 남김)
+  const passScope = !partial && opt.quick && head.length === HEAD_STEPS.length ? 'quick' : null;
+  const startState = codeState(ROOT);
   const t0 = Date.now();
 
   const steps: Step[] = [];
@@ -611,12 +624,31 @@ async function main() {
   if (!fullRun) console.log(`\n오늘 쌓인 결과를 합친 표: npm run check:all -- ${scopeFlag ? `${scopeFlag} ` : ''}--summary`);
   console.log(`결과표: ${path.relative(ROOT, path.join(dir, 'summary.md'))} · ${path.relative(ROOT, ledgerPath(dir))}`);
   if (bad.length) console.log(`\n실패 · 시간 초과 ${bad.length}개: ${bad.map((b) => b.name).join(', ')}`);
+  // 검사 도중 코드가 바뀌었으면(같은 값이 아니면) 열쇠 · 통과 기록을 남기지 않는다
+  const endState = startState ? codeState(ROOT) : null;
+  const sameCode = !!endState && endState.key === startState!.key;
+  for (const r of runResults) {
+    const e = ledger.entries[r.name];
+    if (!e) continue;
+    if (sameCode) e.key = endState!.key;
+    else delete e.key;
+  }
+  save();
+  const whyNot = !startState || !endState ? '(git 상태를 읽지 못함)' : '(검사 중 코드가 바뀜)';
   if (passScope) {
     const seconds = (Date.now() - t0) / 1000;
-    // 검사 도중 코드가 바뀌었으면(같은 값이 아니면) 남기지 않는다
-    const endState = !bad.length && startState ? codeState(ROOT) : null;
-    const marked = !!endState && endState.key === startState!.key && markPassed(ROOT, endState, passScope, Math.round(seconds));
-    console.log(`\n${reportLine(passScope, seconds, recordFor(ROOT).rec)}${bad.length ? '' : marked ? ' · 통과 기록 남김' : !startState || !endState ? ' · 통과 기록 못 남김(git 상태를 읽지 못함)' : ' · 통과 기록 못 남김(검사 중 코드가 바뀜)'}`);
+    const marked = !bad.length && sameCode && markPassed(ROOT, endState, passScope, Math.round(seconds));
+    console.log(`\n${reportLine(passScope, seconds, recordFor(ROOT).rec)}${bad.length ? '' : marked ? ' · 통과 기록 남김' : ` · 통과 기록 못 남김${whyNot}`}`);
+  }
+  // 전체 — 오늘 `last.json` 에서 타입 · 린트 · 빌드 + `:test` 전부가 같은 코드로 통과(나눠 돌린 묶음 합침)
+  // (`--quick` + `--browser-only` 묶음처럼 범위 옵션이 달라도 같은 코드면 합친다)
+  if (!bad.length && sameCode) {
+    const full = fullCovered(ledger.entries, [...HEAD_STEPS, ...tests], endState!.key);
+    if (full.ok) {
+      const seconds = [...HEAD_STEPS, ...tests].reduce((a, n) => a + (ledger.entries[n]?.seconds ?? 0), 0);
+      const marked = markPassed(ROOT, endState, 'full', Math.round(seconds));
+      console.log(`\n${reportLine('full', seconds, recordFor(ROOT).rec)}${marked ? ` · 전체 통과 기록 남김${fullRun ? '' : '(나눠 돌린 묶음 합침)'}` : ' · 전체 통과 기록 못 남김'}`);
+    } else if (!fullRun && !opt.quick) console.log(`\n전체 통과까지 남은 것 ${full.missing.length}개(같은 코드에서 아직 통과 안 함)${full.missing.length <= 8 ? `: ${full.missing.join(', ')}` : ''}`);
   }
   process.exit(bad.length ? 1 : 0);
 }
