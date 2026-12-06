@@ -466,8 +466,11 @@ check(
     const bytes = fs.statSync(md).size;
     // v2.83.0 검사 줄이기 — 「check:all 마지막에 한 번」 · 「캡처 검토 1440 하나」 는 2-4 기계 검사 순서 · 「캡처 검토는 바뀐 장면만 한 크기」 로 바뀜(같은 뜻 · 제자리 수정)
     // v2.85.0 — 「전부는 배포 전 차수 한 번」 은 「브라우저 시험은 고친 부분만 · 전체 검사는 사용자가 요청할 때만」 으로 바뀜(사용자 결정 2026-11-28)
-    const rules = [/작업 뒤 찾은 화면 문제[^\n]*그 작업 안에서 고치고/, /브라우저 시험은 고친 부분만[^\n]*사용자가 요청할 때만/, /캡처 검토는 바뀐 장면만 한 크기/, /25,600바이트\(25KiB\) 안/];
-    const miss = rules.filter((re) => !re.test(text)).map(String);
+    // v2.92.1 — CLAUDE.md 크기를 줄이며 「사용자가 요청할 때만」 자세한 줄은 `docs/rules/workflow.md` 「검증 등급」 4 로 옮김(CLAUDE.md 2-4 가 그 절을 가리킴) — 그 자리에서 본다
+    const rules = [/작업 뒤 찾은 화면 문제[^\n]*그 작업 안에서 고치고/, /브라우저 시험은 고친 부분만[^\n]*`workflow\.md` 「검증 등급」 4/, /캡처 검토는 바뀐 장면만 한 크기/, /25,600바이트\(25KiB\) 안/];
+    const wf = path.resolve(md, '..', 'docs', 'rules', 'workflow.md');
+    const wfText = fs.existsSync(wf) ? fs.readFileSync(wf, 'utf8') : '';
+    const miss = [...rules.filter((re) => !re.test(text)).map(String), ...(/브라우저 시험은 고친 부분만[^\n]*사용자가 요청할 때만/.test(wfText) ? [] : ['workflow.md 「검증 등급」 4 — 브라우저 시험은 고친 부분만 · 사용자가 요청할 때만'])];
     check(`[131-4] CLAUDE.md 새 일하는 법 세 줄 · 크기 기준 줄 · ${bytes}바이트 ≤ 25,600`, miss.length === 0 && bytes <= 25_600 && !/900줄을 넘으면/.test(text), miss.join(' · '));
   }
 }
