@@ -99,7 +99,9 @@ export function targets(): Target[] {
     for (const p of g.pages) {
       const tabs = (PAGE_TABS as unknown as Record<string, readonly { id: string; path: string }[]>)[p.id];
       // v2.92.1 — 기본 장면(화면 id 이름 · 처음 연 모양 — 탭이 있는 화면은 탭 없는 주소 = 첫 탭) · 기획서 그림 `장면목록.json`(scripts/lib/sceneList.ts)
-      list.push({ name: p.id, hash: `#/${p.id}` });
+      // 기본 장면 `asset` 은 만든 가짜 값으로 잠금 풀린 첫 모양(사용자 결정 2026-12-06 — 실제 시트 값 아님 · `designReviewShots.fakeContext` 한 곳 · 페이지에만 걸고 장면 끝에 페이지를 닫는다)
+      const fake = p.id === 'asset' ? { before: async (page: Page) => (await import('./designReviewShots')).fakeContext(page) } : {};
+      list.push({ name: p.id, hash: `#/${p.id}`, ...fake });
       if (tabs?.length) for (const t of tabs) list.push({ name: `${p.id}-${t.path}`, hash: `#/${p.id}/${t.path}` });
     }
   }

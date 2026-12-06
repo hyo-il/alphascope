@@ -408,7 +408,8 @@ function geminiSample(symbol: string) {
     promptVersion: 'v-예시',
   };
 }
-export async function fakeContext(ctx: BrowserContext) {
+/** 자산 · 실제 계좌 · Gemini 가짜 응답 — 맥락 전체(`BrowserContext`) 또는 한 페이지(`Page` — `design:check` 기본 장면 `asset` · 기획서 그림)에 건다 */
+export async function fakeContext(ctx: Pick<BrowserContext, 'route'>) {
   await ctx.route('**/api/asset/**', (r) => {
     const req = r.request();
     const url = req.url();
