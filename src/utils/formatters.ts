@@ -120,15 +120,15 @@ export function shownSign(value: number | null | undefined, digits = 2): -1 | 0 
 }
 
 /**
- * 등락 색 Tailwind 클래스 — 판단 한 곳(`shownSign`). 오름 `text-bullish` · 내림 `text-bearish` · 보이는 숫자가 0 이면 보합 `flat`(기본 `text-text-secondary`).
+ * 등락 색 Tailwind 클래스 — 판단 한 곳(`shownSign`). 오름 `text-bullish` · 내림 `text-bearish` · 보이는 숫자가 0 이면 보합 `text-text-secondary`(모든 화면 하나 — 화면마다 바꾸지 않는다).
  * `digits` = 그 숫자가 화면에 보이는 소수 자릿수(기본 2 · 원화 정수 0 · 소수 1자리 1). 값이 없으면 `none`.
  */
 export function changeColor(
   value: number | null | undefined,
   digits = 2,
-  { flat = 'text-text-secondary', none = '' }: { flat?: string; none?: string } = {},
+  { none = '' }: { none?: string } = {},
 ): string {
   if (value == null || !Number.isFinite(value)) return none;
   const sign = shownSign(value, digits);
-  return sign > 0 ? 'text-bullish' : sign < 0 ? 'text-bearish' : flat;
+  return sign > 0 ? 'text-bullish' : sign < 0 ? 'text-bearish' : 'text-text-secondary';
 }

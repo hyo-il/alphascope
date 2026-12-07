@@ -4,6 +4,8 @@
  * 지시서 「꼭 지킬 동작」 1 · 2:
  * 1. 등락 색 · 부호는 **보이는 숫자** 기준 — 반올림해 0 이면 보합 색(`text-text-secondary`) · 부호 없음(`shownSign` · `changeColor` · `formatSigned` · `formatSignedMoney`).
  * 2. 판단 한 곳 — `src` 에 0 과 직접 비교해 상승 · 하락 색을 칠하는 식이 없다(`changeColor` · `shownSign` 만).
+ * v2.92.4 「꼭 지킬 동작」 1:
+ * 3. 보합 모양 하나 — 0 일 때 다른 색을 쓰던 곳(성과 카드 · 계좌 「총 손익」 · 종목 탐색 · 시장 카드 · 백테스트 결과)도 `changeColor` 회색.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import fs from 'node:fs';
@@ -52,7 +54,7 @@ check('[1] 돈 — 달러 −$0.004 → 「$0.00」 · 원화 −₩0.4 → 「�
 check('[1] 돈 — 원화 −₩0.6 → 「−₩1」 · 달러 +$0.006 → 「+$0.01」', formatSignedMoney(-0.6, 'KRW') === '−₩1' && formatSignedMoney(0.006, 'USD') === '+$0.01');
 check('[1] 「%p」 도 같은 규칙 — −0.004 → 「0.00%p」', formatSigned(-0.004, 2, '%p') === '0.00%p');
 check('[1] 값 없음 — changeColor(null) = 「」 · none 을 주면 그 색', changeColor(null) === '' && changeColor(undefined, 2, { none: 'text-text-muted' }) === 'text-text-muted');
-check('[1] 보합 색 바꿔 주기(flat) — 0 일 때만 그 색', changeColor(-0.001, 2, { flat: 'text-text-primary' }) === 'text-text-primary' && changeColor(-0.01, 2, { flat: 'text-text-primary' }) === DOWN);
+check('[1] 값 없음 색(none)을 줘도 보합은 회색 — 0 일 때 none 색을 쓰지 않음', changeColor(-0.001, 2, { none: 'text-text-primary' }) === FLAT && changeColor(-0.01, 2, { none: 'text-text-primary' }) === DOWN);
 {
   const live = { change: -0.4, changeRate: -0.004 } as Price;
   const kr = priceChangeText(live, 'KRW');
@@ -72,6 +74,28 @@ check('[1] 보합 색 바꿔 주기(flat) — 0 일 때만 그 색', changeColor
     if (tone !== want || shownSign(v, digits) !== (want === DOWN ? -1 : want === UP ? 1 : 0)) bad = `${v} (${digits}) → ${t} · ${tone}`;
   }
   check('[1] 색 · 부호 글자 · shownSign 이 늘 같은 판단(값 2만 개)', bad === '', bad);
+}
+
+// ───────── 3. 보합 모양 하나(v2.92.4 「꼭 지킬 동작」 1 ①) ─────────
+{
+  // 0 일 때 본문 색 · 흐린 색 · 색 없음을 쓰던 곳 — 모두 changeColor 의 회색을 받는다(화면마다 보합 색을 바꾸는 옵션이 없다)
+  const PLACES: [string, string, RegExp][] = [
+    ['성과 카드', 'src/components/paper-trading/PerformanceStats.tsx', /const tone = \(value: number \| null \| undefined\) => changeColor\(value, 2, \{ none: 'text-text-primary' \}\);/],
+    ['계좌 「총 손익」', 'src/components/paper-trading/PaperTradingDashboard.tsx', /tone: changeColor\(detail\.totalPnl, moneyDigits\(currency\)\),/],
+    ['종목 탐색', 'src/components/common/StockExplorer.tsx', /const tone = changeColor\(rate, 2, \{ none: 'text-text-muted' \}\);/],
+    ['시장 카드', 'src/components/market/MarketCard.tsx', /const color = changeColor\(changePercent, 2, \{ none: 'text-text-muted' \}\);/],
+    ['백테스트 결과', 'src/components/backtest/CustomResult.tsx', /const tone = \(v: number \| null \| undefined\) => changeColor\(v\);/],
+  ];
+  for (const [name, rel, re] of PLACES) {
+    check(`[3] ${name} — 0 일 때 changeColor 회색(보합 색 따로 주지 않음)`, re.test(fs.readFileSync(path.join(root, rel), 'utf8')), rel);
+  }
+  // 각 자리에서 쓰는 옵션 그대로 0 · −0.004 를 넣으면 회색
+  for (const opt of [{ none: 'text-text-primary' }, { none: 'text-text-muted' }, {}]) {
+    check(`[3] changeColor(0 · −0.004 · +0.004, ${JSON.stringify(opt)}) = ${FLAT}`, [0, -0.004, 0.004].every((v) => changeColor(v, 2, opt) === FLAT));
+  }
+  const cc = fs.readFileSync(path.join(root, 'src/utils/formatters.ts'), 'utf8');
+  const body = /export function changeColor[\s\S]*?\n\}/.exec(cc)?.[0] ?? '';
+  check('[3] changeColor 에 보합 색을 바꾸는 옵션(flat) 없음', body !== '' && !/flat/.test(body), body);
 }
 
 // ───────── 2. 판단 한 곳 ─────────

@@ -30,7 +30,7 @@ import { useLayoutMode, type LayoutMode } from '../../hooks/useLayoutMode';
  */
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${formatSigned(v, 2)}%`);
 const pp = (v: number | null | undefined) => (v == null ? '—' : `${formatSigned(v, 2)}%p`);
-const tone = (v: number | null | undefined) => changeColor(v, 2, { flat: '' });
+const tone = (v: number | null | undefined) => changeColor(v);
 const mddTone = (v: number | null | undefined) => (shownSign(v) < 0 ? 'text-bearish' : '');
 const pfTone = (v: number | null | undefined) => (v == null ? '' : v >= 1 ? 'text-bullish' : 'text-bearish');
 const when = (iso: string) => formatDateTime(iso);

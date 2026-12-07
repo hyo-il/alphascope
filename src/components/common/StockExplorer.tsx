@@ -268,7 +268,7 @@ function SymbolGrid({
       {symbols.map((symbol) => {
         const quote = quotes[symbol];
         const rate = quote?.changeRate ?? null;
-        const tone = changeColor(rate, 2, { flat: 'text-text-muted', none: 'text-text-muted' });
+        const tone = changeColor(rate, 2, { none: 'text-text-muted' });
 
         return (
           /*

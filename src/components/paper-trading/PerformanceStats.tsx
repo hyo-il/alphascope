@@ -12,8 +12,8 @@ interface Props {
 const pct = (value: number | null | undefined, digits = 2) =>
   value == null || !Number.isFinite(value) ? '—' : formatSigned(value, digits, '%');
 
-/** 등락 색 — 판단은 `changeColor` 한 곳. 카드 값은 보합 · 값 없음을 본문 색으로(그대로) */
-const tone = (value: number | null | undefined) => changeColor(value, 2, { flat: 'text-text-primary', none: 'text-text-primary' });
+/** 등락 색 — 판단은 `changeColor` 한 곳(보합은 앱 공통 회색). 값 없음은 본문 색 */
+const tone = (value: number | null | undefined) => changeColor(value, 2, { none: 'text-text-primary' });
 
 /** 성과 지표 카드 그리드 */
 export default function PerformanceStats({ performance: p, currency }: Props) {

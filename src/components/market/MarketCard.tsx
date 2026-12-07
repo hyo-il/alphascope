@@ -31,7 +31,7 @@ export default function MarketCard({
     changePercent != null
       ? !down
       : sparklineData.length < 2 || sparklineData[sparklineData.length - 1] >= sparklineData[0];
-  const color = changeColor(changePercent, 2, { flat: 'text-text-muted', none: 'text-text-muted' });
+  const color = changeColor(changePercent, 2, { none: 'text-text-muted' });
 
   const format = (n: number) =>
     n.toLocaleString('ko-KR', { maximumFractionDigits: 2, minimumFractionDigits: 2 });

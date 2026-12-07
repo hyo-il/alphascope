@@ -417,7 +417,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
                 {
                   label: '총 손익',
                   value: formatSignedMoney(detail.totalPnl, currency),
-                  tone: changeColor(detail.totalPnl, moneyDigits(currency), { flat: 'text-text-primary' }),
+                  tone: changeColor(detail.totalPnl, moneyDigits(currency)),
                   hint: `${formatSigned(detail.totalReturn, 2)}%`,
                 },
                 { label: '현금', value: formatPrice(detail.account.currentCash, currency), tone: 'text-text-secondary' },
