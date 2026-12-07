@@ -6,11 +6,13 @@
  * - `mergeOlder(copy)`: 새 폴더에 없는 장면만 옛 폴더에서 · 옛 폴더 그대로 · 새 폴더에 있는 장면은 덮지 않음
  * - `pruneDesignChecks`: 옮겨 합친 뒤 옛 버전 폴더만 지움(버전 꼴이 아닌 폴더 · 남길 폴더 그대로) · 남길 폴더가 없으면 아무것도 안 함
  * - 버전 차례는 숫자(v2.92.10 > v2.92.9)
+ * - `npm run design:prune` 종료 코드(v2.92.4): 지금 폴더 없음 · 둘 다 없음 = 0 · 아무것도 안 바뀜 / 둘 다 있음 = 합치고 옛 폴더 지움 · 0 / 지우기 실패(읽기 전용) = 0 아님
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { mergeOlder, planScenes, pruneDesignChecks, readSceneList, recordScenes, SCENE_LIST_FILE, sceneFile, versionDirs } from './lib/sceneList';
 
 let pass = 0;
@@ -59,6 +61,55 @@ try {
   fs.rmSync(root, { recursive: true, force: true });
 }
 check('가짜 폴더 남지 않음', !fs.existsSync(root));
+
+// design:prune 종료 코드 — 가짜 폴더 넷(진짜 docs/design-check 는 건드리지 않는다 · DESIGN_ROOT · KEEP 로 가리킴)
+const ROOT = path.resolve(import.meta.dirname, '..');
+const tsx = path.join(ROOT, 'node_modules/.bin/tsx');
+const prune = (designRoot: string) =>
+  spawnSync(tsx, [path.join(ROOT, 'scripts/designPrune.ts')], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DESIGN_ROOT: designRoot, KEEP: 'v2.92.10' } });
+const tree = (dir: string): string[] =>
+  fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((f) => `${f}:${fs.statSync(path.join(dir, f)).isFile() ? fs.readFileSync(path.join(dir, f), 'utf8') : 'dir'}`).sort() : [];
+const fake = fs.mkdtempSync(path.join(os.tmpdir(), 'as-prune-'));
+try {
+  const mk = (dir: string, scenes: string[]) => {
+    fs.mkdirSync(dir, { recursive: true });
+    for (const s of scenes) fs.writeFileSync(path.join(dir, sceneFile(s)), `${path.basename(dir)} ${s}`);
+    fs.writeFileSync(path.join(dir, SCENE_LIST_FILE), JSON.stringify(Object.fromEntries(scenes.map((s) => [s, sceneFile(s)]))));
+  };
+  // ① 지금 폴더 없음 · 옛 폴더 있음 → 종료 0 · 옛 폴더 그대로
+  const a = path.join(fake, 'a');
+  mk(path.join(a, 'v2.92.9'), ['home', 'chart']);
+  const aBefore = tree(a);
+  const ra = prune(a);
+  check('design:prune ① 지금 폴더 없음 · 옛 폴더 있음 → 종료 0 · 「정리할 것 없음」 · 옛 폴더 그대로', ra.status === 0 && ra.stdout.includes('정리할 것 없음') && JSON.stringify(tree(a)) === JSON.stringify(aBefore), `${ra.status} ${ra.stdout}${ra.stderr}`);
+  // ② 둘 다 없음(빈 폴더 · 폴더 자체 없음) → 종료 0
+  const b = path.join(fake, 'b');
+  fs.mkdirSync(b);
+  const rb = prune(b);
+  const rb2 = prune(path.join(fake, 'nope'));
+  check('design:prune ② 둘 다 없음 → 종료 0 · 「정리할 것 없음」 · 아무것도 만들지 않음', rb.status === 0 && rb.stdout.includes('정리할 것 없음') && tree(b).length === 0 && rb2.status === 0 && !fs.existsSync(path.join(fake, 'nope')), `${rb.status} ${rb.stdout}${rb.stderr} / ${rb2.status} ${rb2.stderr}`);
+  // ③ 둘 다 있음 → 합치고 옛 폴더 지움 · 종료 0
+  const c = path.join(fake, 'c');
+  mk(path.join(c, 'v2.92.9'), ['home', 'chart']);
+  mk(path.join(c, 'v2.92.10'), ['home']);
+  const rc = prune(c);
+  check('design:prune ③ 둘 다 있음 → 없는 장면(chart) 합치고 옛 폴더 지움 · 종료 0', rc.status === 0 && !fs.existsSync(path.join(c, 'v2.92.9')) && Object.keys(readSceneList(path.join(c, 'v2.92.10'))).sort().join(',') === 'chart,home' && fs.readFileSync(path.join(c, 'v2.92.10', sceneFile('home')), 'utf8') === 'v2.92.10 home', `${rc.status} ${rc.stdout}${rc.stderr}`);
+  // ④ 지우기 실패(읽기 전용 가짜 폴더) → 0 이 아닌 종료
+  const d = path.join(fake, 'd');
+  mk(path.join(d, 'v2.92.9'), ['home']);
+  mk(path.join(d, 'v2.92.10'), ['home']);
+  fs.chmodSync(d, 0o555);
+  let rd;
+  try {
+    rd = prune(d);
+  } finally {
+    fs.chmodSync(d, 0o755);
+  }
+  check('design:prune ④ 지우기 실패(읽기 전용 폴더) → 0 이 아닌 종료 · 「실패」 한 줄', rd.status !== 0 && rd.status !== null && rd.stderr.includes('실패') && fs.existsSync(path.join(d, 'v2.92.9')), `${rd.status} ${rd.stdout}${rd.stderr}`);
+} finally {
+  fs.rmSync(fake, { recursive: true, force: true });
+}
+check('가짜 폴더(design:prune) 남지 않음', !fs.existsSync(fake));
 
 console.log(`\n장면목록 시험 — 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);
