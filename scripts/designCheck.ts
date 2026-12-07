@@ -1667,6 +1667,82 @@ export function targets(): Target[] {
         await page.waitForTimeout(300);
       },
     },
+    // v2.92.1 — DesignMate 확인 장면(테마 9-3 P6 · P7 · 1440 · 사용자 결정 2026-12-07). 값은 모두 가짜 응답(`page.route`) — 사본 DB 에 만들지 않는다
+    // P6: 계좌 모아보기 카드 3칸 격자 — 계좌 4개(한 줄 3장 + 다음 줄 1장) · 자동매매 가동 · 멈춤 · 꺼짐 · 대기 섞음 · 카드 보기 · 상세 안 연 처음 모양
+    {
+      name: 'p6-계좌모아보기-격자',
+      hash: '#/portfolio/paper',
+      before: async (page: Page) => {
+        // 첫 계좌는 사본 DB 의 실제 계좌 id 를 빌린다(고른 계좌의 상세 · 거래 조회가 없는 id 로 가지 않게) · 규칙도 실제 첫 규칙 id
+        const real = await page.evaluate(async () => {
+          const a = (await (await fetch('/api/paper/accounts')).json()) as { accounts: { id: number; createdAt: string }[] };
+          const r = (await (await fetch('/api/rules')).json()) as { rules: { id: number }[] };
+          return { id: a.accounts[0]?.id ?? 1, createdAt: a.accounts[0]?.createdAt ?? '2026-10-01T00:00:00.000Z', ruleId: r.rules[0]?.id ?? null };
+        });
+        const rows = [
+          { name: '스윙 기본', cash: 3_412_500, stock: 6_870_300, init: 10_000_000, positions: 4, auto: 'running' },
+          { name: '추세 따라가기', cash: 8_105_000, stock: 1_540_200, init: 10_000_000, positions: 1, auto: 'blocked' },
+          { name: '눌림 매수 비교', cash: 5_000_000, stock: 0, init: 5_000_000, positions: 0, auto: 'off' },
+          { name: '국내 대형주', cash: 2_250_800, stock: 2_916_400, init: 5_000_000, positions: 3, auto: 'waiting' },
+        ] as const;
+        const ids = rows.map((_, i) => (i === 0 ? real.id : real.id + 9000 + i));
+        const accounts = rows.map((x, i) => ({
+          id: ids[i], name: x.name, initialBalance: x.init, currentCash: x.cash, currency: 'KRW', commissionRate: 0.00015, slippageRate: 0.0005, createdAt: real.createdAt, isActive: true,
+        }));
+        const items = accounts.map((account, i) => {
+          const total = rows[i].cash + rows[i].stock;
+          return { account, totalValue: total, stockValue: rows[i].stock, totalPnl: total - rows[i].init, totalReturn: ((total - rows[i].init) / rows[i].init) * 100, pendingOrders: i === 0 ? 1 : 0, positions: rows[i].positions, error: null };
+        });
+        const strategies = accounts.map((a, i) => {
+          const auto = rows[i].auto;
+          const enabled = auto !== 'off';
+          return {
+            strategy: { accountId: a.id, enabled, ruleId: real.ruleId, symbols: ['AAPL', 'NVDA', 'MSFT', '005930'].slice(0, 2 + (i % 3)), positionSizePercent: 20, maxPositions: 5, earningsBlackoutDays: 3, dailyLossLimitPercent: 0, aiCheck: false },
+            status: {
+              accountId: a.id, enabled, running: false, lastRunAt: enabled ? '2026-12-04T14:31:00.000Z' : null, lastError: null,
+              blockedReason: auto === 'blocked' ? '대상 종목이 없어 자동매매를 돌릴 수 없습니다.' : auto === 'waiting' ? '장이 닫혀 있습니다.' : null,
+              blockedKind: auto === 'blocked' ? 'config' : auto === 'waiting' ? 'market_closed' : null,
+              serverEnabled: true, judgedToday: enabled ? 2 : 0, nextOpen: { US: '2026-12-07T14:30:00.000Z', KR: '2026-12-08T00:00:00.000Z' }, lastNotes: [], lastNotesAt: null,
+            },
+          };
+        });
+        await page.route(/\/api\/paper\/accounts(\?|$)/, (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { accounts } }) : r.fulfill({ status: 503, json: { error: '사진 — 쓰지 않음' } })).catch(() => {}));
+        await page.route(/\/api\/paper\/accounts\/overview(\?|$)/, (r) => r.fulfill({ json: { items } }).catch(() => {}));
+        await page.route(/\/api\/auto-trading\/overview(\?|$)/, (r) => r.fulfill({ json: { items: strategies } }).catch(() => {}));
+        await page.route(/\/api\/paper\/accounts-view(\?|$)/, (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { view: 'card' } }) : r.fulfill({ status: 503, json: { error: '사진 — 쓰지 않음' } })).catch(() => {}));
+        // 앱이 처음에 받아 둔 계좌 목록(하나)을 가짜 넷으로 다시 받게 — 바꿔치기를 건 뒤 다시 연다
+        await page.reload();
+        await page.waitForTimeout(2500);
+      },
+      open: async (page: Page) => {
+        await page.getByText('국내 대형주').first().waitFor({ timeout: 10_000 }).catch(() => {});
+        await page.waitForTimeout(800);
+      },
+    },
+    // P7: 백테스트 결과 — 요약(+ 구간별) | 종목별 2칸. 사본 DB 에 기록이 없어(기본 장면 = 결과 없음) 폰 퀀트 시험이 기록한 응답(방법 2개 · 종목 3개)을 그대로 돌려준다
+    {
+      name: 'p7-백테스트-결과',
+      hash: '#/backtest',
+      before: async (page: Page) => {
+        const api = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/fixtures/mobileQuant/api.json'), 'utf8')) as Record<string, unknown>;
+        await page.route(/\/api\/backtest\/reports(\?|$)/, (r) => (r.request().method() === 'GET' ? r.fulfill({ json: api['/api/backtest/reports'] }) : r.fulfill({ status: 503, json: { error: '사진 — 쓰지 않음' } })).catch(() => {}));
+        await page.route(/\/api\/backtest\/reports\/\d+(\?|$)/, (r) => (r.request().method() === 'GET' ? r.fulfill({ json: api['/api/backtest/reports/1'] }) : r.fulfill({ status: 503, json: { error: '사진 — 쓰지 않음' } })).catch(() => {}));
+      },
+      open: async (page: Page) => {
+        const top = page.getByText(/기간 1년 · 종목 3개/).first();
+        await top.waitFor({ timeout: 10_000 }).catch(() => {});
+        // 요약 칸 머리를 화면 위로 — 요약 · 종목별 두 칸이 한 화면에 보이게(칸 위 여백까지 보이게 16px 덜 내린다)
+        await top
+          .evaluate((el) => {
+            el.scrollIntoView({ block: 'start' });
+            let box = el.parentElement;
+            while (box && !(box.scrollHeight > box.clientHeight && /(auto|scroll)/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+            box?.scrollBy(0, -16);
+          })
+          .catch(() => {});
+        await page.waitForTimeout(500);
+      },
+    },
     // 「최근 판단」 묶음 접기(처음엔 가장 최근만 펼침) · 둘째 묶음도 펼침 · 보기 「매수·매도」 · 「못 산 이유」(실적 회피 「미국 날짜」 줄)
     ...(['접힘', '펼침', '매수매도', '못산이유'] as const).map((v) => ({
       name: `account-최근판단-${v}`,
