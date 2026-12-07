@@ -149,7 +149,7 @@ export default function AssetHistoryChart({ points, rows }: { points: AssetHisto
           <div className="text-caption text-text-muted">{point.day}</div>
           <div className="font-semibold">{formatAssetWon(point.total)}</div>
           {row?.change != null ? (
-            <div className={changeColor(row.change)}>
+            <div className={changeColor(row.change, 0)}>
               전날보다 {formatAssetWonSigned(row.change)} ({formatSigned(row.ratio == null ? null : row.ratio * 100, 2, '%')})
             </div>
           ) : (

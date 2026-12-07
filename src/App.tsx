@@ -48,7 +48,7 @@ import { useAppStore } from './store/appStore';
 import { useDocumentTitle } from './hooks/useDocumentTitle';
 import { pageHeading, pageMeta } from './types/nav';
 import { toast } from './store/uiStore';
-import { changeColor, formatPrice } from './utils/formatters';
+import { changeColor, formatPrice, moneyDigits } from './utils/formatters';
 import { currencyOfSymbol } from './utils/market';
 import LoginScreen from './components/auth/LoginScreen';
 import { useAuth } from './hooks/useAuth';
@@ -719,7 +719,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
                 {formatPrice(displayPrice, currency)}
               </span>
               {livePrice && (
-                <span className={`shrink-0 whitespace-nowrap text-xs tabular-nums ${changeColor(livePrice.change)}`}>
+                <span className={`shrink-0 whitespace-nowrap text-xs tabular-nums ${changeColor(livePrice.change, moneyDigits(currency))}`}>
                   {/* 폰 가격 줄과 같은 함수(v2.82.0) */}
                   {priceChangeText(livePrice, currency)}
                 </span>

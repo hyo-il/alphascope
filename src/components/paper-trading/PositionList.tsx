@@ -1,7 +1,7 @@
 import { TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP, TOUCH_TABLE_ROW } from '../ui/tokens';
 import SymbolChartLink from '../common/SymbolChartLink';
 import type { PaperPositionValued } from '../../types/paper';
-import { formatPrice, formatSignedMoney, formatSigned } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSignedMoney, formatSigned, moneyDigits } from '../../utils/formatters';
 import ScrollTable from '../ui/ScrollTable';
 import DataCard, { DataCardList, DataCardRow } from '../ui/DataCard';
 import StockName from '../common/StockName';
@@ -12,10 +12,10 @@ interface Props {
   onSelectSymbol: (symbol: string) => void;
 }
 
-const tone = (value: number | null | undefined) =>
-  value == null ? 'text-text-muted' : value > 0 ? 'text-bullish' : value < 0 ? 'text-bearish' : 'text-text-secondary';
+/** 등락 색 — 판단은 `changeColor` 한 곳(보이는 자릿수 `digits` · 돈은 `moneyDigits`) */
+const tone = (value: number | null | undefined, digits = 2) => changeColor(value, digits, { none: 'text-text-muted' });
 /** 카드 위(bg-secondary)에는 `text-muted` 를 쓰지 않는다(테마 1-1) — 값이 없을 때만 secondary 로 */
-const cardTone = (value: number | null | undefined) => (value == null ? 'text-text-secondary' : tone(value));
+const cardTone = (value: number | null | undefined, digits = 2) => changeColor(value, digits, { none: 'text-text-secondary' });
 /** 수익률 글 — 표 칸과 카드가 같은 글(값이 없으면 「—」) */
 const pctText = (value: number | null | undefined) => (value != null ? `${formatSigned(value, 2)}%` : '—');
 
@@ -66,7 +66,7 @@ export default function PositionList({ positions, onSelectSymbol }: Props) {
                 }
                 right={
                   <span className="text-xs">
-                    <span className={cardTone(p.unrealizedPnl)}>{formatSignedMoney(p.unrealizedPnl, p.currency)}</span>{' '}
+                    <span className={cardTone(p.unrealizedPnl, moneyDigits(p.currency))}>{formatSignedMoney(p.unrealizedPnl, p.currency)}</span>{' '}
                     <span className={cardTone(p.unrealizedPnlPercent)}>({pctText(p.unrealizedPnlPercent)})</span>
                   </span>
                 }
@@ -84,7 +84,7 @@ export default function PositionList({ positions, onSelectSymbol }: Props) {
             </div>
             <div className="shrink-0 text-right">
               <p className="text-sm font-semibold text-text-primary">{formatPrice(totalValue, single)}</p>
-              <p className={`text-xs ${tone(totalPnl)}`}>
+              <p className={`text-xs ${tone(totalPnl, moneyDigits(single))}`}>
                 {formatSignedMoney(totalPnl, single)} ({totalPct})
               </p>
             </div>
@@ -124,7 +124,7 @@ export default function PositionList({ positions, onSelectSymbol }: Props) {
               <td className="px-3 py-2 text-right tabular-nums text-text-secondary">
                 {formatPrice(p.marketValue, p.currency)}
               </td>
-              <td className={`px-3 py-2 text-right tabular-nums ${tone(p.unrealizedPnl)}`}>
+              <td className={`px-3 py-2 text-right tabular-nums ${tone(p.unrealizedPnl, moneyDigits(p.currency))}`}>
                 {formatSignedMoney(p.unrealizedPnl, p.currency)}
               </td>
               <td className={`px-3 py-2 text-right tabular-nums ${tone(p.unrealizedPnlPercent)}`}>
@@ -143,10 +143,10 @@ export default function PositionList({ positions, onSelectSymbol }: Props) {
                 {formatPrice(totalValue, single)}
                 <span className="block text-caption text-text-muted">매수 {formatPrice(totalCost, single)}</span>
               </td>
-              <td className={`px-3 py-2 text-right tabular-nums ${tone(totalPnl)}`}>
+              <td className={`px-3 py-2 text-right tabular-nums ${tone(totalPnl, moneyDigits(single))}`}>
                 {formatSignedMoney(totalPnl, single)}
               </td>
-              <td className={`px-3 py-2 text-right tabular-nums ${tone(totalPnl)}`}>
+              <td className={`px-3 py-2 text-right tabular-nums ${tone(totalPnl, moneyDigits(single))}`}>
                 {totalPct}
               </td>
             </tr>

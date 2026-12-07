@@ -711,7 +711,7 @@ function SubChange({ phone, ratio, rest }: { phone: boolean; ratio: number | nul
   if (!phone) return <>{`${pct} · ${rest}`}</>;
   return (
     <>
-      <span className={ratio == null ? '' : changeColor(ratio)}>{pct}</span> · {rest}
+      <span className={changeColor(ratio == null ? null : ratio * 100, 2)}>{pct}</span> · {rest}
     </>
   );
 }
@@ -736,13 +736,13 @@ function Cards({ summary, phone }: { summary: AssetSummary; phone: boolean }) {
       <Card
         label="어제보다"
         value={vsLast ? formatSignedMoney(vsLast.amount, 'KRW') : '기록 없음'}
-        valueClass={vsLast ? changeColor(vsLast.amount) : 'text-text-muted'}
+        valueClass={vsLast ? changeColor(vsLast.amount, 0) : 'text-text-muted'}
         sub={vsLast ? <SubChange phone={phone} ratio={vsLast.ratio} rest={`${vsLast.day} 하루 기록 대비`} /> : '하루 기록이 쌓이면 보입니다'}
       />
       <Card
         label="평가 손익"
         value={profit ? formatSignedMoney(profit.amount, 'KRW') : '—'}
-        valueClass={profit ? changeColor(profit.amount) : 'text-text-muted'}
+        valueClass={profit ? changeColor(profit.amount, 0) : 'text-text-muted'}
         sub={profit ? <SubChange phone={phone} ratio={profit.ratio} rest="평균 매입가 대비(현금 제외)" /> : '매입가를 아는 종목이 없습니다'}
       />
     </div>

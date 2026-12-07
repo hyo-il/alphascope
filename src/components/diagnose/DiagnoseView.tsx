@@ -1,5 +1,5 @@
 import { formatDateTime } from '../../utils/dateFormat';
-import { displayMinus, formatSigned } from '../../utils/formatters';
+import { changeColor, displayMinus, formatSigned } from '../../utils/formatters';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
 import HelpBox from '../common/HelpBox';
@@ -32,8 +32,7 @@ import EmptyState from '../ui/EmptyState';
 const signed = (v: number | null | undefined, suffix = '%') =>
   v == null ? '—' : `${formatSigned(v, 2)}${suffix}`;
 const plain = (v: number | null | undefined, suffix = '%') => (v == null ? '—' : `${v}${suffix}`);
-const tone = (v: number | null | undefined) =>
-  v == null ? 'text-text-muted' : v > 0 ? 'text-bullish' : v < 0 ? 'text-bearish' : 'text-text-secondary';
+const tone = (v: number | null | undefined) => changeColor(v, 2, { none: 'text-text-muted' });
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /** 적중률 vs 기준선 — 높으면 초록, 낮거나 같으면 빨강. 기준선이 없으면 색 없음 */
 const vsBase = (rate: number | null | undefined, base: number | null | undefined) =>

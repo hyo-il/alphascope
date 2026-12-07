@@ -1,4 +1,4 @@
-import { formatSigned } from '../../utils/formatters';
+import { formatSigned, shownSign } from '../../utils/formatters';
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { modal } from '../../store/uiStore';
@@ -857,7 +857,7 @@ const CandleChart = forwardRef<CandleChartHandle, Props>(function CandleChart(
               <text
                 x={pending.curX + 10}
                 y={pending.curY - 8}
-                fill={pending.percent >= 0 ? COLORS.bullish : COLORS.bearish}
+                fill={shownSign(pending.percent) < 0 ? COLORS.bearish : COLORS.bullish}
                 fontSize={14}
                 fontWeight={600}
               >

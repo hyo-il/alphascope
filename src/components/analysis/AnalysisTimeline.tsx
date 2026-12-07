@@ -7,7 +7,7 @@ import EmptyState from '../ui/EmptyState';
 import { Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GeminiAnalysis } from '../../types/gemini';
-import { formatPrice, formatSigned } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSigned } from '../../utils/formatters';
 import { currencyOfSymbol } from '../../utils/market';
 import { modal, toast } from '../../store/uiStore';
 import AISourceBadge from './AISourceBadge';
@@ -409,7 +409,7 @@ function ClaudeCard({
         <p className="mt-1 text-xs text-text-muted">
           분석 시점 {formatPrice(record.price_at_analysis, currencyOfSymbol(record.symbol))}
           {change != null && (
-            <span className={change >= 0 ? 'text-bullish' : 'text-bearish'}>
+            <span className={changeColor(change)}>
               {' '}
               → 현재 {formatSigned(change, 2, '%')}
             </span>

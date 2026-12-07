@@ -1,6 +1,6 @@
 import type { Currency, PaperPerformance } from '../../types/paper';
 import type { ReactNode } from 'react';
-import { formatPrice, formatSignedMoney, formatSigned } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSignedMoney, formatSigned } from '../../utils/formatters';
 import { PF_HELP_ACCOUNT } from '../../data/indicatorHelp';
 import InfoTip from '../ui/InfoTip';
 
@@ -12,8 +12,8 @@ interface Props {
 const pct = (value: number | null | undefined, digits = 2) =>
   value == null || !Number.isFinite(value) ? '—' : formatSigned(value, digits, '%');
 
-const tone = (value: number | null | undefined) =>
-  value == null ? 'text-text-primary' : value > 0 ? 'text-bullish' : value < 0 ? 'text-bearish' : 'text-text-primary';
+/** 등락 색 — 판단은 `changeColor` 한 곳. 카드 값은 보합 · 값 없음을 본문 색으로(그대로) */
+const tone = (value: number | null | undefined) => changeColor(value, 2, { flat: 'text-text-primary', none: 'text-text-primary' });
 
 /** 성과 지표 카드 그리드 */
 export default function PerformanceStats({ performance: p, currency }: Props) {

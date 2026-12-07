@@ -4,7 +4,7 @@ import AutoTradeIcon from '../ui/AutoTradeIcon';
 import type { PaperAccount, PaperAccountDetail } from '../../types/paper';
 import StockName from '../common/StockName';
 import { useStockNames } from '../../hooks/useStockNames';
-import { formatPrice, formatSignedMoney, formatSigned } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSignedMoney, formatSigned, moneyDigits } from '../../utils/formatters';
 import { AUTO_TRADE_TONE, autoTradeView } from '../../utils/autoTradeStatus';
 import type { StrategyOverviewItem } from '../../hooks/usePaperOverview';
 import { toast } from '../../store/uiStore';
@@ -90,8 +90,7 @@ export default function AccountMiniView({
   const account = detail?.account;
   const currency = account?.currency ?? 'USD';
   /** 손익 색 — 0 은 중립으로 둔다 (빨강도 초록도 아니다) */
-  const pnlTone = (value: number | null | undefined) =>
-    value == null ? 'text-text-muted' : value > 0 ? 'text-bullish' : value < 0 ? 'text-bearish' : 'text-text-secondary';
+  const pnlTone = (value: number | null | undefined, digits = 2) => changeColor(value, digits, { none: 'text-text-muted' });
 
   const signed = (value: number, currencyCode: typeof currency) => formatSignedMoney(value, currencyCode);
 
@@ -212,7 +211,7 @@ export default function AccountMiniView({
             </p>
             <p className="flex items-center justify-between gap-2 text-xs">
               <span className="shrink-0 text-text-muted">총 손익</span>
-              <span className={`whitespace-nowrap font-semibold tabular-nums ${pnlTone(detail.totalPnl)}`}>
+              <span className={`whitespace-nowrap font-semibold tabular-nums ${pnlTone(detail.totalPnl, moneyDigits(currency))}`}>
                 {signed(detail.totalPnl, currency)} ({formatSigned(detail.totalReturn, 2, '%')})
               </span>
             </p>

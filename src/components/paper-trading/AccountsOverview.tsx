@@ -9,7 +9,7 @@ import { useFlipReorder } from '../../hooks/useFlipReorder';
 import { Skeleton, SkeletonCards } from '../common/SkeletonLoader';
 import type { AccountsView } from '../../types/paper';
 import type { AccountOverviewItem, StrategyOverviewItem } from '../../hooks/usePaperOverview';
-import { formatPrice, formatSignedMoney, formatSigned } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSignedMoney, formatSigned, moneyDigits } from '../../utils/formatters';
 import { toast } from '../../store/uiStore';
 import { AUTO_TRADING_OFF_WHAT, autoTradeView } from '../../utils/autoTradeStatus';
 import FeatureOff from '../ui/FeatureOff';
@@ -333,7 +333,7 @@ export default function AccountsOverview({
                   }
                   right={
                     item.error ? null : (
-                      <span className={`text-xs tabular-nums ${pnl > 0 ? 'text-bullish' : pnl < 0 ? 'text-bearish' : 'text-text-secondary'}`}>
+                      <span className={`text-xs tabular-nums ${changeColor(pnl, moneyDigits(currency))}`}>
                         {formatSignedMoney(pnl, currency)} ({formatSigned(item.totalReturn ?? 0, 2, '%')})
                       </span>
                     )
@@ -425,9 +425,7 @@ export default function AccountsOverview({
                           {formatPrice(item.totalValue ?? 0, currency)}
                         </td>
                         <td
-                          className={`${TABLE_NUM_COL} ${TABLE_NUM_GAP} text-right tabular-nums ${
-                            pnl > 0 ? 'text-bullish' : pnl < 0 ? 'text-bearish' : 'text-text-secondary'
-                          }`}
+                          className={`${TABLE_NUM_COL} ${TABLE_NUM_GAP} text-right tabular-nums ${changeColor(pnl, moneyDigits(currency))}`}
                         >
                           {formatSignedMoney(pnl, currency)} ({formatSigned(item.totalReturn ?? 0, 2, '%')})
                         </td>
@@ -599,9 +597,7 @@ export default function AccountsOverview({
                     {formatPrice(item.totalValue ?? 0, currency)}
                   </p>
                   <p
-                    className={`text-xs tabular-nums ${
-                      (pnl ?? 0) > 0 ? 'text-bullish' : (pnl ?? 0) < 0 ? 'text-bearish' : 'text-text-secondary'
-                    }`}
+                    className={`text-xs tabular-nums ${changeColor(pnl ?? 0, moneyDigits(currency))}`}
                   >
                     {formatSignedMoney(pnl ?? 0, currency)} ({formatSigned(item.totalReturn ?? 0, 2, '%')})
                   </p>

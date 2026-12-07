@@ -4,7 +4,7 @@ import { ChevronRight, ChevronDown, Check } from 'lucide-react';
 import type { WatchFolder } from '../../types/watchlist';
 import type { Quote } from '../../types/toss';
 import { COMPARE_DRAG_TYPE } from '../../types/compare';
-import { formatPercent, formatPrice } from '../../utils/formatters';
+import { changeColor, formatPercent, formatPrice } from '../../utils/formatters';
 import { STALE_QUOTE_TIP } from '../common/quoteText';
 
 /**
@@ -82,14 +82,7 @@ export default function WatchFolderView({
           {folder.symbols.map((symbol) => {
               const quote = quotes[symbol];
               const rate = quote?.changeRate ?? null;
-              const color =
-                rate == null
-                  ? 'text-text-muted'
-                  : rate > 0
-                    ? 'text-bullish'
-                    : rate < 0
-                      ? 'text-bearish'
-                      : 'text-text-secondary';
+              const color = changeColor(rate, 2, { none: 'text-text-muted' });
               const picked = compareMode && selectedSymbols.includes(symbol);
               const highlighted = compareMode ? picked : symbol === currentSymbol;
 

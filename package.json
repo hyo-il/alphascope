@@ -115,7 +115,8 @@
     "machinecheck:test": "tsx scripts/machineCheckSelfTest.ts",
     "hooks:test": "tsx scripts/hooksSelfTest.ts",
     "scenelist:test": "tsx scripts/sceneListSelfTest.ts",
-    "designrules:test": "tsx scripts/designRulesSelfTest.ts"
+    "designrules:test": "tsx scripts/designRulesSelfTest.ts",
+    "zerotone:test": "tsx scripts/zeroToneSelfTest.ts"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-kr": "^5.3.0",

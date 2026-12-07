@@ -1,4 +1,4 @@
-import { formatSigned } from '../../utils/formatters';
+import { changeColor, formatSigned } from '../../utils/formatters';
 import StockName from '../common/StockName';
 import type { HeatmapSector } from '../../types/heatmap';
 
@@ -12,7 +12,7 @@ import type { HeatmapSector } from '../../types/heatmap';
  */
 
 const pct = (v: number) => `${formatSigned(v, 2)}%`;
-const tone = (v: number) => (v > 0 ? 'text-bullish' : v < 0 ? 'text-bearish' : 'text-text-secondary');
+const tone = (v: number) => changeColor(v);
 
 export default function SectorRanking({
   sectors,

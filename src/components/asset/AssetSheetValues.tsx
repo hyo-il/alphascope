@@ -4,7 +4,7 @@ import { Button, ICON_SM, IconButton, Panel, Segmented } from '../ui';
 import { SkeletonTable } from '../common/SkeletonLoader';
 import AssetSymbolTable, { SYMBOL_FILTERS, type SymbolFilter } from './AssetSymbolTable';
 import { ASSET_CLASS_W, LIST_TABLE_ROW, TABLE_HEAD_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
-import { formatNumber, formatPrice } from '../../utils/formatters';
+import { formatNumber, formatPrice, shownSign } from '../../utils/formatters';
 import { formatAssetPrice, formatAssetQty, formatAssetWon, formatAssetWonSigned } from '../../utils/assetFormat';
 import AssetCashMoveDialog from './AssetCashMoveDialog';
 import { UNASSIGNED_LABEL, cashBankGroups, cashBankLabelOf, cashKeysOfRows, cashRowOfKey, type AssetCashManualRequest, type AssetCashManualResult, type AssetAccount, type AssetCashBankFix, type AssetCashKey, type AssetCashRow, type AssetSheetCashBanks, type AssetHolding, type AssetSection, type AssetSheetData, type AssetSymbolRow, type AssetTradeSide } from '../../types/asset';
@@ -469,7 +469,7 @@ function AccountCard({
                   <span className={ACCOUNT_HEAD_TEXT.sub} data-account-deposit-word>
                     예수금
                   </span>{' '}
-                  <span className={`${ACCOUNT_HEAD_TEXT.amount} ${deposit.amount != null && deposit.amount < 0 ? 'text-bearish' : 'text-text-primary'}`} data-account-deposit-amount>
+                  <span className={`${ACCOUNT_HEAD_TEXT.amount} ${shownSign(deposit.amount, 0) < 0 ? 'text-bearish' : 'text-text-primary'}`} data-account-deposit-amount>
                     {deposit.amount != null && deposit.amount < 0 ? formatAssetWonSigned(deposit.amount) : formatAssetWon(deposit.amount)}
                   </span>
                 </span>

@@ -121,8 +121,8 @@ export default function AssetDailyTable({
                         </button>
                       </td>
                       <td className={`${NUM} text-text-primary`}>{formatAssetWon(r.total)}</td>
-                      <td className={`${NUM} ${r.change == null ? 'text-text-muted' : changeColor(r.change)}`}>{r.change == null ? '—' : formatAssetWonSigned(r.change)}</td>
-                      <td className={`${NUM} ${r.change == null ? 'text-text-muted' : changeColor(r.change)}`}>{r.ratio == null ? '—' : formatSigned(r.ratio * 100, 2, '%')}</td>
+                      <td className={`${NUM} ${r.change == null ? 'text-text-muted' : changeColor(r.change, 0)}`}>{r.change == null ? '—' : formatAssetWonSigned(r.change)}</td>
+                      <td className={`${NUM} ${r.change == null ? 'text-text-muted' : changeColor(r.ratio == null ? r.change : r.ratio * 100, r.ratio == null ? 0 : 2)}`}>{r.ratio == null ? '—' : formatSigned(r.ratio * 100, 2, '%')}</td>
                       <td className="max-w-0 pl-4">
                         <span className="flex min-w-0 items-center">
                           {/* 가격 못 받은 줄 — 글 대신 경고 표시 하나(자세한 글은 툴팁 · 펼침) */}
@@ -174,11 +174,11 @@ function Detail({ r }: { r: AssetDailyChange }) {
       <td colSpan={3} className="py-2 pl-4 pr-0">
         <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-xs keep-all" data-testid="asset-daily-shares">
           <dt className="text-caption text-text-muted">{r.prevDay} 기록 대비</dt>
-          <dd className={`text-right tabular-nums whitespace-nowrap ${changeColor(r.change ?? 0)}`}>{formatAssetWonSigned(r.change)}</dd>
+          <dd className={`text-right tabular-nums whitespace-nowrap ${changeColor(r.change ?? 0, 0)}`}>{formatAssetWonSigned(r.change)}</dd>
           {shares.map((s) => (
             <Fragment key={s.key}>
               <dt className="text-text-secondary">{s.label}</dt>
-              <dd className={`text-right tabular-nums whitespace-nowrap ${changeColor(s.amount)}`}>{formatAssetWonSigned(s.amount)}</dd>
+              <dd className={`text-right tabular-nums whitespace-nowrap ${changeColor(s.amount, 0)}`}>{formatAssetWonSigned(s.amount)}</dd>
             </Fragment>
           ))}
           {r.traded != null && (
@@ -199,7 +199,7 @@ function Detail({ r }: { r: AssetDailyChange }) {
                   <dt className="text-text-secondary">
                     {m.name} <span className="text-caption text-text-muted">{m.symbol}</span>
                   </dt>
-                  <dd className={`text-right tabular-nums ${changeColor(m.amount)}`}>{formatAssetWonSigned(m.amount)}</dd>
+                  <dd className={`text-right tabular-nums ${changeColor(m.amount, 0)}`}>{formatAssetWonSigned(m.amount)}</dd>
                 </Fragment>
               ))}
             </dl>

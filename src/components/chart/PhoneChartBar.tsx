@@ -3,7 +3,7 @@ import { Button, Chip, ScrollRow } from '../ui';
 import { PHONE_CHIP_GAP, PHONE_CHIP_ROW_H, PHONE_PRICE_ROW_H } from '../ui/tokens';
 import { TIMEFRAME_ITEMS, type IndicatorToggles } from '../../types/chart';
 import type { Price, Timeframe } from '../../types/toss';
-import { changeColor, formatPrice } from '../../utils/formatters';
+import { changeColor, formatPrice, moneyDigits, shownSign } from '../../utils/formatters';
 import { priceChangeText } from './priceChange';
 import IndicatorDropdown from './IndicatorDropdown';
 
@@ -35,8 +35,8 @@ export function PhonePriceRow({
         {livePrice && (
           <span
             data-testid="phone-change"
-            data-tone={livePrice.change < 0 ? 'down' : undefined}
-            className={`whitespace-nowrap text-caption tabular-nums ${changeColor(livePrice.change)}`}
+            data-tone={shownSign(livePrice.change, moneyDigits(currency)) < 0 ? 'down' : undefined}
+            className={`whitespace-nowrap text-caption tabular-nums ${changeColor(livePrice.change, moneyDigits(currency))}`}
           >
             {priceChangeText(livePrice, currency)}
           </span>

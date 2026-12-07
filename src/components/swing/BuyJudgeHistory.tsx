@@ -11,7 +11,7 @@ import { fetchJudgeDays, useBuyJudgeDays, useBuyJudgeHistory } from '../../hooks
 import DateGroupList, { SymbolsTitle } from '../common/DateGroupList';
 import { daySymbols } from '../../utils/buyJudgeOrder';
 import DisclosureButton from '../ui/DisclosureButton';
-import { formatSigned } from '../../utils/formatters';
+import { changeColor, formatSigned } from '../../utils/formatters';
 import { modal, toast } from '../../store/uiStore';
 import { REASON_DAYS, SMALL_SAMPLE, type JudgeDay } from '../../types/buyJudge';
 import { VerdictText } from './BuyJudgeTable';
@@ -22,7 +22,7 @@ const OUTCOME_HELP =
   '「사도 됨」 다음 거래일 시가에 샀다고 보고, 그 판단 날(기준 봉)에서 5·10·20번째 거래일 종가로 계산한 수익률입니다. 백테스트와 같은 왕복 비용 0.30%p 를 뺐습니다. 아직 날이 지나지 않은 칸은 「—」 입니다.';
 
 const pct = (v: number | null) => (v == null ? '—' : `${formatSigned(v, 2)}%`);
-const tone = (v: number | null) => (v == null ? 'text-text-muted' : v > 0 ? 'text-bullish' : v < 0 ? 'text-bearish' : 'text-text-secondary');
+const tone = (v: number | null) => changeColor(v, 2, { none: 'text-text-muted' });
 
 /**
  * 매수 판단 히스토리 (사용자 결정 A-8) — ① 날짜별 목록(위 한 줄 = 「사도 됨」 성과 요약, 펼치면 그날 종목 · 판단(색 + 총점) · 규칙 ·

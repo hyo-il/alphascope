@@ -1,4 +1,5 @@
 import SparklineChart from './SparklineChart';
+import { changeColor, shownSign } from '../../utils/formatters';
 
 interface Props {
   name: string;
@@ -19,8 +20,9 @@ export default function MarketCard({
   sparklineData,
   unit = '',
 }: Props) {
-  const up = changePercent != null && changePercent > 0;
-  const down = changePercent != null && changePercent < 0;
+  // 부호 · 색은 보이는 등락률(소수 2자리) 기준 — 판단 한 곳(`shownSign`)
+  const up = shownSign(changePercent) > 0;
+  const down = shownSign(changePercent) < 0;
   /**
    * 환율 카드는 토스 실시간 시세를 쓰고 등락률이 없다.
    * 그때는 스파크라인의 처음↔마지막으로 선 색을 정한다 — 내림세인데 초록으로 두면 오해를 부른다.
@@ -29,7 +31,7 @@ export default function MarketCard({
     changePercent != null
       ? !down
       : sparklineData.length < 2 || sparklineData[sparklineData.length - 1] >= sparklineData[0];
-  const color = up ? 'text-bullish' : down ? 'text-bearish' : 'text-text-muted';
+  const color = changeColor(changePercent, 2, { flat: 'text-text-muted', none: 'text-text-muted' });
 
   const format = (n: number) =>
     n.toLocaleString('ko-KR', { maximumFractionDigits: 2, minimumFractionDigits: 2 });

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { toast } from '../../store/uiStore';
 import type { Currency, PaperCashFlow, PaperOrder, PaperTrade } from '../../types/paper';
 import { cancelPaperOrder } from '../../hooks/usePaperTrading';
-import { formatPrice, formatSigned, formatSignedMoney } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSigned, formatSignedMoney, moneyDigits } from '../../utils/formatters';
 import SymbolChartLink from '../common/SymbolChartLink';
 import { isAutoTradeReason } from '../../utils/autoTradeExplain';
 import { ORDER_BUY_BADGE, ORDER_BUY_TEXT, ORDER_SELL_BADGE, ORDER_SELL_TEXT, TABLE_NAME_COL, TABLE_NUM_COL } from '../ui/tokens';
@@ -180,9 +180,7 @@ export default function TradeHistory({ trades, cashFlows, currency, orders, onCh
                       {formatPrice(t.commission, t.currency)}
                     </td>
                     <td
-                      className={`px-3 py-2 text-right tabular-nums ${
-                        t.pnl == null ? 'text-text-muted' : t.pnl > 0 ? 'text-bullish' : t.pnl < 0 ? 'text-bearish' : 'text-text-secondary'
-                      }`}
+                      className={`px-3 py-2 text-right tabular-nums ${changeColor(t.pnl, moneyDigits(t.currency), { none: 'text-text-muted' })}`}
                     >
                       {t.pnl == null
                         ? '—'

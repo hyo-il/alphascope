@@ -7,7 +7,7 @@ import { Badge, Button, EmptyState, InfoTip, Segmented } from '../ui';
 import { ICON_SM } from '../ui/icon';
 import WarnIcon from '../ui/WarnIcon';
 import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
-import { formatPrice, formatSigned } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSigned } from '../../utils/formatters';
 import { currencyOfSymbol } from '../../utils/market';
 import {
   AI_CHECK_OUTCOME_DAYS,
@@ -24,7 +24,7 @@ const RETURN_HELP =
   '수익률 = AI 검증 때 가격 → 검증한 날 뒤 N번째 거래일 종가(끝난 봉). 「위험으로 막은 것」 과 「통과해서 산 것」 을 같은 기준으로 비교하는 것이라 수수료·슬리피지는 빼지 않습니다. 아직 날이 지나지 않은 칸은 「—」 입니다.';
 
 const pct = (v: number | null) => (v == null ? '—' : `${formatSigned(v, 2)}%`);
-const tone = (v: number | null) => (v == null ? 'text-text-muted' : v > 0 ? 'text-bullish' : v < 0 ? 'text-bearish' : 'text-text-secondary');
+const tone = (v: number | null) => changeColor(v, 2, { none: 'text-text-muted' });
 
 /** 결과 글자 — 색만으로 뜻을 전하지 않는다(글자가 있다). 위험은 경고 아이콘도 */
 export function AiVerdictText({ verdict }: { verdict: AiVerdict }) {

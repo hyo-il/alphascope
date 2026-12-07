@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { OrderSide, OrderType, PaperOrder, PaperPositionValued } from '../../types/paper';
 import { cancelPaperOrder, submitOrder, usePaperAccounts } from '../../hooks/usePaperTrading';
 import { modal, toast } from '../../store/uiStore';
-import { formatPrice, formatSignedMoney, formatSigned } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSignedMoney, formatSigned, moneyDigits } from '../../utils/formatters';
 import StockName from '../common/StockName';
 import { Skeleton } from '../common/SkeletonLoader';
 import { useStockNames } from '../../hooks/useStockNames';
@@ -381,11 +381,7 @@ export default function QuickOrderPanel({
             position.unrealizedPnl != null
               ? formatSignedMoney(position.unrealizedPnl, currency)
               : '—',
-            position.unrealizedPnl == null
-              ? 'text-text-muted'
-              : position.unrealizedPnl > 0
-                ? 'text-bullish'
-                : 'text-bearish',
+            changeColor(position.unrealizedPnl, moneyDigits(currency), { none: 'text-text-muted' }),
           )}
         </>
       ) : positionsFor !== accountId ? (

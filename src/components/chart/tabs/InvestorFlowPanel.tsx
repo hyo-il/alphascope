@@ -1,5 +1,5 @@
 import { formatDate, formatTime } from '../../../utils/dateFormat';
-import { displayMinus, formatSigned } from '../../../utils/formatters';
+import { changeColor, formatSigned } from '../../../utils/formatters';
 import { PANEL_PAD } from '../../ui/tokens';
 import { useInvestorFlow } from '../../../hooks/useInvestorFlow';
 import {
@@ -28,8 +28,9 @@ const SIDE_COLOR: Record<FlowSideKey, string> = {
 };
 const SIDES: FlowSideKey[] = ['foreigner', 'institution', 'individual'];
 
-const signed = (n: number) => displayMinus(`${n > 0 ? '+' : ''}${Math.round(n).toLocaleString('ko-KR')}`);
-const tone = (n: number) => (n > 0 ? 'text-bullish' : n < 0 ? 'text-bearish' : 'text-text-secondary');
+/** 순매수 주식 수(정수) — 부호 · 색은 보이는 숫자 기준(`formatSigned` · `changeColor` 한 곳) */
+const signed = (n: number) => formatSigned(n, 0);
+const tone = (n: number, digits = 0) => changeColor(n, digits);
 const mmdd = (date: string) => date.slice(5);
 /** `14:30` — 오늘(브라우저 날짜)이 아니면 `11-04 14:30`. 값이 없으면 '—' */
 const tossStamp = (at: string | null) => {
@@ -84,7 +85,7 @@ export default function InvestorFlowPanel({ symbol }: { symbol: string }) {
               <>
                 {' · '}
                 {holding.baseDate ? `${mmdd(holding.baseDate)} 대비 ` : ''}
-                <span className={tone(holding.diffPp)}>
+                <span className={tone(holding.diffPp, 2)}>
                   {formatSigned(holding.diffPp, 2, '%p')}
                 </span>
               </>

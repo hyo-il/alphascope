@@ -1,7 +1,7 @@
 import { PANEL_X, TOUCH_TABLE_ROW } from '../ui/tokens';
 import { useEffect, useMemo, useRef } from 'react';
 import type { Orderbook, OrderbookLevel } from '../../types/toss';
-import { formatCompact, formatSigned, formatNumber } from '../../utils/formatters';
+import { changeColor, formatCompact, formatSigned, formatNumber, shownSign } from '../../utils/formatters';
 import { usRegularSessionKstText } from '../../utils/marketDate';
 import { Skeleton } from '../common/SkeletonLoader';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
@@ -52,14 +52,8 @@ function Row({
     previousClose && previousClose > 0 ? ((level.price - previousClose) / previousClose) * 100 : null;
 
   // 전일 종가보다 오르면 초록 · 내리면 빨강(앱 전체 등락 색과 같음 — 테마 9-1 R2 · R3)
-  const priceColor =
-    rate == null
-      ? 'text-text-primary'
-      : rate > 0
-        ? 'text-bullish'
-        : rate < 0
-          ? 'text-bearish'
-          : 'text-text-secondary';
+  // 판단은 `changeColor` 한 곳 — 보이는 등락률(소수 2자리)이 0 이면 보합
+  const priceColor = changeColor(rate, 2, { none: 'text-text-primary' });
 
   const quantity = (
     <div className="relative flex flex-1 items-center px-1.5">
@@ -94,7 +88,7 @@ function Row({
         isBest ? 'bg-bg-tertiary/60' : ''
       } ${isCurrent ? 'ring-1 ring-inset ring-text-primary/60' : ''}`}
     >
-      <span className={`block whitespace-nowrap text-xs font-medium leading-tight tabular-nums ${priceColor}`} data-tone={rate != null && rate < 0 ? 'down' : undefined}>{label}</span>
+      <span className={`block whitespace-nowrap text-xs font-medium leading-tight tabular-nums ${priceColor}`} data-tone={shownSign(rate) < 0 ? 'down' : undefined}>{label}</span>
       {rate != null && (
         <span className={`block whitespace-nowrap text-caption leading-tight tabular-nums ${priceColor} opacity-70`}>
           {formatSigned(rate, 2, '%')}

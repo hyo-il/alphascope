@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button, Dialog, DialogCancel, FieldError, FieldTouch, FormRow, ICON_SM, Input, NumberField, NumberUnitGroup, Segmented } from '../ui';
 import { modal } from '../../store/uiStore';
 import { formatAssetWon, formatAssetWonSigned } from '../../utils/assetFormat';
+import { shownSign } from '../../utils/formatters';
 import AssetCashAccountPicker from './AssetCashAccountPicker';
 import {
   ASSET_CASH_MANUAL_KINDS,
@@ -58,13 +59,13 @@ function Change({ option, delta, side }: { option: AssetCashRowOption | null; de
   const after = now != null && delta != null ? now + (side === 'from' ? -delta : delta) : null;
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-1 text-caption tabular-nums text-text-muted" data-cash-move-change={side}>
-      <span className={now != null && now < 0 ? 'text-bearish' : ''} data-cash-move-now>
+      <span className={shownSign(now, 0) < 0 ? 'text-bearish' : ''} data-cash-move-now>
         {now == null ? '—' : won(now)}
       </span>
       {after != null && (
         <>
           <ArrowRight {...ICON_SM} className="shrink-0 self-center" aria-label="바뀐 뒤" />
-          <span className={`font-medium ${after < 0 ? 'text-bearish' : 'text-text-primary'}`} data-cash-move-after>
+          <span className={`font-medium ${shownSign(after, 0) < 0 ? 'text-bearish' : 'text-text-primary'}`} data-cash-move-after>
             {won(after)}
           </span>
         </>

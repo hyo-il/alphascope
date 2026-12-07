@@ -7,7 +7,7 @@ import { useQuotes } from '../../hooks/useQuotes';
 import SymbolSearch from './SymbolSearch';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { useStockNames } from '../../hooks/useStockNames';
-import { formatPercent, formatPrice } from '../../utils/formatters';
+import { changeColor, formatPercent, formatPrice } from '../../utils/formatters';
 import { STALE_QUOTE_TIP } from './quoteText';
 
 interface Props {
@@ -268,8 +268,7 @@ function SymbolGrid({
       {symbols.map((symbol) => {
         const quote = quotes[symbol];
         const rate = quote?.changeRate ?? null;
-        const tone =
-          rate == null ? 'text-text-muted' : rate > 0 ? 'text-bullish' : rate < 0 ? 'text-bearish' : 'text-text-muted';
+        const tone = changeColor(rate, 2, { flat: 'text-text-muted', none: 'text-text-muted' });
 
         return (
           /*

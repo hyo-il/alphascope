@@ -33,7 +33,7 @@ import TradeHistory from './TradeHistory';
 import AiCheckHistoryPanel from './AiCheckHistoryPanel';
 import { useAiCheckHistory } from '../../hooks/useAiCheckHistory';
 import { toast } from '../../store/uiStore';
-import { formatPrice, formatSignedMoney, formatSigned } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSignedMoney, formatSigned, moneyDigits } from '../../utils/formatters';
 import { autoTradeView } from '../../utils/autoTradeStatus';
 
 interface Props {
@@ -417,7 +417,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
                 {
                   label: '총 손익',
                   value: formatSignedMoney(detail.totalPnl, currency),
-                  tone: detail.totalPnl > 0 ? 'text-bullish' : detail.totalPnl < 0 ? 'text-bearish' : 'text-text-primary',
+                  tone: changeColor(detail.totalPnl, moneyDigits(currency), { flat: 'text-text-primary' }),
                   hint: `${formatSigned(detail.totalReturn, 2)}%`,
                 },
                 { label: '현금', value: formatPrice(detail.account.currentCash, currency), tone: 'text-text-secondary' },

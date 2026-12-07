@@ -435,7 +435,7 @@ try {
   // [155-3] 호가창 — 매도 호가 잔량 빨강 · 매수 호가 초록(그대로) · 가격 등락 색은 오름 초록 · 내림 빨강
   {
     const ob = fs.readFileSync(path.join(root, 'src/components/chart/OrderbookPanel.tsx'), 'utf8');
-    check('[155-3] 호가창 — 매도 호가 잔량 빨강(bearish) · 매수 호가 초록(bullish) 그대로 · 가격은 오름 초록 · 내림 빨강', /isAsk \? 'bg-bearish\/20' : 'bg-bullish\/20'/.test(ob) && /rate > 0\s*\? 'text-bullish'\s*: rate < 0\s*\? 'text-bearish'/.test(ob));
+    check('[155-3] 호가창 — 매도 호가 잔량 빨강(bearish) · 매수 호가 초록(bullish) 그대로 · 가격은 오름 초록 · 내림 빨강(등락 색 판단 한 곳 changeColor · v2.92.3)', /isAsk \? 'bg-bearish\/20' : 'bg-bullish\/20'/.test(ob) && /priceColor = changeColor\(rate,/.test(ob));
   }
   await browser.close();
 } catch (e) {

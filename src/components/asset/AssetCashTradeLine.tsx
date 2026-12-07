@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, FormRow, NumberField, NumberUnitGroup } from '../ui';
 import { InlineSpinner } from '../common/LoadingOverlay';
-import { formatNumber } from '../../utils/formatters';
+import { formatNumber, shownSign } from '../../utils/formatters';
 import { formatAssetWon, formatAssetWonSigned } from '../../utils/assetFormat';
 import { modal } from '../../store/uiStore';
 import { ASSET_CASH_MAX, ASSET_CASH_WARN_RATIO, type AssetCashPairView, type AssetCurrency, type AssetTradeSide } from '../../types/asset';
@@ -175,7 +175,7 @@ export default function AssetCashTradeLine({
         {left != null && (entered || fieldOpen) && (
           <p className="whitespace-nowrap tabular-nums text-text-secondary" data-testid="asset-cash-trade-left" data-cash-left={left < 0 ? 'minus' : 'plus'}>
             {'→ 남는 예수금 '}
-            <span className={left < 0 ? 'text-bearish' : 'text-text-primary'}>{left < 0 ? formatAssetWonSigned(left) : formatAssetWon(left)}</span>
+            <span className={shownSign(left, 0) < 0 ? 'text-bearish' : 'text-text-primary'}>{left < 0 ? formatAssetWonSigned(left) : formatAssetWon(left)}</span>
           </p>
         )}
         </div>

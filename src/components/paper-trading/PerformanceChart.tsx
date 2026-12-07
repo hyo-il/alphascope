@@ -1,5 +1,5 @@
 import Chip from '../ui/Chip';
-import { formatSigned } from '../../utils/formatters';
+import { changeColor, formatSigned } from '../../utils/formatters';
 import { useEffect, useRef, useState } from 'react';
 import {
   LineSeries,
@@ -130,7 +130,7 @@ export default function PerformanceChart({ snapshots }: Props) {
         <h4 className="text-xs font-medium text-text-secondary">누적 수익률</h4>
         {stats.ret != null && (
           <span className="mr-auto flex items-center gap-2 text-caption tabular-nums">
-            <span className={stats.ret >= 0 ? 'text-bullish' : 'text-bearish'}>
+            <span className={changeColor(stats.ret)}>
               구간 {formatSigned(stats.ret, 2, '%')}
             </span>
             {stats.mdd != null && (

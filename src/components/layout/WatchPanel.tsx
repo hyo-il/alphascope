@@ -12,7 +12,7 @@ import { DEFAULT_FOLDER_ID } from '../../types/watchlist';
 import { useQuotes } from '../../hooks/useQuotes';
 import { useStockNames } from '../../hooks/useStockNames';
 import { COMPARE_DRAG_TYPE } from '../../types/compare';
-import { formatPercent, formatPrice } from '../../utils/formatters';
+import { changeColor, formatPercent, formatPrice } from '../../utils/formatters';
 import { STALE_QUOTE_TIP } from '../common/quoteText';
 import { usePaperAccounts, usePaperAccountDetail } from '../../hooks/usePaperTrading';
 import { SIDE_POLL_MS, useAutoTradingOverview } from '../../hooks/usePaperOverview';
@@ -246,14 +246,7 @@ export default function WatchPanel({
           recent.map((symbol) => {
             const quote = quotes[symbol];
             const rate = quote?.changeRate ?? null;
-            const color =
-              rate == null
-                ? 'text-text-muted'
-                : rate > 0
-                  ? 'text-bullish'
-                  : rate < 0
-                    ? 'text-bearish'
-                    : 'text-text-secondary';
+            const color = changeColor(rate, 2, { none: 'text-text-muted' });
 
             const picked = compareMode && compareSymbols.includes(symbol);
             const highlighted = compareMode ? picked : symbol === currentSymbol;

@@ -6,7 +6,7 @@ import { X } from 'lucide-react';
 import { Button, IconButton, InfoTip, PageTitle, ScrollRow, Segmented, Tabs } from '../ui';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { squarify, type Rect } from '../../utils/treemap';
-import { formatCompactMoney, formatPrice, formatSigned, MINUS } from '../../utils/formatters';
+import { changeColor, formatCompactMoney, formatPrice, formatSigned, MINUS } from '../../utils/formatters';
 import {
   HEATMAP_LIVE_MS,
   HEATMAP_PERIODS,
@@ -671,7 +671,7 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
       <p className="text-text-secondary">
         {cell.price != null ? formatPrice(cell.price, cell.currency) : '—'}
         {period !== '1d' && <span className="text-text-muted"> (종가)</span>}{' '}
-        <span className={(cell.changeRate ?? 0) >= 0 ? 'text-bullish' : 'text-bearish'}>
+        <span className={changeColor(cell.changeRate ?? 0)}>
           {periodInfo.label} {cell.changeRate == null ? '— (기간 데이터 없음)' : pct(cell.changeRate)}
         </span>
       </p>
@@ -728,11 +728,11 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
       {data && best && (
         <p className="mb-1 shrink-0 text-xs text-text-primary">
           {marketLabel} {watchView ? '관심 종목' : '대형주'} {periodInfo.label}: 강세 1위 {keepTogether(<><b>{best.sector}</b>{' '}
-          <span className={best.capReturn >= 0 ? 'text-bullish' : 'text-bearish'}>{pct(best.capReturn)}</span></>)}
+          <span className={changeColor(best.capReturn)}>{pct(best.capReturn)}</span></>)}
           {worst && (
             <>
               , 약세 1위 {keepTogether(<><b>{worst.sector}</b>{' '}
-              <span className={worst.capReturn >= 0 ? 'text-bullish' : 'text-bearish'}>{pct(worst.capReturn)}</span></>)}
+              <span className={changeColor(worst.capReturn)}>{pct(worst.capReturn)}</span></>)}
             </>
           )}{' '}
           {/* 폰 · 패드: 「(시장 평균 …)」 은 한 덩어리로 줄을 바꿈(괄호 안에서 꺾이지 않게) */}

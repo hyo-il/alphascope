@@ -44,7 +44,7 @@ const pctText = (r: number) => formatSigned(r * 100, 1, '%');
 function ReturnText({ value, data }: { value: number | null; data: string }) {
   if (value == null) return <span className="text-text-muted" {...{ [data]: '' }}>—</span>;
   return (
-    <span className={changeColor(Math.round(value * 1000))} {...{ [data]: '' }}>
+    <span className={changeColor(value * 100, 1)} {...{ [data]: '' }}>
       {pctText(value)}
     </span>
   );

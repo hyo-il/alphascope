@@ -33,9 +33,9 @@ export function formatSignedMoney(
 ): string {
   if (value == null || !Number.isFinite(value)) return '—';
   const body = formatPrice(Math.abs(value), currency);
-  // 반올림해서 0 이 되는 값(−0.004 달러 등)은 부호를 붙이지 않는다
-  if (body === formatPrice(0, currency)) return body;
-  return `${value > 0 ? '+' : '−'}${body}`;
+  // 반올림해서 0 이 되는 값(−0.004 달러 등)은 부호를 붙이지 않는다(판단은 `shownSign` 한 곳)
+  const sign = shownSign(value, moneyDigits(currency));
+  return sign === 0 ? body : `${sign > 0 ? '+' : MINUS}${body}`;
 }
 
 export function formatUsd(value: number | null | undefined): string {
@@ -70,8 +70,9 @@ export function formatSigned(
   if (value == null || !Number.isFinite(value)) return '—';
   // 4자리 이상은 천 단위 쉼표(+1,010.53%)
   const body = Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  if (Number(body.replace(/,/g, '')) === 0) return `${body}${suffix}`;
-  return `${value < 0 ? MINUS : plus ? '+' : ''}${body}${suffix}`;
+  const sign = shownSign(value, digits);
+  if (sign === 0) return `${body}${suffix}`;
+  return `${sign < 0 ? MINUS : plus ? '+' : ''}${body}${suffix}`;
 }
 
 /** 부호 없이(양수에 + 를 붙이지 않고) 숫자 — 천 단위 쉼표 · 음수는 마이너스 기호. 화면 전용 */
@@ -101,9 +102,33 @@ export function formatCompactMoney(
   return `${currency === 'KRW' ? '₩' : '$'}${formatCompact(value)}`;
 }
 
-/** 상승/하락에 따른 Tailwind 텍스트 색 클래스 */
-export function changeColor(value: number): string {
-  if (value > 0) return 'text-bullish';
-  if (value < 0) return 'text-bearish';
-  return 'text-text-secondary';
+/** 돈 표시 자릿수 — 원화 정수 · 달러 소수 2자리(`formatPrice` 와 같은 규칙) */
+export function moneyDigits(currency: 'KRW' | 'USD'): number {
+  return currency === 'KRW' ? 0 : 2;
+}
+
+/**
+ * **보이는 숫자** 의 부호 — 화면에 보일 자릿수(`digits`)로 반올림한 값이 0 이면 0(보합).
+ * 등락 색(`changeColor`)과 부호 글자(`formatSigned` · `formatSignedMoney` · 「+ / −」 를 붙이는 화면)는 모두 이 한 곳으로 판단한다
+ * — 원래 값이 −0.004 라도 「0.00%」 로 보이면 빨강도 「−」 도 없다. 화면 전용(매매 · 계산 값은 바꾸지 않는다).
+ */
+export function shownSign(value: number | null | undefined, digits = 2): -1 | 0 | 1 {
+  if (value == null || !Number.isFinite(value) || value === 0) return 0;
+  const shown = Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
+  if (Number(shown) === 0) return 0;
+  return value > 0 ? 1 : -1;
+}
+
+/**
+ * 등락 색 Tailwind 클래스 — 판단 한 곳(`shownSign`). 오름 `text-bullish` · 내림 `text-bearish` · 보이는 숫자가 0 이면 보합 `flat`(기본 `text-text-secondary`).
+ * `digits` = 그 숫자가 화면에 보이는 소수 자릿수(기본 2 · 원화 정수 0 · 소수 1자리 1). 값이 없으면 `none`.
+ */
+export function changeColor(
+  value: number | null | undefined,
+  digits = 2,
+  { flat = 'text-text-secondary', none = '' }: { flat?: string; none?: string } = {},
+): string {
+  if (value == null || !Number.isFinite(value)) return none;
+  const sign = shownSign(value, digits);
+  return sign > 0 ? 'text-bullish' : sign < 0 ? 'text-bearish' : flat;
 }

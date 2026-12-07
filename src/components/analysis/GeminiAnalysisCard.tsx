@@ -5,7 +5,7 @@ import DisclosureButton from '../ui/DisclosureButton';
 import WarnIcon from '../ui/WarnIcon';
 import { useState } from 'react';
 import type { AgentOpinion, GeminiAnalysis } from '../../types/gemini';
-import { formatPrice, formatSigned } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSigned } from '../../utils/formatters';
 import { currencyOfSymbol } from '../../utils/market';
 import AISourceBadge, { GEMINI_TRIGGER_LABEL } from './AISourceBadge';
 import StockName from '../common/StockName';
@@ -103,7 +103,7 @@ export default function GeminiAnalysisCard({
         <p className="mt-1 text-xs text-text-muted">
           분석 시점 {formatPrice(analysis.priceAtAnalysis, currencyOfSymbol(analysis.symbol))}
           {change != null && (
-            <span className={change >= 0 ? 'text-bullish' : 'text-bearish'}>
+            <span className={changeColor(change)}>
               {' '}
               → 현재 {formatSigned(change, 2, '%')}
             </span>

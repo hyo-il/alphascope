@@ -10,7 +10,7 @@ import { useLeaveGuard } from '../../hooks/useLeaveGuard';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { analysisModeLabel } from '../../types/analysis';
 import type { Timeframe } from '../../types/toss';
-import { formatPrice, formatSigned } from '../../utils/formatters';
+import { changeColor, formatPrice, formatSigned } from '../../utils/formatters';
 import { currencyOfSymbol } from '../../utils/market';
 import { modal, toast } from '../../store/uiStore';
 
@@ -297,7 +297,7 @@ export default function AnalysisHistory({
                   <span className="text-text-muted">
                     분석 시점 {formatPrice(record.price_at_analysis, currencyOfSymbol(record.symbol))}
                     {record.symbol === symbol && priceChange != null && (
-                      <span className={priceChange >= 0 ? ' text-bullish' : ' text-bearish'}>
+                      <span className={changeColor(priceChange)}>
                         {' '}
                         → 현재 {formatSigned(priceChange, 2, '%')}
                       </span>

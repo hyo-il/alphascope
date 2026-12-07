@@ -15,7 +15,7 @@ import SymbolSearch from '../common/SymbolSearch';
 import { modal } from '../../store/uiStore';
 import { useQuotes } from '../../hooks/useQuotes';
 import { useStockNames } from '../../hooks/useStockNames';
-import { formatPercent } from '../../utils/formatters';
+import { changeColor, formatPercent } from '../../utils/formatters';
 
 /**
  * 관심 종목 편집 팝업 — 토스증권 스타일 2단 레이아웃.
@@ -630,15 +630,7 @@ export default function WatchlistManager({
 
                         {sort === 'change' && (
                           <span
-                            className={`w-16 shrink-0 text-right text-xs tabular-nums ${
-                              rate == null
-                                ? 'text-text-muted'
-                                : rate > 0
-                                  ? 'text-bullish'
-                                  : rate < 0
-                                    ? 'text-bearish'
-                                    : 'text-text-secondary'
-                            }`}
+                            className={`w-16 shrink-0 text-right text-xs tabular-nums ${changeColor(rate, 2, { none: 'text-text-muted' })}`}
                           >
                             {rate == null ? '—' : formatPercent(rate)}
                           </span>
