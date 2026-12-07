@@ -424,7 +424,10 @@ export function targets(): Target[] {
           item(9002, '2026-10-16T01:05:00Z', ['005930', '000660'], 1, 1),
           item(9001, '2026-10-14T06:30:00Z', ['AAPL', 'NVDA'], 2, 1),
         ];
-        // (목록 바꿔치기보다 먼저) 화면은 맨 위 기록의 상세를 연다 — 사본 DB 의 실제 기록 하나를 빌려 id 만 바꿔 준다(없으면 404 — 그때는 콘솔 오류 1건이 의도)
+        // (목록 바꿔치기보다 먼저) 화면은 맨 위 기록의 상세를 연다 — 사본 DB 의 실제 기록 하나를 빌려 id 만 바꿔 준다.
+        // 사본 DB 에 기록이 없으면 폰 퀀트 시험이 기록한 상세(가짜 응답)를 준다(v2.92.3 — 404 콘솔 오류 없앰 · 사본 DB 에 기록을 만들지 않는다)
+        const api = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/fixtures/mobileQuant/api.json'), 'utf8')) as Record<string, Record<string, unknown>>;
+        const fallback = api['/api/backtest/reports/1'];
         const real = await page.evaluate(async () => {
           const list = (await (await fetch('/api/backtest/reports')).json()) as { reports: { id: number }[] };
           const id = list.reports[0]?.id;
@@ -435,7 +438,7 @@ export function targets(): Target[] {
         await page.route('**/api/backtest/reports', (r) => r.fulfill({ json: { reports } }));
         await page.route('**/api/backtest/reports/*', (r) => {
           const id = Number(r.request().url().split('/').pop());
-          return real ? r.fulfill({ json: { ...real, id } }) : r.fulfill({ status: 404, json: { error: '시험용 기록입니다' } });
+          return r.fulfill({ json: { ...(real ?? fallback), id } });
         });
       },
       after: async (page: Page) => {
@@ -1797,11 +1800,26 @@ export function targets(): Target[] {
       },
     })),
     {
-      // 보관 100개: 사본 DB 의 실제 기록으로 날짜 목록 [더 보기] 를 한 번 누른 모습(기록이 30일보다 많아야 버튼이 보인다)
+      // 보관 100개: 날짜 목록 [더 보기] 를 한 번 누른 모습(기록이 30일보다 많아야 버튼이 보인다).
+      // 사본 DB 기록 수에 기대지 않게 가짜 응답 35일치(폰 퀀트 시험 기록 한 줄을 날짜만 바꿔 — v2.92.3 · 사본 DB 에 기록을 만들지 않는다)
       name: 'backtest-히스토리-더보기',
       hash: '#/backtest',
+      before: async (page: Page) => {
+        const api = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/fixtures/mobileQuant/api.json'), 'utf8')) as Record<string, Record<string, unknown>>;
+        const base = (api['/api/backtest/reports'] as { reports: { summary: Record<string, unknown> }[] }).reports[0];
+        const reports = Array.from({ length: 35 }, (_, k) => {
+          const createdAt = new Date(Date.UTC(2026, 10, 28 - k, 2, 10)).toISOString();
+          return { ...base, id: 9100 - k, createdAt, summary: { ...base.summary, createdAt } };
+        });
+        await page.route('**/api/backtest/reports', (r) => r.fulfill({ json: { reports } }));
+        await page.route('**/api/backtest/reports/*', (r) => r.fulfill({ json: { ...api['/api/backtest/reports/1'], id: Number(r.request().url().split('/').pop()) } }));
+      },
+      after: async (page: Page) => {
+        await page.unroute('**/api/backtest/reports');
+        await page.unroute('**/api/backtest/reports/*');
+      },
       open: async (page: Page) => {
-        // 앞 대상(날짜펼침)이 바꿔치기한 목록이 같은 창에 남아 있다 — 새로 읽는다
+        // 앞 대상(날짜펼침)이 그린 목록이 같은 창에 남아 있다 — 이 장면의 가짜 목록으로 새로 읽는다
         await page.reload();
         const more = page.getByRole('button', { name: '더 보기', exact: true });
         await more.waitFor({ timeout: 15000 });
