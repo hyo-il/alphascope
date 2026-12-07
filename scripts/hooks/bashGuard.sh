@@ -1,5 +1,5 @@
 #!/bin/bash
-# Claude Code PreToolUse(Bash · Edit · Write · MultiEdit) 훅 하나 — 세 가지를 막는다(관리 루트 `docs/rules/훅.md`).
+# Claude Code PreToolUse(Bash · Edit · Write · MultiEdit) 훅 하나 — 네 가지를 막는다(관리 루트 `docs/rules/훅.md`).
 #
 # 1. 검사 출력 자르기(v2.83.0 · CLAUDE.md 2-1): 한 파이프 줄(;  &&  ||  줄바꿈으로 나뉜 조각)의 앞쪽에 `npm run` · `npx tsc` · `npx tsx scripts/` · `vite build` 가 있고,
 #    그 뒤 파이프(`|` · `|&`) 단계가 `tail` · `head` · `grep` · `sed` · `awk` 로 시작하는 명령.
@@ -9,6 +9,10 @@
 # 3. 캡처 중 고치기(v2.92.1 · 공통관리 알림 2026-12-06-2): Edit · Write · MultiEdit 의 `file_path` 가 `Work/` 안이고 캡처 · 화면 테스트가 도는 중
 #    (`scripts/lib/captureProcs.ts` — Stop 훅과 같은 찾기 · 경로가 Work 안일 때만 부른다)이면 막음. 안 돌면 · Work 밖이면 통과.
 #    시험 실행(`ALPHASCOPE_HOOK_TEST=1`)에서만 `ALPHASCOPE_WORK_ROOT` 로 가짜 Work 폴더를 쓴다.
+# 4. 캡처 중 읽기가 아닌 Bash(v2.92.1 캡처 중 읽기만 · 공통 일하는 법 7-1 ② · 공통관리 알림 2026-12-07): 모든 단계가 읽기 명령
+#    (`scripts/hooks/readOnlyBash.ts` `READ_CMDS` · `GIT_READ` — `docs/rules/훅.md` 표와 같음)이고 파일로 보내기가 없으면 캡처를 찾지 않고 통과.
+#    그 밖이면 `captureProcs.ts --bash` 한 곳에서 캡처가 도는지 · 남은 단계가 캡처를 돌리는 명령이거나 캡처 PID `kill` 인지 보고, 아니면 막음.
+#    캡처가 안 돌면 지금과 같다(1 · 2 만).
 # 막으면: 이유 한 줄을 stderr 로 내고 종료 코드 2(Claude Code 가 실행하지 않음). 그 밖 · 읽지 못한 입력은 종료 코드 0(그대로 실행).
 # 설정: 관리 루트 `.claude/settings.json` 의 hooks.PreToolUse(matcher `Bash|Edit|Write|MultiEdit`) — 끄려면 그 줄을 지운다.
 # 시험: `npm run hooks:test`(scripts/hooksSelfTest.ts).
@@ -17,6 +21,7 @@ input="$(cat)"
 here="$(cd "$(dirname "$0")" && pwd)"
 node -e '
 const path = require("node:path");
+const { split, dropHeredocs, unquoted, nonReadStages } = require(path.join(process.argv[2], "readOnlyBash.ts"));
 let inp = {};
 try {
   inp = JSON.parse(process.argv[1] || "{}") ?? {};
@@ -41,48 +46,7 @@ if (["Edit", "Write", "MultiEdit"].includes(inp.tool_name)) {
 const cmd = String(inp.tool_input?.command ?? "");
 const CHECK = /(^|[\s;&|(])(npm\s+run\s|npx\s+tsc\b|npx\s+tsx\s+scripts\/|vite\s+build\b)/;
 const TRIM = /^\s*(tail|head|grep|sed|awk)\b/;
-// 따옴표 안의 글은 나누지 않는다(작은 · 큰따옴표) — 조각(; && || 줄바꿈) → 파이프 단계(| · |&)
-function split(s) {
-  const segs = [[""]];
-  let q = null;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    const seg = segs[segs.length - 1];
-    if (q) {
-      if (c === q) q = null;
-      seg[seg.length - 1] += c;
-      continue;
-    }
-    if (c === "\x27" || c === "\"") { q = c; seg[seg.length - 1] += c; continue; }
-    if (c === "\\" && i + 1 < s.length) { seg[seg.length - 1] += c + s[++i]; continue; }
-    const two = s.slice(i, i + 2);
-    if (two === "&&" || two === "||") { segs.push([""]); i++; continue; }
-    if (c === ";" || c === "\n") { segs.push([""]); continue; }
-    if (c === "|") { if (s[i + 1] === "&") i++; seg.push(""); continue; }
-    seg[seg.length - 1] += c;
-  }
-  return segs;
-}
-// heredoc 본문(커밋 메시지 · 파일 내용)은 명령이 아니다 — `<<[-]["]끝["]` 다음 줄부터 「끝」 한 줄까지 뺀다
-function dropHeredocs(s) {
-  const lines = s.split("\n");
-  const out = [];
-  let end = null;
-  for (const line of lines) {
-    if (end !== null) {
-      if (line.replace(/^\t+/, "") === end) end = null;
-      continue;
-    }
-    out.push(line);
-    const m = line.match(/<<-?\s*(["\x27]?)([A-Za-z_][A-Za-z0-9_]*)\1/);
-    if (m) end = m[2];
-  }
-  return out.join("\n");
-}
 // 2. rm + 글자 * — 따옴표 안 글을 뺀 명령에서 본다(`-c '…'` 안은 따로 다시 본다)
-function unquoted(c) {
-  return c.replace(/\x27[^\x27]*\x27/g, "\x27\x27").replace(/"(?:\\.|[^"\\])*"/g, "\"\"");
-}
 function rmGlob(c) {
   if (!c) return false;
   for (const m of c.matchAll(/-c\s+(["\x27])([\s\S]*?)\1/g)) if (rmGlob(m[2])) return true;
@@ -103,5 +67,14 @@ for (const stages of split(dropHeredocs(cmd))) {
     process.exit(2);
   }
 }
-process.exit(0);
+// 4. 캡처 중 읽기가 아닌 Bash — 모두 읽기면 캡처를 찾지 않는다(빠르기 그대로)
+const rest = nonReadStages(cmd);
+if (rest && rest.length === 0) process.exit(0);
+{
+  const repo = path.join(process.argv[2], "..", "..");
+  const r = require("node:child_process").spawnSync(path.join(repo, "node_modules", ".bin", "tsx"), [path.join(repo, "scripts", "lib", "captureProcs.ts"), "--bash", JSON.stringify(rest)], { encoding: "utf8" });
+  if (r.status !== 3) process.exit(0); // 안 돎 · 캡처 명령 · 캡처 PID kill · 찾지 못함 = 막지 않음
+  process.stderr.write("캡처 · 측정이 도는 중이라 읽기 명령(ls · cat · grep · git status 등)만 돌립니다 — 캡처 · 측정이 끝난 뒤 해 주세요(scripts/hooks/bashGuard.sh · docs/rules/훅.md)\n");
+  process.exit(2);
+}
 ' "$input" "$here"

@@ -7,7 +7,9 @@
  *   다시 일하는 중 같은 실패 · 그 밖 검사) + v2.92.1 내용 해시 열쇠(커밋만 바뀌면 다시 안 돎) · 한도 넘김(막지 않음 · 검사 무리 꺼짐) · 실행 기록 50줄 ·
  *   「검사 중」 파일(도는 동안만) · 캡처 중 건너뜀(가짜 프로세스 목록 `ALPHASCOPE_CAPTURE_PROCS` — 통과 · 본 코드 기록 안 남김). 진짜 세션을 끝내는 시험은 하지 않는다.
  * - 고치기 전 훅(같은 `bashGuard.sh`): 캡처 중 Work 안 Edit · Write · MultiEdit 막힘 · 안 돌 때 통과 · Work 밖 통과(가짜 Work `ALPHASCOPE_WORK_ROOT`). 가짜 저장소는 `os.tmpdir()` 아래 `mkdtemp`(맥 `/var/folders/…/T` — `/tmp` 아님 · 다른 시험과 같은 자리 · 저장소가 iCloud 「문서」 안이라 저장소 안에 만들고 지우면 빈 폴더가 다시 생긴 적 있음) · 끝나면 지운다.
- * - 관리 루트 `.claude/settings.json` 이 보이는 자리(본 저장소)에서는 금지 4줄 · 두 훅 연결을 본다(scratch worktree 는 건너뜀).
+ * - 캡처 중 Bash 읽기만(같은 `bashGuard.sh` 4번 · v2.92.1): 캡처 중 쓰기 · 목록 밖 · 바꿔 넣기 · 다른 PID kill 막힘 · 읽기 · 캡처 명령 · 캡처 PID kill 통과 ·
+ *   안 돌 때 그대로 · 코드 읽기 명령 목록(`readOnlyBash.ts`) = 관리 루트 `docs/rules/훅.md` 5절 표.
+ * - 관리 루트 `.claude/settings.json` · `docs/rules/훅.md` 가 보이는 자리(본 저장소)에서는 금지 4줄 · 두 훅 연결 · 읽기 명령 표를 본다(scratch worktree 는 건너뜀).
  * - `~/.claude/settings.json` 해시가 시험 앞뒤로 그대로인지 본다(읽기만).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -17,7 +19,8 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { checkingDir, HOOK_LOG_LINES, realRecordPath, recordPath } from './lib/checkPass';
-import { captureFiles, matchCapture } from './lib/captureProcs';
+import { captureFiles, captureScriptNames, matchCapture } from './lib/captureProcs';
+import { GIT_OPTS, GIT_READ, READ_CMDS } from './hooks/readOnlyBash.ts';
 import { LIMIT_SEC, SETTINGS_TIMEOUT_SEC } from './hooks/stopCheck';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -101,9 +104,43 @@ for (const c of RM_ALLOW) {
     const outside = edit('Write', path.join(os.tmpdir(), 'as-outside.txt'), capturing);
     check('[훅② 캡처] 캡처 중이어도 Work 밖 파일은 통과(0)', outside.status === 0 && outside.stderr === '', `종료 ${outside.status} · ${outside.stderr}`);
     const bash = spawnSync('bash', [HOOK], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git status' } }), encoding: 'utf8', env: { ...process.env, ALPHASCOPE_HOOK_TEST: '1', ALPHASCOPE_WORK_ROOT: fakeWork, ALPHASCOPE_CAPTURE_PROCS: capturing } });
-    check('[훅② 캡처] Bash 는 캡처 중이어도 지금처럼(자르기 · rm 만 봄) 통과', bash.status === 0, `종료 ${bash.status}`);
+    check('[훅② 캡처] Bash 읽기 명령(git status)은 캡처 중이어도 통과', bash.status === 0, `종료 ${bash.status}`);
   } finally {
     fs.rmSync(fakeWork, { recursive: true, force: true });
+  }
+  // ───────── ④ 캡처 중 Bash 는 읽기 명령만(v2.92.1 — 같은 bashGuard.sh 4번 · 가짜 프로세스 목록) ─────────
+  {
+    const CAP_PID = '5150';
+    const capturing = `${CAP_PID} node /x/node_modules/tsx/dist/cli.mjs scripts/designCheck.ts`;
+    const bash = (command: string, procs: string) =>
+      spawnSync('bash', [HOOK], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), encoding: 'utf8', env: { ...process.env, ALPHASCOPE_HOOK_TEST: '1', ALPHASCOPE_CAPTURE_PROCS: procs } });
+    /** 꼭 지킬 동작 1 — 캡처 중 막힘 */
+    const CAP_BLOCK = ['python3 x.py', "sed -i '' s/a/b/ f", 'echo a > f', 'cat a | tee f', 'npm run build', 'git commit -m x', 'ls $(pwd)', 'pkill node', 'kill 999', 'ls `pwd`', 'ls & touch f', 'find . -name x -delete', 'git -c core.pager=x log', 'A=1 ls', `kill ${CAP_PID} 999`, 'echo a >> f'];
+    /** 꼭 지킬 동작 2 — 캡처 중 통과(읽기 · 캡처를 돌리는 명령 · 캡처 PID kill) */
+    const CAP_ALLOW = ['ls', 'grep x f | wc -l', 'git status', 'git log -1', 'sleep 5', 'ps aux | grep node', 'cat f > /dev/null', 'grep ">" f', 'git -C x diff --stat', 'ls 2>&1'];
+    const CAP_RUN = ['npm run design:check -- --only x', 'npm run desktop:test', 'DB_PATH=/a/b.db INDICATORS_PORT=5002 npx tsx scripts/desktopSelfTest.ts > /x/log 2>&1', `kill ${CAP_PID}`, `kill -9 ${CAP_PID}`];
+    for (const c of CAP_BLOCK) {
+      const r = bash(c, capturing);
+      check(`[훅④ 캡처 Bash] 캡처 중 막힘(종료 2 · 「캡처 · 측정이 끝난 뒤 해 주세요」): ${c}`, r.status === 2 && r.stderr.includes('캡처 · 측정이 끝난 뒤 해 주세요') && r.stderr.trim().split('\n').length === 1, `종료 ${r.status} · ${r.stderr}`);
+    }
+    for (const c of [...CAP_ALLOW, ...CAP_RUN]) {
+      const r = bash(c, capturing);
+      check(`[훅④ 캡처 Bash] 캡처 중 통과(0): ${c}`, r.status === 0 && r.stderr === '', `종료 ${r.status} · ${r.stderr}`);
+    }
+    // 꼭 지킬 동작 3 — 캡처가 안 돌면 그대로(1 의 명령 통과 · 자르기 · rm + * 는 그대로 막음)
+    for (const c of CAP_BLOCK) {
+      const r = bash(c, '');
+      check(`[훅④ 캡처 Bash] 캡처 안 돌 때 통과(0): ${c}`, r.status === 0 && r.stderr === '', `종료 ${r.status} · ${r.stderr}`);
+    }
+    const other = bash('python3 x.py', '77 sh -c node scripts/check-pass.mjs start');
+    check('[훅④ 캡처 Bash] 다른 이름 스크립트는 캡처가 아님 → 통과(0)', other.status === 0, `종료 ${other.status} · ${other.stderr}`);
+    const trim = bash('npm run check:quick | tail -5', '');
+    const rmg = bash('rm -f a*', '');
+    check('[훅④ 캡처 Bash] 캡처 안 돌 때도 자르기 · rm + * 는 그대로 막음', trim.status === 2 && trim.stderr.includes('검사 출력은 자르지 않습니다') && rmg.status === 2 && rmg.stderr.includes('`rm` 에 `*`'), `${trim.status} · ${rmg.status}`);
+    const rmCap = bash('rm -f a*', capturing);
+    check('[훅④ 캡처 Bash] 캡처 중 rm + * 는 rm 까닭으로 막음(먼저)', rmCap.status === 2 && rmCap.stderr.includes('`rm` 에 `*`'), rmCap.stderr);
+    const names = captureScriptNames(root);
+    check('[훅④ 캡처 Bash] 캡처를 돌리는 npm 스크립트 = 캡처 찾기 한 곳에서(design:check · desktop:test 들어 있음 · check:quick 아님)', names.includes('design:check') && names.includes('desktop:test') && !names.includes('check:quick') && !names.includes('hooks:test'), names.join(','));
   }
   // 캡처 찾기 한 곳 — 대상 고르기 · 줄 맞추기
   const files = captureFiles(root);
@@ -253,6 +290,29 @@ check('[B-훅] 가짜 저장소 · 임시 파일 남지 않음', !fs.existsSync(
     const st = cfg.hooks?.Stop ?? [];
     check(`[B-훅③] Stop 훅이 stopCheck.ts 를 부름(제한 ${SETTINGS_TIMEOUT_SEC}초 = stopCheck.ts 와 같음)`, st.length === 1 && st[0].hooks?.length === 1 && st[0].hooks[0].command.includes('scripts/hooks/stopCheck.ts') && st[0].hooks[0].timeout === SETTINGS_TIMEOUT_SEC, JSON.stringify(st));
     check('[B-훅] 훅 종류 두 개(Bash 실행 전 · Stop)', Object.keys(cfg.hooks ?? {}).sort().join(',') === 'PreToolUse,Stop', Object.keys(cfg.hooks ?? {}).join(','));
+  }
+}
+// 꼭 지킬 동작 4 — 코드의 읽기 명령 목록 = 관리 루트 `docs/rules/훅.md` 5절 표(본 저장소에서만 보인다)
+{
+  const doc = path.resolve(root, '../../docs/rules/훅.md');
+  const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim();
+  if (path.resolve(path.dirname(common)) !== path.resolve(root) || !fs.existsSync(doc)) console.log('SKIP  [훅④ 표] 관리 루트 docs/rules/훅.md 가 보이지 않는 자리(scratch worktree) — 본 저장소에서 잰다');
+  else {
+    const text = fs.readFileSync(doc, 'utf8');
+    const sec = text.slice(text.indexOf('## 5.'));
+    const rows = new Map<string, string>();
+    for (const line of sec.split('\n')) {
+      const m = line.match(/^\| `([^`]+)` \| (.*) \|$/);
+      if (!m) continue;
+      const bad = [...m[2].matchAll(/`([^`]+)`/g)].map((x) => x[1]);
+      rows.set(m[1], bad.sort().join(','));
+    }
+    const code = new Map<string, string>();
+    for (const [k, v] of Object.entries(READ_CMDS)) code.set(k, [...v].sort().join(','));
+    for (const [k, v] of Object.entries(GIT_READ)) code.set(`git ${k}`, [...v].sort().join(','));
+    const same = rows.size === code.size && [...code].every(([k, v]) => rows.get(k) === v);
+    check(`[훅④ 표] 코드 읽기 명령 목록(${code.size}) = 훅.md 5절 표(${rows.size}) · 막는 낱말까지`, same, `표 ${JSON.stringify([...rows])} · 코드 ${JSON.stringify([...code])}`);
+    check('[훅④ 표] git 앞 옵션(GIT_OPTS)이 훅.md 5절에 적혀 있음', GIT_OPTS.every((o) => sec.includes(`\`${o}`)), GIT_OPTS.join(','));
   }
 }
 if (userHashBefore === null) console.log('SKIP  [B-훅] ~/.claude/settings.json 없음');
