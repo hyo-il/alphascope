@@ -407,8 +407,10 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     snap: rootSnap,
     norm: noColorLine,
     checks: async (page) => {
-      const n = await page.locator('[data-scroll-table]').count();
-      return [{ label: '화면 모양 desk · 미는 표 상자 없음', ok: n === 0, detail: String(n) }];
+      // 테마가 「넘치면 상자 안 밀기」 를 정한 표(`ScrollTable deskBox` — 백테스트 결과 요약 · 종목별 · 테마 9-3 P7)는 빼고 센다
+      const n = await page.locator('[data-scroll-table]:not([data-scroll-table-desk])').count();
+      const desk = await page.locator('[data-scroll-table][data-scroll-table-desk]').count();
+      return [{ label: '화면 모양 desk · 미는 표 상자 없음(deskBox 표 빼고)', ok: n === 0, detail: `${n} · deskBox ${desk}` }];
     },
     runs: [
       tableRun('계좌 관리 모의', '#/portfolio/paper'),

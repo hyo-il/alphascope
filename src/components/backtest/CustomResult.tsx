@@ -112,8 +112,8 @@ function Row({ head, help, cells, hold, mode, names }: { head: string; help?: st
     );
   return (
     <tr className={`border-b border-border/30 align-top${mode === 'desk' ? ' h-10' : ''}`}>
-      {/* 행 머리는 폭을 정하고 줄바꿈을 허용한다 — 1280 창에서 조건 3개 + 들고 있기 열이 들어가게. 넓은 창(1536px 이상)에서는 넓혀 한 줄로 */}
-      <th scope="row" className={mode === 'pad' ? `w-52 min-w-52 py-2 pr-3 text-left font-normal text-text-muted ${ROW_HEAD_TOUCH}` : `w-32 min-w-32 py-2 pr-3 text-left font-normal text-text-muted 2xl:w-52 2xl:min-w-52 ${ROW_HEAD_TOUCH}`}>
+      {/* 행 머리는 폭을 정하고 줄바꿈을 허용한다 · 1280 이상은 160 고정(테마 9-3 P7 — 방법 칸이 같은 폭으로 이어 붙게) */}
+      <th scope="row" className={mode === 'pad' ? `w-52 min-w-52 py-2 pr-3 text-left font-normal text-text-muted ${ROW_HEAD_TOUCH}` : `w-40 min-w-40 py-2 pr-3 text-left font-normal text-text-muted ${ROW_HEAD_TOUCH}`}>
         {head}
         {helpTip}
       </th>
@@ -131,6 +131,7 @@ function Row({ head, help, cells, hold, mode, names }: { head: string; help?: st
 
 function SymbolTable({ result }: { result: BacktestConditionResult }) {
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'rule', desc: true });
+  const desk = useLayoutMode() === 'desk';
   const rows = useMemo(() => {
     const v = (x: BacktestCustomSymbol) => x[sort.key] ?? null;
     return [...result.symbols].sort((a, b) => {
@@ -144,8 +145,8 @@ function SymbolTable({ result }: { result: BacktestConditionResult }) {
   }, [result.symbols, sort]);
   return (
     // 손가락 화면 — 위 머리 줄 [방법] 묶음 단추와 정렬 머리 단추의 누르는 칸 44 가 겹치지 않게 위 16
-    // 1280 이상 두 칸(v2.90.0)에서는 칸이 좁아 표가 넘칠 수 있다 — 상자 안에서 옆으로 밀어 본다(deskScroll · 잘리지 않게)
-    <ScrollTable deskScroll className="mt-2 max-h-[28rem] overflow-auto touch:mt-4">
+    // 1280 이상(테마 9-3 P7): 칸 전체 폭 · 줄 40 · 그래도 넘치면 표 상자 안에서만 밀기 + 끝 흐림(deskBox)
+    <ScrollTable deskBox className="mt-2 max-h-[28rem] overflow-auto touch:mt-4">
       <table className="w-full text-caption tabular-nums [&_td+td]:pl-3 [&_th+th]:pl-3">
         <thead className="sticky top-0 whitespace-nowrap bg-bg-secondary text-text-muted">
           <tr className="border-b border-border/50">
@@ -166,7 +167,7 @@ function SymbolTable({ result }: { result: BacktestConditionResult }) {
         </thead>
         <tbody>
           {rows.map((x) => (
-            <tr key={x.symbol} className="border-b border-border/30">
+            <tr key={x.symbol} className={`border-b border-border/30${desk ? ' h-10' : ''}`}>
               <td className="py-1.5">
                 <StockName symbol={x.symbol} name={x.name} size="sm" />
                 <span className="block text-text-muted">{x.sector ?? '분야 미확인'}</span>
@@ -399,13 +400,14 @@ export default function CustomResult({
             {compareRows}
           </div>
         ) : (
-        <ScrollTable deskScroll>
+        // 1280 이상(테마 9-3 P7): 칸 전체 폭 · 그래도 넘치면 표 상자 안에서만 밀기 + 끝 흐림(deskBox)
+        <ScrollTable deskBox>
           <table className="w-full text-caption tabular-nums">
             <thead className="whitespace-nowrap text-text-muted">
               <tr className="border-b border-border/50">
                 <th className="py-1.5 text-left font-normal">종목 {symbolsCount}개 평균</th>
                 {cs.map((c) => (
-                  <th key={c.label} className={`${TABLE_TEXT_COL} pr-3 text-right font-normal text-text-primary`}>
+                  <th key={c.label} className={`${mode === 'desk' ? 'w-50 min-w-50' : TABLE_TEXT_COL} pr-3 text-right font-normal text-text-primary`}>
                     {methodName(c.label)}
                   </th>
                 ))}
@@ -528,22 +530,10 @@ export default function CustomResult({
       ) : null}
       {/* 트레일링을 켠 방법이 있으면 기준 차이 한 줄 — 계좌는 실시간 최고가, 백테스트는 종가 최고가 */}
       {report.input.conditions.some((c) => c.rule?.sell.trailing.on) && <p className="text-caption text-text-muted">{TRAILING_BASIS_TEXT}</p>}
-      {mode === 'desk' ? (
-        // 1280 이상(v2.90.0 · 테마 9-3 P7) — 왼쪽 요약(+ 구간별) · 오른쪽 종목별 두 칸 · 폰 · 패드는 한 줄씩 그대로
-        <div className="grid grid-cols-2 items-start gap-3">
-          <div className="min-w-0 space-y-3">
-            {summaryPanel}
-            {segmentsPanel}
-          </div>
-          <div className="min-w-0">{symbolsPanel}</div>
-        </div>
-      ) : (
-        <>
-          {summaryPanel}
-          {segmentsPanel}
-          {symbolsPanel}
-        </>
-      )}
+      {/* 모든 크기 위아래(테마 9-3 P7) — 요약(+ 구간별) → 종목별, 칸 전체 폭. 1280 이상 두 칸 나란히는 방법 2 ~ 3개면 두 표가 오른쪽에서 잘렸다 */}
+      {summaryPanel}
+      {segmentsPanel}
+      {symbolsPanel}
 
       <Panel pad="sm" className="space-y-2">
         <SectionTitle

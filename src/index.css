@@ -502,7 +502,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /*
- * 옆으로 미는 표(v2.75.0 · 테마 4-2) — `ui/ScrollTable` 이 폰 · 패드에서만 그리는 `data-scroll-table` 상자에만 걸린다(1280 이상 DOM 에는 없음).
+ * 옆으로 미는 표(v2.75.0 · 테마 4-2) — `ui/ScrollTable` 이 폰 · 패드에서만 그리는 `data-scroll-table` 상자에만 걸린다(1280 이상 DOM 에는 없음 — `deskBox` 를 켠 표만 있음).
  * 레이어 밖에 둔다 — 고정 칸의 바탕 · 자리가 칸에 달린 유틸(`bg-*` · `relative`)에 덮이지 않게.
  *   --st-bg    상자 자리의 실제 바탕(고정 칸 · 흐림 색) — 새 색이 아니라 화면에 깔린 바탕을 ScrollTable 이 겹쳐 잰 색(못 재면 bg-secondary)
  *   --st-row   그 줄의 바탕(고른 줄 · 머리 바탕 — ScrollTable 이 줄마다 잰다) · --st-pad-l/r 상자 안쪽 여백 · --st-pin-w 고정 칸 폭 · --st-fade-l 왼쪽 흐림 자리(고정 칸 폭 · 없으면 −왼쪽 여백)

@@ -8,6 +8,8 @@ import { TABLE_NAME_MIN_PX, TOOLTIP_TOUCH_MOVE_PX } from './tokens';
  * **1280 이상(`desk`)** — 지금 모양 그대로: `className`(또는 `deskScroll`)이 있으면 그 `div` 하나, 없으면 표만 그린다
  *   (상자 · 고정 칸 · 흐림 · 그림자 없음). `deskScroll` = 예전 표마다의 `overflow-x-auto` 가 하던 일(넘치면 밀기)을 부품이 맡음
  *   — 클래스 글자는 `${className} overflow-x-auto` 로 예전과 같다.
+ *   `deskBox` = 1280 이상에서도 폰 · 패드와 같은 상자(넘치면 상자 안에서만 밀기 · 고정 칸 · 끝 흐림 24 — 테마 4-2) — 테마가 그 표에
+ *   「그래도 넘치면 표 상자 안에서만 밀기 + 끝 흐림」 을 정한 표만 켠다(백테스트 결과 요약 · 종목별 — 테마 9-3 P7). 다른 표는 위 모양 그대로.
  * **폰 · 패드** — 표를 바탕 상자(둥근 12 · 바탕 = 그 표가 놓인 상자 바탕 그대로 — 고정 칸 · 흐림 색은 그 자리의 실제 바탕 `surfaceBg`) 안에서만 가로로 민다(세로는 지금처럼 바깥 ·
  *   감싼 상자가 원래 세로 스크롤이면 그 상자가 그대로 맡는다 — 머리 줄 `sticky top` 도 그대로).
  *   - 고정 칸: 머리 · 몸 줄의 `pin` 번째 칸(기본 첫 칸)에 `sticky left` · 바탕 = 상자 바탕 + 그 줄의 바탕(고른 줄 · 머리 바탕).
@@ -26,6 +28,8 @@ interface ScrollTableProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
   /** 1280 이상에서 넘치면 밀기(예전 감싸기의 `overflow-x-auto`) */
   deskScroll?: boolean;
+  /** 1280 이상에서도 폰 · 패드와 같은 미는 상자(고정 칸 · 끝 흐림) — 테마가 정한 표만(위 설명) */
+  deskBox?: boolean;
   /** 고정할 칸 번호(1부터 · 기본 1) — 첫 칸이 순위 · 별처럼 종목이 아닌 좁은 칸이면 종목 칸 번호 */
   pin?: 1 | 2 | 3;
 }
@@ -66,7 +70,7 @@ function rowBg(tr: HTMLTableRowElement): string {
 }
 
 const ScrollTable = forwardRef<HTMLDivElement, ScrollTableProps>(function ScrollTable(
-  { children, className, deskScroll, pin = 1, ...rest },
+  { children, className, deskScroll, deskBox, pin = 1, ...rest },
   ref,
 ) {
   const mode = useLayoutMode();
@@ -79,7 +83,7 @@ const ScrollTable = forwardRef<HTMLDivElement, ScrollTableProps>(function Scroll
     },
     [ref],
   );
-  const mobile = mode !== 'desk';
+  const mobile = mode !== 'desk' || !!deskBox;
 
   useEffect(() => {
     const box = boxRef.current;
@@ -224,6 +228,8 @@ const ScrollTable = forwardRef<HTMLDivElement, ScrollTableProps>(function Scroll
       {...rest}
       className={join(className, 'overflow-x-auto', !/(^|\s)rounded(-|\s|$)/.test(className ?? '') && 'rounded-xl')}
       data-scroll-table=""
+      // 1280 이상에서 일부러 켠 상자(deskBox) 표시 — `desktop:test` 가 「1280 이상 미는 표 상자 없음」 에서 이 상자만 뺀다
+      data-scroll-table-desk={mode === 'desk' ? '' : undefined}
       style={{ ...rest.style, ['--st-name-min' as string]: `${TABLE_NAME_MIN_PX}px` }}
     >
       {body}

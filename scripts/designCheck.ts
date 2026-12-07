@@ -1719,7 +1719,7 @@ export function targets(): Target[] {
         await page.waitForTimeout(800);
       },
     },
-    // P7: 백테스트 결과 — 요약(+ 구간별) | 종목별 2칸. 사본 DB 에 기록이 없어(기본 장면 = 결과 없음) 폰 퀀트 시험이 기록한 응답(방법 2개 · 종목 3개)을 그대로 돌려준다
+    // P7: 백테스트 결과 — 요약(+ 구간별) → 종목별 위아래(v2.92.2 · 칸 전체 폭). 사본 DB 에 기록이 없어(기본 장면 = 결과 없음) 폰 퀀트 시험이 기록한 응답(방법 2개 · 종목 3개)을 그대로 돌려준다
     {
       name: 'p7-백테스트-결과',
       hash: '#/backtest',
@@ -1731,7 +1731,7 @@ export function targets(): Target[] {
       open: async (page: Page) => {
         const top = page.getByText(/기간 1년 · 종목 3개/).first();
         await top.waitFor({ timeout: 10_000 }).catch(() => {});
-        // 요약 칸 머리를 화면 위로 — 요약 · 종목별 두 칸이 한 화면에 보이게(칸 위 여백까지 보이게 16px 덜 내린다)
+        // 요약 칸 머리를 화면 위로 — 요약 · 종목별 두 표가 한 화면에 보이게(칸 위 여백까지 보이게 16px 덜 내린다)
         await top
           .evaluate((el) => {
             el.scrollIntoView({ block: 'start' });
