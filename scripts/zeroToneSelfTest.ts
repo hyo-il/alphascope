@@ -6,12 +6,14 @@
  * 2. 판단 한 곳 — `src` 에 0 과 직접 비교해 상승 · 하락 색을 칠하는 식이 없다(`changeColor` · `shownSign` 만).
  * v2.92.4 「꼭 지킬 동작」 1:
  * 3. 보합 모양 하나 — 0 일 때 다른 색을 쓰던 곳(성과 카드 · 계좌 「총 손익」 · 종목 탐색 · 시장 카드 · 백테스트 결과)도 `changeColor` 회색.
+ * 4. 시장 카드 · 시장 띠 등락 글 — `formatSigned` 한 곳(`marketChangeText.ts`) · 화면 파일에 `toFixed` 로 만든 등락 글 없음.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import fs from 'node:fs';
 import path from 'node:path';
 import { changeColor, formatPercent, formatSigned, formatSignedMoney, shownSign } from '../src/utils/formatters';
 import { priceChangeText } from '../src/components/chart/priceChange';
+import { marketCardChangeText, marketRateText } from '../src/components/market/marketChangeText';
 import type { Price } from '../src/types/toss';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -96,6 +98,32 @@ check('[1] 값 없음 색(none)을 줘도 보합은 회색 — 0 일 때 none �
   const cc = fs.readFileSync(path.join(root, 'src/utils/formatters.ts'), 'utf8');
   const body = /export function changeColor[\s\S]*?\n\}/.exec(cc)?.[0] ?? '';
   check('[3] changeColor 에 보합 색을 바꾸는 옵션(flat) 없음', body !== '' && !/flat/.test(body), body);
+}
+
+// ───────── 4. 시장 카드 · 시장 띠 등락 글(v2.92.4 「꼭 지킬 동작」 1 ②) ─────────
+for (const [v, text] of [
+  [-0.004, '0.00%'],
+  [1.234, '+1.23%'],
+  [-1.236, '−1.24%'],
+] as const) {
+  const strip = marketRateText(v);
+  const card = marketCardChangeText(null, v);
+  check(`[4] 시장 띠 · 시장 카드 ${v}% → 「${text}」`, strip === text && card.endsWith(`(${text})`), `${strip} · ${card}`);
+}
+check('[4] 시장 카드 줄 꼴 — 금액 부호도 보이는 등락률 기준 「+12.35 (+1.23%)」 · 「−5.00 (−1.24%)」 · 「0.40 (0.00%)」',
+  marketCardChangeText(12.345, 1.234) === '+12.35 (+1.23%)' && marketCardChangeText(-5, -1.236) === '−5.00 (−1.24%)' && marketCardChangeText(-0.4, -0.004) === '0.40 (0.00%)',
+  `${marketCardChangeText(12.345, 1.234)} · ${marketCardChangeText(-5, -1.236)} · ${marketCardChangeText(-0.4, -0.004)}`);
+{
+  let bad = '';
+  for (let i = 0; i < 20000 && !bad; i++) {
+    const v = ((Math.sin(i * 12.9898) * 43758.5453) % 1) * 10 ** (1 - (i % 4));
+    if (marketRateText(v) !== formatSigned(v, 2, '%') || changeColor(v) !== (marketRateText(v).startsWith('−') ? DOWN : marketRateText(v).startsWith('+') ? UP : FLAT)) bad = `${v} → ${marketRateText(v)}`;
+  }
+  check('[4] 시장 띠 글 = formatSigned(값, 2, 「%」) · 색과 부호가 같은 판단(값 2만 개)', bad === '', bad);
+}
+for (const rel of ['src/components/market/MarketCard.tsx', 'src/components/market/MarketStrip.tsx']) {
+  const text = fs.readFileSync(path.join(root, rel), 'utf8');
+  check(`[4] ${path.basename(rel)} — toFixed 로 등락 글을 만들지 않음`, !/toFixed\(/.test(text), rel);
 }
 
 // ───────── 2. 판단 한 곳 ─────────

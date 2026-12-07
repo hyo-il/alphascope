@@ -10,6 +10,7 @@ import type { ExchangeRate } from '../../types/toss';
 import MarketCard from './MarketCard';
 import SparklineChart from './SparklineChart';
 import { changeColor, shownSign } from '../../utils/formatters';
+import { marketRateText } from './marketChangeText';
 
 /**
  * 오늘 시황 한 줄 띠 — 모든 크기(폰 · 패드 v2.73.0 · 테마 3-4 / 1280 이상 v2.89.0 · 테마 9-3 P1).
@@ -88,8 +89,7 @@ function ScrollBox({ desk, children }: { desk: boolean; children: ReactNode }) {
 
 /** 띠 안 지수 하나 — 이름 · 값 · 등락(+ 1280 이상은 작은 선 그림 44 × 16) */
 function StripItem({ label, price, changeRate, spark }: { label: string; price: number | null; changeRate: number | null; spark: number[] | null }) {
-  // 부호 · 색은 보이는 등락률(소수 2자리) 기준 — 판단 한 곳(`shownSign`)
-  const up = shownSign(changeRate) > 0;
+  // 선 색은 보이는 등락률(소수 2자리) 기준 — 판단 한 곳(`shownSign`) · 등락 글은 `marketRateText`(`formatSigned`)
   const down = shownSign(changeRate) < 0;
   // 등락률이 없는 것(환율)은 선 그림 처음 ↔ 끝으로 색을 정한다(`MarketCard` 와 같은 규칙)
   const trendUp = changeRate != null ? !down : !spark || spark.length < 2 || spark[spark.length - 1] >= spark[0];
@@ -98,7 +98,7 @@ function StripItem({ label, price, changeRate, spark }: { label: string; price: 
       <span className="text-text-secondary">{label}</span>
       <span className="tabular-nums text-text-primary">{price?.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) ?? '—'}</span>
       <span className={`tabular-nums ${changeColor(changeRate)}`}>
-        {changeRate != null && `${up ? '+' : down ? '−' : ''}${Math.abs(changeRate).toFixed(2)}%`}
+        {changeRate != null && marketRateText(changeRate)}
       </span>
       {spark && <SparklineChart data={spark} isUp={trendUp} width={44} height={16} />}
     </span>

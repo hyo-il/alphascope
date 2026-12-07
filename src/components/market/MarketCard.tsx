@@ -1,5 +1,6 @@
 import SparklineChart from './SparklineChart';
 import { changeColor, shownSign } from '../../utils/formatters';
+import { marketCardChangeText } from './marketChangeText';
 
 interface Props {
   name: string;
@@ -20,8 +21,7 @@ export default function MarketCard({
   sparklineData,
   unit = '',
 }: Props) {
-  // 부호 · 색은 보이는 등락률(소수 2자리) 기준 — 판단 한 곳(`shownSign`)
-  const up = shownSign(changePercent) > 0;
+  // 선 색은 보이는 등락률(소수 2자리) 기준 — 판단 한 곳(`shownSign`)
   const down = shownSign(changePercent) < 0;
   /**
    * 환율 카드는 토스 실시간 시세를 쓰고 등락률이 없다.
@@ -44,17 +44,9 @@ export default function MarketCard({
         <p className="text-sm font-semibold tabular-nums text-text-primary">
           {value != null ? `${unit}${format(value)}` : '—'}
         </p>
+        {/* 방향은 부호로 (▲▼ 기호를 쓰지 않는다) — 글은 `marketCardChangeText`(부호 · 숫자 `formatSigned` 한 곳) */}
         <p className={`text-caption tabular-nums ${color}`}>
-          {changePercent == null ? (
-            '—'
-          ) : (
-            <>
-              {/* 방향은 부호로 (▲▼ 기호를 쓰지 않는다). 색은 그대로 */}
-              {up ? '+' : down ? '−' : ''}
-              {change != null ? format(Math.abs(change)) : ''} ({up ? '+' : down ? '−' : ''}
-              {Math.abs(changePercent).toFixed(2)}%)
-            </>
-          )}
+          {changePercent == null ? '—' : marketCardChangeText(change, changePercent)}
         </p>
       </div>
 
