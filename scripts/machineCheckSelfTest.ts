@@ -8,7 +8,7 @@
  * 3. [154-3] `--plan`: 5분 넘는 시험은 혼자 묶음 · 묶음마다 합이 그 분 안(가짜 시간) · 시험마다 한 번
  * 4. [154-4] `--changed`: 자산 화면 파일 하나 → 자산 브라우저 시험만(차트 · 매수 판단 시험 없음) · `src/components/ui/` 파일 → 쓰는 화면 시험(v2.83.0) ·
  *    package.json `scripts` 줄만 바뀐 것은 전부가 아님
- * 5. [154-7] 관리 루트 `CLAUDE.md` 25,600바이트 아래(CLAUDE.md 2-6) · 2-4 새 규칙 줄
+ * 5. [154-7] 관리 루트 `CLAUDE.md` 25,000바이트 안(CLAUDE.md 2-6) · 2-4 새 규칙 줄
  * 6. [154-8] 154차 커밋(메시지 「154차」) · 작업 트리의 앱 코드(`src` · `server` · `python`) 바뀐 줄 0
  * v2.83.0 검사 줄이기 「꼭 지킬 동작」(가짜 저장소 — 임시 폴더 · git · 시험이 부른 표시 파일을 센다):
  * E1 빠짐 0 — 옛 시험 7개의 1280 · 1440 장면(`fixtures/desktop/legacyScenes.json`) ⊂ `desktopScenes.ts` · 장면마다 두 크기 정답 파일 · 이 목록 파일은 Playwright 를 쓰지 않음
@@ -187,8 +187,8 @@ const split = splitTests(root, names);
     const wfText = fs.existsSync(wf) ? fs.readFileSync(wf, 'utf8') : '';
     const moved = [/사용자가 요청할 때만/, /5분 넘는 시험은 혼자/];
     const miss = [...rules.filter((re) => !re.test(text)), ...moved.filter((re) => !re.test(wfText)).map((re) => `workflow.md ${re}`), ...(/`workflow\.md` 「검증 등급」/.test(text) ? [] : ['CLAUDE.md 2-4 → workflow.md 「검증 등급」 가리킴'])].map(String);
-    // 바이트 한도는 CLAUDE.md 2-6 「25,600바이트(25KiB) 안」 과 같게(v2.90.0 — 시험만 25,000 이라 v2.89.0 25,372 바이트부터 어긋났다)
-    check(`[154-7] CLAUDE.md ${bytes}바이트 < 25,600 · 2-4 규칙 줄(v2.85.0 순서 · 자세한 두 줄은 workflow.md 「검증 등급」)`, bytes < 25_600 && miss.length === 0, miss.join(' · '));
+    // 바이트 한도는 CLAUDE.md 2-6 「25,000바이트 안」 · 공통 점검(AgentOffice report-check)과 같은 숫자 하나(v2.92.4)
+    check(`[154-7] CLAUDE.md ${bytes}바이트 ≤ 25,000 · 2-4 규칙 줄(v2.85.0 순서 · 자세한 두 줄은 workflow.md 「검증 등급」)`, bytes <= 25_000 && miss.length === 0, miss.join(' · '));
   }
 }
 

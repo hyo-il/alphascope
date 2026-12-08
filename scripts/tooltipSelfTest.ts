@@ -6,7 +6,7 @@
  *   5 아이콘 버튼 두 크기(소스) · 6 `design:lint` 규칙(시험용 가짜 파일 — 끝나면 지운다) · 7 목록 문서 줄 수.
  * 129차(v2.69.1 · [129-n]): 1 툴팁용 title 0 · 툴팁 아닌 속성 95 그대로 · 바꾼 91곳 · 아이콘 버튼 이름 · 2 lint 기준 목록 0 ·
  *   3 · 6 서버 · 매매 · 서버가 함께 쓰는 src(가져오기 끝까지 — `lib/serverSharedSrc`) · 배포 · 스위치 바뀐 줄 0.
- * 131차(v2.69.3 · [131-n]): 2 옆 자리(순수 · `data-tip-side` 단 곳) · 4 `CLAUDE.md` 새 일하는 법 · 25,600바이트 안 ·
+ * 131차(v2.69.3 · [131-n]): 2 옆 자리(순수 · `data-tip-side` 단 곳) · 4 `CLAUDE.md` 새 일하는 법 · 25,000바이트 안 ·
  *   5 서버 · 매매 · 주문 · 로그인 · 서버가 함께 쓰는 src 바뀐 줄 0 · designCheck 판정 부분 0.
  * 화면(Playwright)은 `tooltipui:test`.
  */
@@ -456,7 +456,7 @@ check(
   check('[131-E] 화면 글자 「보유종목」 0 — 오른쪽 패널 계좌 탭 · 계좌 관리 탭 이름은 「보유 종목」', bad.length === 0 && /보유 종목 \(\{positions\.length\}\)/.test(read(files[0])), bad.join(', '));
 }
 
-// ── [131-4] CLAUDE.md(관리 루트 · git 밖) — 새 일하는 법 세 줄 · 크기 기준 줄 · 25,600바이트 안 ──
+// ── [131-4] CLAUDE.md(관리 루트 · git 밖) — 새 일하는 법 세 줄 · 크기 기준 줄 · 25,000바이트 안 ──
 {
   const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim();
   const md = path.resolve(common, '../../../CLAUDE.md');
@@ -467,11 +467,11 @@ check(
     // v2.83.0 검사 줄이기 — 「check:all 마지막에 한 번」 · 「캡처 검토 1440 하나」 는 2-4 기계 검사 순서 · 「캡처 검토는 바뀐 장면만 한 크기」 로 바뀜(같은 뜻 · 제자리 수정)
     // v2.85.0 — 「전부는 배포 전 차수 한 번」 은 「브라우저 시험은 고친 부분만 · 전체 검사는 사용자가 요청할 때만」 으로 바뀜(사용자 결정 2026-11-28)
     // v2.92.1 — CLAUDE.md 크기를 줄이며 「사용자가 요청할 때만」 자세한 줄은 `docs/rules/workflow.md` 「검증 등급」 4 로 옮김(CLAUDE.md 2-4 가 그 절을 가리킴) — 그 자리에서 본다
-    const rules = [/작업 뒤 찾은 화면 문제[^\n]*그 작업 안에서 고치고/, /브라우저 시험은 고친 부분만[^\n]*`workflow\.md` 「검증 등급」 4/, /캡처 검토는 바뀐 장면만 한 크기/, /25,600바이트\(25KiB\) 안/];
+    const rules = [/작업 뒤 찾은 화면 문제[^\n]*그 작업 안에서 고치고/, /브라우저 시험은 고친 부분만[^\n]*`workflow\.md` 「검증 등급」 4/, /캡처 검토는 바뀐 장면만 한 크기/, /25,000바이트 안/];
     const wf = path.resolve(md, '..', 'docs', 'rules', 'workflow.md');
     const wfText = fs.existsSync(wf) ? fs.readFileSync(wf, 'utf8') : '';
     const miss = [...rules.filter((re) => !re.test(text)).map(String), ...(/브라우저 시험은 고친 부분만[^\n]*사용자가 요청할 때만/.test(wfText) ? [] : ['workflow.md 「검증 등급」 4 — 브라우저 시험은 고친 부분만 · 사용자가 요청할 때만'])];
-    check(`[131-4] CLAUDE.md 새 일하는 법 세 줄 · 크기 기준 줄 · ${bytes}바이트 ≤ 25,600`, miss.length === 0 && bytes <= 25_600 && !/900줄을 넘으면/.test(text), miss.join(' · '));
+    check(`[131-4] CLAUDE.md 새 일하는 법 세 줄 · 크기 기준 줄 · ${bytes}바이트 ≤ 25,000`, miss.length === 0 && bytes <= 25_000 && !/900줄을 넘으면/.test(text), miss.join(' · '));
   }
 }
 
