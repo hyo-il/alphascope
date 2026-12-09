@@ -10,7 +10,7 @@
  * 4. 파일 없음 · 깨짐 · 만료 · 틀린 스위치 값 — 「연결 실패」 길 · 모의 모드로 바뀌지 않음 · 로그에 값 0
  * 5. 함께 켜기 — 가짜 관리 프로세스 + file 모드를 1시간(가짜 시계) 돌려도 발급은 관리 프로세스만 · 401 되풀이 0
  *    (가짜 토스는 마지막 발급 토큰만 받는다 — 관리 프로세스가 만료 10분 전에 갈면 읽는 쪽은 5분 전까지 옛 토큰을 들고 있어 갱신마다 401 한 번 → 파일의 새 seq 로 바로 다시 보내 성공)
- * 6. 앱 코드 범위 — 매매 · 계좌 · 시세 파일 c91862e 부터 0줄 · 시험 출력에 토큰 · 키 값 0
+ * 6. 앱 코드 범위 — 매매 · 계좌 · 시세 파일 그 차수(c91862e..57d0703) 0줄 · 시험 출력에 토큰 · 키 값 0
  * 7. 확인 줄 deploy/check-toss-token.sh — 정상 · 꺼짐 · 권한 · 값 0(가짜 pm2)
  *
  * 첫 import `requireCopyDb`: 이 시험은 DB 를 열지 않지만 모든 `:test` 와 같은 안전 줄이라 둔다(`CLAUDE.md` 2-2).
@@ -18,6 +18,7 @@
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import fs from 'node:fs';
 import http from 'node:http';
+import { chasuDiff, chasuLabel, chasuUntracked, type Chasu } from './lib/chasuRange';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -33,6 +34,8 @@ const root = path.join(here, '..');
 const tsx = path.join(root, 'node_modules/.bin/tsx');
 /** 이 차수의 기준 커밋(토큰 관리 ① 끝) */
 const BASE_COMMIT = 'c91862e';
+/** 그 차수(토큰 관리 ②) 범위 — 버전을 올리지 않은 차수라 changelog 로 끝을 못 찾아 끝 커밋을 직접 적는다(`chasuRange` 머리 · 뒤 차수 변경은 걸리지 않음) */
+const CHASU: Chasu = { base: BASE_COMMIT, version: 'v2.92.4', end: '57d0703' };
 
 let pass = 0;
 let fail = 0;
@@ -457,14 +460,14 @@ out('━━━ 5. 함께 켜기 — 가짜 관리 프로세스(5초마다) + fil
 }
 
 // ───────── 6. 앱 코드 범위 · 값 0 ─────────
-out(`━━━ 6. 앱 코드 범위 — ${BASE_COMMIT} 부터 매매 · 계좌 · 시세 파일 0줄 · 시험 출력에 값 0`);
+out(`━━━ 6. 앱 코드 범위 — ${chasuLabel(root, CHASU)} 매매 · 계좌 · 시세 파일 0줄 · 시험 출력에 값 0`);
 {
   const paths = ['server/autoTrading', 'server/rules', 'src/services/toss/market.ts', 'src/services/toss/account.ts'];
   const globs = fs.readdirSync(path.join(root, 'server')).filter((f) => f.startsWith('buyJudge')).map((f) => `server/${f}`);
   const all = [...paths, ...globs];
-  const d = spawnSync('git', ['diff', BASE_COMMIT, '--', ...all], { cwd: root, encoding: 'utf8' });
-  const u = spawnSync('git', ['ls-files', '--others', '--exclude-standard', '--', ...all], { cwd: root, encoding: 'utf8' });
-  check(`git diff ${BASE_COMMIT} -- ${all.join(' ')} 0줄(커밋 안 한 것 · 새 파일 포함)`, d.status === 0 && d.stdout === '' && u.stdout === '' && globs.length > 0, `${d.stdout.split('\n').length}줄 · 새 ${u.stdout.trim()}`);
+  const d = chasuDiff(root, CHASU, [], all);
+  const u = chasuUntracked(root, CHASU, all);
+  check(`git diff ${chasuLabel(root, CHASU)} -- ${all.join(' ')} 0줄(그 차수 범위만)`, d.status === 0 && d.stdout === '' && u.length === 0 && globs.length > 0, `${d.stdout.split('\n').length}줄 · 새 ${u.join(', ')}`);
   const values = [FAKE_ID, FAKE_SECRET, ...issued, ...handMade];
   const hay = [...printed, ...authLogs].join('\n');
   check(`가짜 값 ${values.length}개(키 2 · 발급 토큰 ${issued.length} · 손 토큰 ${handMade.length})가 시험 출력 · 인증 로그 어디에도 없음`, values.every((v) => !hay.includes(v)) && issued.length >= 5 && handMade.length >= 5);
