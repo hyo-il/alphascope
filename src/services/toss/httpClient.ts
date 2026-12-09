@@ -2,7 +2,7 @@ import { RETRY, type RateLimitGroup } from '../../utils/constants';
 import { getAccessToken, invalidateToken, TossAuthError } from './auth';
 import { acquire, sleep, syncFromHeaders } from './rateLimiter';
 
-export class TossApiError extends Error {
+class TossApiError extends Error {
   constructor(
     message: string,
     readonly status: number,

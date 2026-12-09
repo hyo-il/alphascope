@@ -36,7 +36,7 @@ const keyOf = (k: AssetCashKey): AssetCashKey => (k.of === undefined ? { name: k
 const sameSide = (a: AssetCashKey | null, b: AssetCashKey | null) => (a == null ? b == null : b != null && sameCashKey(a, b));
 const bad = (message: string) => new AssetSheetError('not-editable', message);
 
-export interface ManualInput {
+interface ManualInput {
   kind: AssetCashManualKind;
   from: AssetCashKey | null;
   to: AssetCashKey | null;
@@ -46,7 +46,7 @@ export interface ManualInput {
 }
 
 /** 요청 검사 — 틀리면 `not-editable`(400 · 쓰기 0). 시트에서 계좌를 찾는 것은 쓰기 직전(`writeCashMove`) */
-export function parseManual(body: unknown): ManualInput {
+function parseManual(body: unknown): ManualInput {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   if (!isAssetCashManualKind(b.kind)) throw bad('종류는 이체 · 입금 · 출금 가운데 하나여야 합니다.');
   if (typeof b.requestId !== 'string' || !REQUEST_ID.test(b.requestId)) throw bad('요청 번호가 올바르지 않습니다.');

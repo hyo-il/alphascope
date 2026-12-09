@@ -55,7 +55,7 @@ export function cashLines(rows: CellRows): CashLine[] {
 export const sameCashKey = (a: AssetCashKey | null | undefined, b: AssetCashKey | null | undefined) => a != null && b != null && a.name === b.name && a.nth === b.nth;
 
 /** 지금 같은 이름 줄 수 */
-export const cashCount = (lines: { key: AssetCashKey }[], name: string) => lines.filter((l) => l.key.name === name).length;
+const cashCount = (lines: { key: AssetCashKey }[], name: string) => lines.filter((l) => l.key.name === name).length;
 
 /**
  * 저장한 열쇠의 지금 줄 — 없으면 null. 열쇠에 저장 때 같은 이름 줄 수(`of`)가 있고 지금 수가 다르면 null
@@ -70,7 +70,7 @@ export function findCashLine(lines: CashLine[], key: AssetCashKey): CashLine | n
 export const storedCashKey = (lines: { key: AssetCashKey }[], key: AssetCashKey): AssetCashKey => ({ name: key.name, nth: key.nth, of: cashCount(lines, key.name) });
 
 /** 화면 이름 — 같은 이름이 둘 이상이면 「#n」 */
-export function cashLabel(key: AssetCashKey, lines: { key: AssetCashKey }[]): string {
+function cashLabel(key: AssetCashKey, lines: { key: AssetCashKey }[]): string {
   const many = lines.filter((l) => l.key.name === key.name).length > 1 || key.nth > 1;
   return many ? `${key.name} #${key.nth}` : key.name;
 }

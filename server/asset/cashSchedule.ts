@@ -72,7 +72,7 @@ export interface Planned {
 }
 
 export const SALARY_ITEM = 'salary';
-export const flowItemKey = (k: AssetFixedKey) => JSON.stringify({ category: k.category, reason: k.reason, nth: k.nth });
+const flowItemKey = (k: AssetFixedKey) => JSON.stringify({ category: k.category, reason: k.reason, nth: k.nth });
 const ready = (f: AssetCashFlowSetting): f is AssetCashFlowSetting & { day: number; from: AssetCashKey } => f.day != null && f.from != null && f.to != null;
 
 /** 그 달에 반영할 항목(설정이 다 된 것만) — 예약 · 미리 보기가 함께 쓰는 한 곳 */

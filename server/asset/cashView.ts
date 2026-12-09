@@ -15,7 +15,7 @@ import { readCashBankFix } from './cashBanks';
 import { cashPreview } from './cashPreview';
 
 /** 계좌 key(합친 표 제외 · 시트 순서) */
-export const CASH_SECTION_KEYS: string[] = SHEET_LAYOUT.sections.flatMap((s) => ('key' in s && s.key ? [s.key] : []));
+const CASH_SECTION_KEYS: string[] = SHEET_LAYOUT.sections.flatMap((s) => ('key' in s && s.key ? [s.key] : []));
 
 /** 설정 저장 검사 · 화면에 쓰는 지금 시트 */
 export async function cashSheetNow(): Promise<CashSheetNow & { salary: number | null; fixedError: string | null }> {

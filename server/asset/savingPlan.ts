@@ -202,7 +202,7 @@ export interface SavingPlanResult {
   error: MonthlyPlanError | null;
 }
 
-export const PLAN_ERROR_TEXT = {
+const PLAN_ERROR_TEXT = {
   read: `「${S.tab}」 탭을 읽지 못함`,
   shape: `시트 모양이 바뀌었어요(${S.tab})`,
 } as const;

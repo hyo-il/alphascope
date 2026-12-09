@@ -886,7 +886,7 @@ export interface AssetCashSettingsPatch {
 
 /** 반영 기록 종류 */
 export type AssetCashMoveKind = 'salary' | 'fixed' | 'buy' | 'sell';
-export const ASSET_CASH_KIND_LABEL: Record<AssetCashMoveKind, string> = { salary: '월급', fixed: '고정 흐름', buy: '매수', sell: '매도' };
+const ASSET_CASH_KIND_LABEL: Record<AssetCashMoveKind, string> = { salary: '월급', fixed: '고정 흐름', buy: '매수', sell: '매도' };
 
 /** 반영 기록 상태 — 쓰는 중 · 반영 · 되돌리는 중 · 되돌림 · 건너뜀(까닭) · 다시 확인 필요(쓴 뒤 다시 읽은 값이 다름 · 쓰는 중 멈춤) */
 export type AssetCashMoveStatus = 'pending' | 'applied' | 'undoing' | 'undone' | 'skipped' | 'check';
@@ -911,19 +911,6 @@ export type AssetCashReason =
   | 'mismatch' // 쓴 뒤 다시 읽은 값이 다름
   | 'stopped' // 쓰는 중에 멈춤(서버가 꺼짐 등) — 시트를 직접 확인
   | 'write-failed'; // 시트를 읽거나 쓰지 못함(까닭 종류는 `detail`)
-
-export const ASSET_CASH_REASON_LABEL: Record<AssetCashReason, string> = {
-  'server-off': '서버 꺼짐',
-  'missing-row': '「현금」 줄을 찾지 못함',
-  'missing-item': '「월 고정지출」 줄을 찾지 못함',
-  zero: '비용이 ₩0 · 빈칸',
-  'not-number': '금액 칸이 숫자가 아님',
-  'formula-cell': '금액 칸이 수식',
-  'no-salary': '「현재 월 급여」 가 비었음',
-  mismatch: '쓴 뒤 다시 읽은 값이 다름',
-  stopped: '쓰는 중에 멈춤',
-  'write-failed': '시트를 읽거나 쓰지 못함',
-};
 
 /** 반영 기록 한 줄(화면) — 금액은 원 */
 export interface AssetCashMoveRecord {
@@ -1044,7 +1031,7 @@ export interface AssetCashSettingsPatchV2 extends AssetCashSettingsPatch {
 }
 
 /** 쓰기만 하는 분류 — 들어가는 계좌 기본 = 쓴 돈(밖으로) */
-export const ASSET_CASH_SPEND_CATEGORIES = ['월세', '고정 지출'];
+const ASSET_CASH_SPEND_CATEGORIES = ['월세', '고정 지출'];
 const squashName = (v: string) => v.replace(/\s+/g, '');
 /** 그 분류의 들어가는 계좌 기본값 — 월세 · 고정 지출 = 쓴 돈(밖으로) · 그 밖은 정하지 않음 */
 export const assetCashDefaultTo = (category: string): AssetCashTarget | null => (ASSET_CASH_SPEND_CATEGORIES.some((c) => squashName(c) === squashName(category)) ? 'out' : null);
@@ -1056,12 +1043,12 @@ export interface AssetCashBankFix {
   /** 은행 이름(괄호 앞 글자) → 바꾼 이름 */
   renames: Record<string, string>;
 }
-export const ASSET_CASH_BANK_FIX_EMPTY: AssetCashBankFix = { rows: {}, renames: {} };
+const ASSET_CASH_BANK_FIX_EMPTY: AssetCashBankFix = { rows: {}, renames: {} };
 /** 은행 이름 최대 글자 수 */
 export const ASSET_CASH_BANK_NAME_MAX = 20;
 
 /** 괄호가 없는 계좌의 상품 이름 */
-export const ASSET_CASH_PLAIN_PRODUCT = '입출금';
+const ASSET_CASH_PLAIN_PRODUCT = '입출금';
 
 /** 「현금」 탭 계좌 이름 → 은행(괄호 앞 글자) · 상품(괄호 안 · 없으면 입출금). 고치기 = 은행 이름 바꾸기 → 줄 옮기기 순 */
 export function cashBankName(name: string, fix: AssetCashBankFix = ASSET_CASH_BANK_FIX_EMPTY): { raw: string; bank: string; product: string } {

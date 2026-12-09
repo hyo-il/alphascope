@@ -325,7 +325,7 @@ export const isCashWriteOn = (): boolean => isAssetSyncEnabled() && readCashSett
 
 /** 「현금」 B:C · 「월 고정지출」 A:Z 넓은 범위 */
 export const cashWide = () => wideRange(CASH_TAB, SHEET_LAYOUT.cash.lastColumn);
-export const fixedWide = () => `'${SHEET_LAYOUT.fixedCosts.tab.replace(/'/g, "''")}'!A1:${SHEET_LAYOUT.fixedCosts.lastColumn}`;
+const fixedWide = () => `'${SHEET_LAYOUT.fixedCosts.tab.replace(/'/g, "''")}'!A1:${SHEET_LAYOUT.fixedCosts.lastColumn}`;
 
 /** 「월 고정지출」 을 읽어 표 · 월급(값으로) — 실패는 `AssetSheetError` */
 export async function readFixedSheet(config: AssetSheetConfig): Promise<{ fixed: FixedLine[]; salary: number | null }> {
@@ -344,7 +344,7 @@ export class CashSkip extends Error {
  * 쓰기 요청을 **보낸 뒤**의 실패(응답 시간 초과 · 쓴 뒤 다시 읽기 실패 등) — 시트가 이미 바뀌었을 수 있다.
  * 다시 쓰지도(예약), 「반영」 으로 되돌리지도(되돌리기) 않고 「다시 확인 필요」 로 남긴다(두 번 쓰지 않게).
  */
-export class CashMaybeWritten extends Error {
+class CashMaybeWritten extends Error {
   constructor(readonly kind: string) {
     super(kind);
   }
@@ -566,7 +566,7 @@ function isManualMoveId(id: unknown): boolean {
   return r != null && ['transfer', 'deposit', 'withdraw'].includes(r.kind);
 }
 
-/** 되돌리기 실패 문구 — 화면 문구(`ASSET_CASH_REASON_LABEL`)와 같은 뜻 */
+/** 되돌리기 실패 문구 — 화면 문구(`ASSET_CASH_REASON_TEXT`)와 같은 뜻 */
 export const CASH_SKIP_TEXT: Partial<Record<AssetCashReason, string>> = {
   'missing-row': '「현금」 줄을 찾지 못함',
   'not-number': '금액 칸이 숫자가 아님',

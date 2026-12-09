@@ -35,7 +35,7 @@ import type { RuleEvaluation } from '../rules/engine';
 import * as store from './store';
 
 /** 다시 계산 시각 — 20:45 ET(최종값이 된 가장 늦은 시각 20:40 + 5분) */
-export const RECHECK_AT_MINUTES = 20 * 60 + 45;
+const RECHECK_AT_MINUTES = 20 * 60 + 45;
 /** 보관 — 1~2주 결과를 보면 된다 */
 const RECHECK_KEEP_DAYS = 30;
 /** 받기 실패가 남으면 그날 창 안에서 다음 틱에 다시(쌍 전부 다시 — 같은 줄을 덮는다). 이만큼 해도 남으면 그날을 마친다(토스 호출 상한) */

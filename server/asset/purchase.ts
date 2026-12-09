@@ -169,7 +169,7 @@ const earlyFromOf = (nextDay: string) => iso(Date.parse(`${nextDay}T00:00:00Z`) 
 type Cycle = Pick<MonthlyBuy, 'today' | 'cycleDay' | 'nextDay' | 'calendarUnchecked' | 'startDay' | 'skipped' | 'earlyFrom'>;
 
 /** 지금 구매 차례(오늘 · 이번 차례 · 다음 구매일 · 시작한 날 · 시작 전 차례인가 · 다음 차례를 미리 완료할 수 있는 첫날) — 계좌와 상관없는 부분 */
-export function currentCycle(): Cycle {
+function currentCycle(): Cycle {
   const today = todayKst(clock());
   const c = purchaseCycle(today, calendarOf());
   const startDay = purchaseStartDay(today);
@@ -187,7 +187,7 @@ export const purchaseAccountsInput = (data: Pick<AssetSheetData, 'sections'>): P
   data.sections.flatMap((s) => (s.combined || !s.key ? [] : [{ key: s.key, name: s.name }]));
 
 /** 이름 속 날짜가 그 차례(`day`) 의 달이거나 더 뒤인가 — 날짜를 읽을 수 없으면 false(달 단위 비교 · 사용자 결정 2026-11-27) */
-export function sheetDateAtOrAfter(name: string, day: string): boolean {
+function sheetDateAtOrAfter(name: string, day: string): boolean {
   const d = nameDateParts(name);
   return d != null && d.y * 12 + d.m >= Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
 }
@@ -201,7 +201,7 @@ export function sheetDateAtOrAfter(name: string, day: string): boolean {
  * - `doneCycle` = 지금 [구매 완료] 를 누르면 쓰는 차례(이번 차례가 「아직」 이면 이번 · 아니면 다음) · `sheetDateText` 는 그 차례로 쓸 날짜 글자(`sheet.ts` `nameDate` —
  *   쓰기와 같은 함수 · 이름에 날짜가 없으면 null) · `sheetAlready` = 시트 날짜가 이미 그 차례 달 이후(쓰지 않고 기록만 — 서버는 쓰기 직전에 다시 읽어 판단).
  */
-export function purchaseAccountsOf(c: Cycle, accounts: PurchaseAccountInput[], monthlyOff: string[]): MonthlyBuyAccount[] {
+function purchaseAccountsOf(c: Cycle, accounts: PurchaseAccountInput[], monthlyOff: string[]): MonthlyBuyAccount[] {
   const recs = purchaseRecords([c.cycleDay, c.nextDay]);
   return accounts.map((a) => {
     const cur = c.skipped ? null : recs.get(purchaseRecordKey(c.cycleDay, a.key)) ?? null;
