@@ -244,6 +244,64 @@ F=~/projects/alphascope/app/.env; [ -n "$(tail -c1 "$F")" ] && echo >> "$F"; gre
 F=~/projects/alphascope/app/.env; sed -i -E '/^(TOSS_CLIENT_ID|TOSS_CLIENT_SECRET)=/d' "$F"; grep -cE '^(TOSS_CLIENT_ID|TOSS_CLIENT_SECRET)=' "$F"; pm2 restart alphascope-api
 ```
 
+## 테스트 데이터 지우기 (v2.92.4 · 한 번)
+
+실제 테스트(2026-10-19 ~ 12-09)의 기록을 지우고 계좌를 처음 상태로 돌립니다(사용자 결정 12-09 — 나중에 쓰지 않을 데이터는 모두 지움).
+- **지우는 것**(줄만 · 표는 그대로):
+  - 모의 계좌의 주문 · 체결 · 보유 · 입출금 · 날마다 기록(`paper_orders` · `paper_trades` · `paper_positions` · `paper_cash_flows` · `paper_snapshots`)
+  - 매수 판단 기록 · 다시 계산 기록(`buy_judgments` · `buy_judgment_rechecks` · `buy_judgment_recheck_days`)
+  - AI 검증 기록(`ai_checks` · `ai_check_uses`)
+  - 자동매매 「최근 판단」 · 판단 날짜 · 손절 날짜 · 트레일링 최고가 · 하루 손실 기록(`gemini_settings` 의 `autoTrading.*` 키 다섯)
+- **바꾸는 것**: 계좌마다 앱 [초기화]와 같게(현금 = 초기 자금 · 보유 0) · 자동매매는 모두 [끄기](규칙 · 종목 · 비중 등 설정은 그대로)
+- **남기는 것**: 계좌 · 매매 규칙 · 관심 목록 · 자산 관리 · 앱 설정 · 로그인 · 시세 · 캐시 · 오늘 시황 · Gemini 분석 · 백테스트 · 매수 판단 「매일 기록」 설정
+- 명령은 `DB_PATH` 를 **앞에 직접** 적어야 돕니다(`.env` 에서 읽지 않음). 출력은 표 이름 · 줄 수 · 계좌 수뿐입니다(금액 · 종목 · 가격 없음).
+- **언제**: 배포 시간대(05:00 ~ 22:30 KST) 안, 미국 정규장(12월 23:30 ~ 06:00 KST) 밖. API 가 몇 분 멈춥니다.
+- 모두 **오라클에 접속한 상태에서** 칩니다.
+
+① 백업을 손으로 한 번 만듭니다. 마지막 줄이 「완료 — …alphascope_YYYYMMDD.db … integrity_check ok」 여야 합니다(「실패」 면 멈춥니다).
+
+```bash
+bash ~/projects/alphascope/app/deploy/backup-db.sh
+```
+
+② API 를 멈춥니다(지표 엔진은 DB 를 쓰지 않아 그대로 둡니다).
+
+```bash
+pm2 stop alphascope-api
+```
+
+③ 보기만 — 지울 줄 수 표가 나옵니다(바꾸지 않음). 첫 줄 `DB:` 가 `/home/…/projects/alphascope/app/db/alphascope.db` 인지 봅니다.
+
+```bash
+cd ~/projects/alphascope/app && DB_PATH=db/alphascope.db npm run -s testdata:clear
+```
+
+④ 지웁니다(한 트랜잭션 — 중간에 실패하면 바뀐 것 없음). 남은 줄이 모두 `0` · `계좌 0개`, 마지막 줄이 「계좌 3개 · 자동매매 켬 0개 · 현금 = 초기 자금 3개」 여야 합니다.
+
+```bash
+cd ~/projects/alphascope/app && DB_PATH=db/alphascope.db npm run -s testdata:clear -- --yes
+```
+
+⑤ API 를 다시 켜고 pm2 목록을 저장합니다.
+
+```bash
+pm2 start alphascope-api && pm2 save
+```
+
+⑥ 앱 「계좌 관리」 에서 계좌 3개가 초기 자금 그대로 · 보유 0 · 자동매매 「꺼짐」 인지 봅니다(브라우저 Cmd + Shift + R).
+
+### 되돌리기 (① 의 백업으로)
+
+API 를 멈추고, 지금 DB 와 WAL 파일(`-wal` · `-shm`)을 `.before-restore` 로 옮긴 뒤 백업을 DB 자리로 복사하고 다시 켭니다. `YYYYMMDD` 는 ① 의 날짜로 바꿉니다(`ls ~/projects/alphascope/backups/db/`).
+- WAL 파일을 남겨 두면 옛 WAL 이 백업 위에 덮여 DB 가 깨질 수 있어 함께 옮깁니다. 백업 파일은 한 파일(WAL 없음)입니다.
+
+```bash
+pm2 stop alphascope-api && cd ~/projects/alphascope/app/db && for f in alphascope.db alphascope.db-wal alphascope.db-shm; do [ -f "$f" ] && mv "$f" "$f.before-restore"; done; cp ~/projects/alphascope/backups/db/alphascope_YYYYMMDD.db alphascope.db && pm2 start alphascope-api && pm2 save
+```
+
+- 잘 돌면 며칠 뒤 `.before-restore` 파일 셋을 지웁니다(`cd ~/projects/alphascope/app/db && rm -f alphascope.db.before-restore alphascope.db-wal.before-restore alphascope.db-shm.before-restore`).
+- 이 명령(`scripts/clearTestData_v2_92_4.ts` · `testdata:clear`)은 다음 코드 정리 차수에서 지웁니다.
+
 ## 로그인 비밀번호
 
 비밀번호는 서버에서만 정합니다. **정하기 전에는 앱이 잠겨 있습니다**(모든 API 503 — 의도된 동작).

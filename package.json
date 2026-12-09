@@ -50,6 +50,8 @@
     "heatmapsession:test": "tsx scripts/heatmapSessionSelfTest.ts",
     "tosstoken:test": "tsx scripts/tossTokenSelfTest.ts",
     "tossauthfile:test": "tsx scripts/tossAuthFileSelfTest.ts",
+    "testdata:clear": "tsx scripts/clearTestData_v2_92_4.ts",
+    "testdataclear:test": "tsx scripts/testDataClearSelfTest.ts",
     "design:lint": "tsx scripts/designLint.ts",
     "design:check": "tsx scripts/designCheck.ts",
     "design:prune": "tsx scripts/designPrune.ts",
