@@ -6,7 +6,8 @@
  *   1 시험 · 점검이 툴팁 글로 찾는 곳 0(허용 목록 밖) · 가짜로 넣으면 `design:lint` 실패
  *   2 조작 부품 높이 = `tokens.CONTROL_H` 하나(소스) · 아이콘 버튼과 글자 버튼이 같이 있는 대표 3줄 높이 같음(1280 · 1440)
  *   3 음수 여백 — 새로 넣으면 lint 실패 · 남은 곳은 허용 목록 · 주석
- *   4 `deploy:test` 는 저장소 `docs/` 가 없어도 멈추지 않고 「건너뜀」 을 적음(docs 를 뺀 임시 사본에서 돌림 · 원래 확인 줄 그대로)
+ *   4 `deploy:test` 는 저장소 `docs/` 가 없어도 멈추지 않고 「건너뜀」 을 적음(소스 확인) · docs 를 뺀 임시 사본에서 돌림 — v2.92.4 부터 `deploy.sh` 가
+ *     `docs/토스토큰공유.md` 를 설치하므로 사본에는 `deploy.sh` 가 쓰는 docs 파일만 남긴다(목록은 `deploy.sh` 에서 읽음 · 원래 확인 줄 그대로)
  *   5 아이콘 버튼(`IconButton`) · 「조건 보기」 아이콘만 · 글자 그대로 둘 곳
  *   6 접힌 왼쪽 메뉴 — 펼침 메뉴가 열린 동안 그 대메뉴 툴팁 없음 · 닫히면 0.3초 뒤 뜸 · 넓은 메뉴 그대로
  *   7 서버 · 매매 · 주문 · 로그인 코드 · 서버가 함께 쓰는 src · designCheck 판정 부분 바뀐 줄 0(130차 v2.69.2 동안만)
@@ -99,7 +100,7 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
   check('[130-2] Button sm = CONTROL_H.sm · Segmented 틀 = CONTROL_H · IconButton = ICON_BUTTON_BOX(← CONTROL_H)', /sm: `\$\{CONTROL_H\.sm\}/.test(ui('Button.tsx')) && /\$\{CONTROL_H\[size\]\}/.test(ui('Segmented.tsx')) && /ICON_BUTTON_BOX\[size\]/.test(ui('IconButton.tsx')) && /\$\{CONTROL_H\[size\]\}/.test(ui('Input.tsx')) && /\$\{CONTROL_H\[size\]\}/.test(ui('Select.tsx')));
 }
 
-// ── [130-4] deploy:test — docs/ 없는 사본에서 멈추지 않고 「건너뜀」 ──
+// ── [130-4] deploy:test — docs/ 없는 사본에서 멈추지 않고 「건너뜀」(소스) · docs 를 뺀 사본에서 끝까지 통과 ──
 {
   check('[130-4] deploySelfTest 의 docs 훑기 — 폴더가 없으면 건너뜀(있을 때만 walk)', /const docsThere = fs\.existsSync\(DOCS_DIR\);\s*\n\s*if \(docsThere\) walk\(DOCS_DIR\);/.test(code('scripts/deploySelfTest.ts')));
   const docsBefore = fs.existsSync(path.join(root, 'docs')); // 137차에 저장소 docs/ 의 마지막 문서를 지움 — 있든 없든 그대로인지만 본다
@@ -108,12 +109,17 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
     const skip = new Set(['node_modules', '.git', 'docs', 'reports', 'db', 'dist', '.env', 'python']);
     fs.cpSync(root, tmp, { recursive: true, filter: (src) => !skip.has(path.relative(root, src).split(path.sep)[0]) });
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(tmp, 'node_modules'));
+    // 배포가 설치하는 docs 파일(v2.92.4 `deploy.sh` 「$APP_DIR/docs/…」 — 토스 토큰 공용 안내문)은 남긴다 — 없으면 배포가 멈추는 것이 맞다
+    const deployDocs = [...new Set([...code('deploy/deploy.sh').matchAll(/\$APP_DIR\/docs\/([^"'\s]+)/g)].map((m) => m[1]))].sort();
+    for (const d of deployDocs) fs.cpSync(path.join(root, 'docs', d), path.join(tmp, 'docs', d));
     fs.mkdirSync(path.join(tmp, 'python'));
     for (const f of fs.readdirSync(path.join(root, 'python'))) if (f !== '.venv' && f !== '__pycache__') fs.cpSync(path.join(root, 'python', f), path.join(tmp, 'python', f), { recursive: true });
     const r = spawnSync(process.execPath, [path.join(tmp, 'node_modules/tsx/dist/cli.mjs'), 'scripts/deploySelfTest.ts'], { cwd: tmp, env: process.env, encoding: 'utf8', timeout: 300_000 });
     const out = `${r.stdout ?? ''}${r.stderr ?? ''}`;
     const line = out.split('\n').find((l) => l.includes('맥에 없는 접속 이름')) ?? '';
-    check('[130-4] docs/ 를 뺀 사본에서 deploy:test 가 그 확인 줄까지 멈추지 않고 「docs(폴더 없음 — 건너뜀)」 · 통과(✓)', !fs.existsSync(path.join(tmp, 'docs')) && /✓/.test(line) && line.includes('docs(폴더 없음 — 건너뜀)'), line || out.slice(-600));
+    const tmpDocs = fs.existsSync(path.join(tmp, 'docs')) ? fs.readdirSync(path.join(tmp, 'docs')).sort() : [];
+    const want = deployDocs.length ? 'docs ·' : 'docs(폴더 없음 — 건너뜀)';
+    check(`[130-4] docs/ 를 뺀 사본(배포가 설치하는 ${deployDocs.length}개만 남김)에서 deploy:test 가 그 확인 줄까지 멈추지 않고 「${want.replace(' ·', '')}」 · 통과(✓)`, tmpDocs.join(',') === deployDocs.join(',') && /✓/.test(line) && line.includes(want), line || out.slice(-600));
     check('[130-4] docs/ 를 뺀 사본에서 deploy:test 끝까지 통과(종료 코드 0)', r.status === 0, out.slice(-600));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
