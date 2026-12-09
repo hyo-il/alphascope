@@ -15,7 +15,7 @@ import { defaultStrategy, type AccountStrategy, type DecisionNote } from '../../
 import { marketDate } from '../../src/utils/marketDate';
 import { isKrSymbol } from '../../src/utils/market';
 
-export const STRATEGIES_KEY = 'autoTrading.strategies';
+const STRATEGIES_KEY = 'autoTrading.strategies';
 const PEAKS_KEY = 'autoTrading.trailingPeaks';
 /** 계좌별 마지막 바퀴의 판단 (건너뜀 사유 포함) — 재시작해도 화면에서 볼 수 있게 저장한다 */
 const NOTES_KEY = 'autoTrading.lastNotes';
