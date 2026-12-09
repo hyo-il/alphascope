@@ -2,9 +2,12 @@
  * 코드 정리 시험(137차 · v2.70.3) — `npm run tidy:test` · ⚠️ `DB_PATH=<사본>` 으로만 돈다(맨 첫 import · DB 는 쓰지 않는다).
  *
  * 1. [137-2] 서버 · 서버가 함께 쓰는 src 파일(`serverSharedSrc` 닫힘)의 export 가운데 **밖에서 쓰지 않는 것 0**
- *    (밖에서 쓰지 않으면 `export` 를 떼고, 아무 데서도 안 쓰면 지운다). 「씀」 = 다른 파일에 이름이 있음 또는 같은 파일의 **다른 export 선언 안**에
- *    이름이 있음(예: `export type ClockCorner = (typeof CLOCK_CORNERS)[number]` — 밖에서 그 타입을 쓰려면 함께 export 해야 한다 · knip 과 같은 기준).
- *    이름 찾기라 knip 보다 느슨하다(다른 파일에 같은 이름이 있으면 「씀」).
+ *    (밖에서 쓰지 않으면 `export` 를 떼고, 아무 데서도 안 쓰면 지운다). 「씀」 = knip 과 같은 기준(v2.92.5 — 이름 찾기가 아니라 import 를 따라감):
+ *    ① 다른 파일이 **그 파일을 가리키는 import** 로 가져감(`import { X }` · `import type` · `export { X } from` 다시 내보내기 ·
+ *       `const { X } = await import(…)` · `import(…).X`) ② `import * as M`(또는 `const M = await import(…)` · `.then((m) => …)`) 뒤 `M.X`
+ *    ③ 같은 파일의 **다른 export 선언 안**에 이름이 있음(예: `export type ClockCorner = (typeof CLOCK_CORNERS)[number]`).
+ *    경로 풀이는 `serverSharedSrc` 의 `resolveImport` 하나 · 패키지 이름 import 는 셈하지 않는다 · `scripts/**` 가 가져가는 것도 「씀」.
+ *    판단 함수가 「글자로만 있고 import 는 없는」 export 를 잡는지 가짜 파일 묶음(메모리 안 · 저장소 파일 안 바꿈)으로 함께 본다.
  *    · 지운 4개(FOMC_CHECKED_AT · NYSE_CHECKED_AT · BRIEF_AUTO_TIME · AssetDailyNoteRequest)를 쓰는 곳 0
  * 2. [137-3] `UNGROUPED_ID` 쓰는 곳 0(관심 목록 기본 폴더는 `DEFAULT_FOLDER_ID` 하나 · 값 'default')
  * 3. [137-4] 지운 파일(배포 스크립트 4 · `server/dataReset/v2_44_0.ts` · 저장소 옛 조사 문서)이 없고, 이름으로 찾는 곳 0
@@ -16,7 +19,7 @@
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import fs from 'node:fs';
 import path from 'node:path';
-import { serverSharedSrc } from './lib/serverSharedSrc';
+import { resolveImport, serverSharedSrc } from './lib/serverSharedSrc';
 import { chasuDiff } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -53,41 +56,101 @@ function whereUsed(name: string, re = new RegExp(`\\b${name.replace(/[.*+?^${}()
   }).map(([f]) => f);
 }
 
-console.log('━━━ [137-2] 서버 · 공유 파일 export — 밖에서 안 쓰는 것 0 · 지운 4개 쓰는 곳 0');
+/** 이름 하나를 정규식 글로 */
+const esc = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const ID = '[A-Za-z_$][\\w$]*';
+const STATIC = new RegExp(`\\b(import|export)\\s+(?:type\\s+)?((?:${ID}\\s*,\\s*)?(?:\\{[^}]*\\}|\\*(?:\\s+as\\s+${ID})?|${ID}))\\s*from\\s*['"]([^'"]+)['"]`, 'g');
+const DYN_DESTRUCT = /\{([^}]*)\}\s*=\s*await\s+import\(\s*['"]([^'"]+)['"]\s*\)/g;
+const DYN_NS = new RegExp(`\\b(?:const|let)\\s+(${ID})\\s*=\\s*await\\s+import\\(\\s*['"]([^'"]+)['"]\\s*\\)`, 'g');
+const DYN_MEMBER = new RegExp(`import\\(\\s*['"]([^'"]+)['"]\\s*\\)\\)?\\.(${ID})`, 'g');
+const DYN_THEN = new RegExp(`import\\(\\s*['"]([^'"]+)['"]\\s*\\)\\.then\\(\\s*\\(?\\s*(${ID})\\s*\\)?\\s*=>([^\\n]*)`, 'g');
+
+/**
+ * knip 과 같은 「씀」 — 파일(`base` 기준 경로) → 다른 파일이 그 파일을 가리키는 import 로 가져간 이름(`*` = 통째로 다시 내보냄).
+ * 상대 경로만 푼다(패키지 이름은 셈하지 않음) · 파일 기준으로 풀리지 않으면 저장소 맨 위 기준(`tsx -e "import('./server/…')"`)으로 한 번 더.
+ */
+function importedNames(texts: Map<string, string>, base: string, isFile?: (c: string) => boolean): Map<string, Set<string>> {
+  const used = new Map<string, Set<string>>();
+  const add = (target: string | null, names: Iterable<string>) => {
+    if (!target) return;
+    const k = path.relative(base, target);
+    const s = used.get(k) ?? new Set<string>();
+    used.set(k, s);
+    for (const n of names) s.add(n);
+  };
+  const to = (f: string, spec: string) => (spec.startsWith('.') ? (resolveImport(path.join(base, f), spec, isFile) ?? resolveImport(path.join(base, '_'), spec, isFile)) : null);
+  const braceNames = (inner: string) => inner.split(',').map((x) => x.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0].trim()).filter(Boolean);
+  const destructNames = (inner: string) => inner.split(',').map((x) => x.trim().split(':')[0].trim()).filter(Boolean);
+  const nsNames = (t: string, ns: string) => [...t.matchAll(new RegExp(`\\b${esc(ns)}\\.(${ID})`, 'g'))].map((m) => m[1]);
+  for (const [f, t] of texts) {
+    for (const m of t.matchAll(STATIC)) {
+      const target = to(f, m[3]);
+      const brace = /\{([^}]*)\}/.exec(m[2]);
+      if (brace) add(target, braceNames(brace[1]));
+      const ns = new RegExp(`\\*\\s+as\\s+(${ID})`).exec(m[2]);
+      if (ns) add(target, m[1] === 'import' ? nsNames(t, ns[1]) : ['*']);
+      else if (m[1] === 'export' && m[2].trim() === '*') add(target, ['*']);
+    }
+    for (const m of t.matchAll(DYN_DESTRUCT)) add(to(f, m[2]), destructNames(m[1]));
+    for (const m of t.matchAll(DYN_NS)) add(to(f, m[2]), nsNames(t, m[1]));
+    for (const m of t.matchAll(DYN_MEMBER)) if (m[2] !== 'then') add(to(f, m[1]), [m[2]]);
+    for (const m of t.matchAll(DYN_THEN)) add(to(f, m[1]), nsNames(m[3], m[2]));
+  }
+  return used;
+}
+
+const DECL = /^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|var|interface|type|class|abstract\s+class|enum)\s+([A-Za-z_$][\w$]*)/gm;
+const LIST = /^export\s+(?:type\s+)?\{([^}]*)\}\s*;?\s*$/gm;
+/** 맨 바깥 선언 덩어리(줄 첫 글자부터 시작하는 선언 · 주석 · import 에서 끊음) 가운데 export 로 시작하는 것 */
+function exportChunks(t: string): string[] {
+  const out: string[] = [];
+  let cur: string[] | null = null;
+  for (const l of t.split('\n')) {
+    if (/^(export\s|const\s|let\s|var\s|function\s|async\s|interface\s|type\s|class\s|enum\s|import\s|\/\*\*|\/\/|declare\s)/.test(l)) {
+      if (cur) out.push(cur.join('\n'));
+      cur = l.startsWith('export') ? [l] : null;
+    } else if (cur) cur.push(l);
+  }
+  if (cur) out.push(cur.join('\n'));
+  return out;
+}
+/** [137-2] 판단 — `files` 의 export 가운데 「씀」(위 ① ② ③)이 아닌 것(`파일:이름`) */
+function lonelyExports(files: string[], texts: Map<string, string>, used: Map<string, Set<string>>): { total: number; lonely: string[] } {
+  const lonely: string[] = [];
+  let total = 0;
+  for (const f of files) {
+    const t = texts.get(f) ?? read(f);
+    const chunks = exportChunks(t);
+    const names = [...t.matchAll(DECL)].map((m) => m[1]).concat([...t.matchAll(LIST)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/\s+as\s+/).pop()!.replace(/^type\s+/, '')).filter(Boolean)));
+    const got = used.get(f);
+    for (const n of names) {
+      total++;
+      const re = new RegExp(`\\b${esc(n)}\\b`);
+      const ownDecl = new RegExp(`^export\\s+(?:declare\\s+)?(?:async\\s+)?(?:function\\*?|const|let|var|interface|type|class|abstract\\s+class|enum)\\s+${esc(n)}\\b`);
+      const inOtherExport = chunks.some((c) => !ownDecl.test(c) && re.test(c));
+      if (!got?.has(n) && !got?.has('*') && !inOtherExport) lonely.push(`${f}:${n}`);
+    }
+  }
+  return { total, lonely };
+}
+
+console.log('━━━ [137-2] 서버 · 공유 파일 export — 밖에서 안 쓰는 것 0(knip 기준 · import 를 따라감) · 지운 4개 쓰는 곳 0');
 {
   const tsTexts = new Map([...texts].filter(([f]) => /\.(ts|tsx|mts)$/.test(f)));
   const files = [...new Set([...walk(path.join(root, 'server')).filter((f) => /\.ts$/.test(f)), ...serverSharedSrc().closure])];
-  const DECL = /^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|var|interface|type|class|abstract\s+class|enum)\s+([A-Za-z_$][\w$]*)/gm;
-  const LIST = /^export\s+(?:type\s+)?\{([^}]*)\}\s*;?\s*$/gm;
-  const lonely: string[] = [];
-  let total = 0;
-  /** 맨 바깥 선언 덩어리(줄 첫 글자부터 시작하는 선언 · 주석 · import 에서 끊음) 가운데 export 로 시작하는 것 */
-  const exportChunks = (t: string) => {
-    const out: string[] = [];
-    let cur: string[] | null = null;
-    for (const l of t.split('\n')) {
-      if (/^(export\s|const\s|let\s|var\s|function\s|async\s|interface\s|type\s|class\s|enum\s|import\s|\/\*\*|\/\/|declare\s)/.test(l)) {
-        if (cur) out.push(cur.join('\n'));
-        cur = l.startsWith('export') ? [l] : null;
-      } else if (cur) cur.push(l);
-    }
-    if (cur) out.push(cur.join('\n'));
-    return out;
-  };
-  for (const f of files) {
-    const t = read(f);
-    const chunks = exportChunks(t);
-    const names = [...t.matchAll(DECL)].map((m) => m[1]).concat([...t.matchAll(LIST)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/\s+as\s+/).pop()!.replace(/^type\s+/, '')).filter(Boolean)));
-    for (const n of names) {
-      total++;
-      const re = new RegExp(`\\b${n.replace(/\$/g, '\\$')}\\b`);
-      const outside = [...tsTexts].some(([g, u]) => g !== f && re.test(u));
-      const ownDecl = new RegExp(`^export\\s+(?:declare\\s+)?(?:async\\s+)?(?:function\\*?|const|let|var|interface|type|class|abstract\\s+class|enum)\\s+${n.replace(/\$/g, '\\$')}\\b`);
-      const inOtherExport = chunks.some((c) => !ownDecl.test(c) && re.test(c));
-      if (!outside && !inOtherExport) lonely.push(`${f}:${n}`);
-    }
+  const { total, lonely } = lonelyExports(files, tsTexts, importedNames(tsTexts, root));
+  check(`서버 · 공유 파일 ${files.length}개의 export ${total}개 가운데 밖에서 쓰지 않는 것 0(그 파일을 가리키는 import · 이름공간 · 같은 파일의 다른 export 선언 안 어디에도 없음)`, files.length > 150 && total > 300 && lonely.length === 0, lonely.slice(0, 20).join(', '));
+  {
+    // 가짜 파일 묶음(메모리 안) — 「같은 이름이 다른 파일에 글자로만 있고 import 는 없는」 export 를 잡아내는지
+    const fake = new Map<string, string>([
+      ['server/fake/F.ts', ['export const usedName = 1;', 'export const lonelyName = 2;', 'export function nsUsed(): void {}', 'export const dynUsed = 3;', 'export const reexported = 4;', 'const inner = 5;', 'export const insideOther = 6;', 'export type Box = { v: typeof insideOther; w: typeof inner };', ''].join('\n')],
+      ['server/fake/G.ts', ["import { usedName, type Box } from './F';", "import * as M from './F';", "export { reexported } from './F';", 'M.nsUsed();', "const { dynUsed } = await import('./F');", '// lonelyName 은 글자로만 있다', "const s: Box | string = 'lonelyName' + usedName + dynUsed;", 'void s;', ''].join('\n')],
+    ]);
+    const abs = new Set([...fake.keys()].map((k) => path.join(root, k)));
+    const r = lonelyExports(['server/fake/F.ts'], fake, importedNames(fake, root, (c) => abs.has(c)));
+    const textOnly = /\blonelyName\b/.test(fake.get('server/fake/G.ts')!);
+    check('판단 함수가 「글자로만 있고 import 없는」 export(lonelyName)만 잡음 — import · type import · 이름공간 · 동적 import · 다시 내보내기 · 다른 export 선언 안은 「씀」', textOnly && r.total === 7 && r.lonely.join(',') === 'server/fake/F.ts:lonelyName', `${r.total}개 · ${r.lonely.join(', ')}`);
   }
-  check(`서버 · 공유 파일 ${files.length}개의 export ${total}개 가운데 밖에서 쓰지 않는 것 0(다른 파일 · 같은 파일의 다른 export 선언 안 어디에도 없음)`, files.length > 150 && total > 300 && lonely.length === 0, lonely.slice(0, 20).join(', '));
   for (const n of ['FOMC_CHECKED_AT', 'NYSE_CHECKED_AT', 'BRIEF_AUTO_TIME', 'AssetDailyNoteRequest']) {
     const w = whereUsed(n);
     check(`지운 ${n} 을 쓰는 곳 0`, w.length === 0, w.join(', '));

@@ -18,14 +18,17 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-function resolve(from: string, spec: string): string | null {
+const isRealFile = (c: string) => fs.existsSync(c) && fs.statSync(c).isFile();
+
+/** 상대 경로 import 를 파일로 푼다(`.js` 떼기 · 그대로 · `.ts` · `.tsx` · `/index.ts` · `/index.tsx`) — `isFile` 은 시험이 가짜 파일 묶음을 줄 때만 바꾼다 */
+export function resolveImport(from: string, spec: string, isFile: (c: string) => boolean = isRealFile): string | null {
   const base = path.resolve(path.dirname(from), spec).replace(/\.js$/, '');
   for (const c of [base, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts'), path.join(base, 'index.tsx')])
-    if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
+    if (isFile(c)) return c;
   return null;
 }
 
-const importsOf = (file: string) => [...fs.readFileSync(file, 'utf8').matchAll(SPEC)].map((m) => resolve(file, m[1])).filter((f): f is string => !!f);
+const importsOf = (file: string) => [...fs.readFileSync(file, 'utf8').matchAll(SPEC)].map((m) => resolveImport(file, m[1])).filter((f): f is string => !!f);
 
 const rel = (f: string) => path.relative(ROOT, f);
 const inSrc = (f: string) => rel(f).startsWith('src/');
