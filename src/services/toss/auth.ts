@@ -48,23 +48,6 @@ let cached: CachedToken | null = null;
 let inflight: Promise<CachedToken> | null = null;
 let refreshTimer: NodeJS.Timeout | null = null;
 
-/**
- * 받은 토큰을 프로세스 밖에 두는 곳 — 5분마다 새 프로세스로 뜨는 점검 도구(`scripts/usCloseSampler.ts`)가
- * 실행마다 토큰을 새로 발급받지 않게 한다. ⚠️ 서버는 부르지 않는다(서버 토큰은 이 프로세스 메모리에만 있다).
- */
-interface TokenStore {
-  load(): CachedToken | null;
-  save(token: CachedToken): void;
-  clear(): void;
-  /** 발급하기 직전에 한 번 부른다. false 면 발급하지 않고 실패한다(발급 실패와 같게 — tossGet 이 다시 시도하지 않는다) */
-  canIssue?(): boolean;
-}
-let store: TokenStore | null = null;
-export function setTokenStore(next: TokenStore | null): void {
-  store = next;
-}
-export type { CachedToken };
-
 function config() {
   const clientId = process.env.TOSS_CLIENT_ID;
   const clientSecret = process.env.TOSS_CLIENT_SECRET;
@@ -129,18 +112,13 @@ function scheduleRefresh(token: CachedToken) {
 /** 유효한 access token 을 반환한다. 필요하면 발급/갱신한다(읽기 전용 모드면 파일에서 읽기만). */
 export async function getAccessToken(forceRefresh = false): Promise<string> {
   if (tossTokenSource() !== 'issue') return sharedSource().get();
-  if (!cached && store && !forceRefresh) cached = store.load();
   const stillValid =
     cached && !forceRefresh && cached.expiresAt - TOKEN_REFRESH_MARGIN_MS > Date.now();
   if (stillValid) return cached!.accessToken;
 
-  if (!inflight && store?.canIssue && !store.canIssue()) {
-    throw new TossAuthError('이 실행에서 더 발급하지 않습니다(점검 도구 발급 한도)', 0, '');
-  }
   inflight ??= requestToken()
     .then((token) => {
       cached = token;
-      store?.save(token);
       scheduleRefresh(token);
       return token;
     })
@@ -159,7 +137,6 @@ export function invalidateToken() {
     return;
   }
   cached = null;
-  store?.clear();
   if (refreshTimer) clearTimeout(refreshTimer);
   refreshTimer = null;
 }
