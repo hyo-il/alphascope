@@ -261,46 +261,6 @@ cd ~/projects/alphascope/app && npm run -s autotrade:report
 
 계좌 · 규칙 · AI 검증 켬/끔 · 시작일 · 거래일 · 산 · 판 · 보유 종목 수 · 수익률 · 같은 기간 기준 지수(SPY · KODEX 200) · 「못 산 이유」 별 횟수 · 「사도 됨」 인데 사지 않은 날과 까닭 · 같은 규칙 · 같은 종목의 AI 켬/끔 계좌 견주기와 한 줄 결론이 나옵니다. 계좌의 판단 기록은 그날 하루치만 남아, 지난 날 「못 산 이유」 는 매수 판단 기록(같은 `judgeOnClose`)에서 그 계좌의 규칙 · 종목 줄로 셉니다(매수 판단 목록에 없는 종목은 「덮은 종목」 칸에 빠짐으로 보입니다). 기간만 보려면 `-- --from YYYY-MM-DD --to YYYY-MM-DD`.
 
-### 16:30 값 vs 최종값 매수 판단 견주기 (`ussample:judge`)
-
-`~/projects/alphascope/data/us-close.jsonl`(아래 `ussample:run` 기록)의 16:30 ET 무렵 값과 최종값으로 같은 규칙(「기본 규칙」 + 자동매매를 켠 계좌의 규칙)을 두 번 판단해
-action · code · 점수가 바뀌는지 셉니다(v2.58.2). **오라클에 들어가서** 한 번 돌립니다:
-
-```bash
-cd ~/projects/alphascope/app && npm run -s ussample:judge
-```
-
-- 읽기만 합니다 — 앱 DB 는 읽기 전용으로 열어 규칙 · 계좌 설정만 읽고, 캔들 캐시 · 매수 판단 기록 · 다시 계산 표에 쓰지 않습니다. 주문 없음.
-- 토스 일봉 받기: 기록에 있는 종목마다 한 번 + 시장 기준(SPY) 한 번(시장 필터 규칙이 있을 때) — 실패한 종목만 한 번 더. 받기 한 번 = 일봉 300개 = 토스 요청 2쪽.
-- `ussample:run` 기록 시간대(15:55~20:40 ET) 밖에 돌립니다 — 같은 토큰 파일을 같이 고치지 않게. 토큰은 `ussample:run` 과 같은 토큰 파일(`~/projects/alphascope/data/.toss-token.json`, 권한 600)을 씁니다.
-- 지표 엔진(pm2 `alphascope-indicators`)이 떠 있어야 합니다 — 꺼져 있으면 안내만 하고 끝납니다.
-- 「견줌 N건 · 달라짐 M건(action 바뀜 a · code 바뀜 b · 점수만 바뀜 c) …」 · 달라진 줄 · 한 줄 결론이 나옵니다. 다른 기록 파일은 `USSAMPLE_OUT=<경로>` 로.
-
-### 미국 마감 직후 값 기록 (`ussample:run` · `ussample:report`)
-
-매수 판단 매일 기록(16:30 ET)이 받는 미국 일봉이 애프터마켓이 끝난 뒤의 최종값과 같은지 보려고, 미국 거래일 15:55~20:40 ET 에
-5분마다 그날 일봉을 받아 `~/projects/alphascope/data/us-close.jsonl` 에 적습니다. 앱 DB 에는 쓰지 않습니다(읽기만).
-종목과 기간(`startDate` ~ `endDate`)은 `scripts/usCloseSampler.symbols.json` 에 있습니다 — 기간이 지나면 스스로 아무것도 하지 않으므로 예약을 늦게 지워도 해가 없습니다.
-배포(`scripts/deploy.sh`)를 먼저 한 뒤에 설치합니다. 맥 터미널에 한 줄씩 붙여 넣습니다.
-
-설치(두 번 실행해도 예약은 한 줄 — 마지막에 「예약 줄 수: 1」):
-
-```bash
-ssh -i ~/Documents/ClaudeCode/Work/Alphascope/secrets/Oracle-Ssh-Key/ssh-key-2026-09-19.key ubuntu@161.33.153.189 'N=$(command -v node) || { echo "node 를 찾지 못했습니다"; exit 1; }; mkdir -p ~/projects/alphascope/data && L="*/5 * * * * cd $HOME/projects/alphascope/app && PATH=$(dirname "$N"):/usr/bin:/bin ./node_modules/.bin/tsx scripts/usCloseSampler.ts >> $HOME/projects/alphascope/data/cron.log 2>&1 # alphascope-ussample" && (crontab -l 2>/dev/null | grep -v "# alphascope-ussample"; echo "$L") | crontab - && echo "예약 줄 수: $(crontab -l | grep -c "# alphascope-ussample")"'
-```
-
-결과 보기(표 + 한 줄 결론, 끝에 기록 로그 마지막 3줄):
-
-```bash
-ssh -i ~/Documents/ClaudeCode/Work/Alphascope/secrets/Oracle-Ssh-Key/ssh-key-2026-09-19.key ubuntu@161.33.153.189 'cd ~/projects/alphascope/app && npm run -s ussample:report; tail -n 3 ~/projects/alphascope/data/cron.log 2>/dev/null'
-```
-
-지우기(마지막에 「남은 예약 줄 수: 0」 — 기록 파일과 토큰 파일(`.toss-token.json`, 1시간 안에 만료)은 남습니다):
-
-```bash
-ssh -i ~/Documents/ClaudeCode/Work/Alphascope/secrets/Oracle-Ssh-Key/ssh-key-2026-09-19.key ubuntu@161.33.153.189 '(crontab -l 2>/dev/null | grep -v "# alphascope-ussample") | crontab - && echo "남은 예약 줄 수: $(crontab -l 2>/dev/null | grep -c "# alphascope-ussample")"'
-```
-
 ## HTTPS 조사 (v2.61.1 · 2026-11-06 · 공식 자료만)
 
 IP 주소(`161.33.153.189`)에 Let's Encrypt 인증서를 받아 https 로 여는 방법을 공식 자료로 확인한 결과입니다(인증서 대상은 IP 라 문 번호와 상관없음 — 지금 주소는 `https://161.33.153.189:8080`). 「모름」 은 공식 자료에서 확인하지 못한 것입니다.

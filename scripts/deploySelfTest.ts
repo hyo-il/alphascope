@@ -30,7 +30,6 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import BetterSqlite from 'better-sqlite3';
-import { SAMPLE_FILE } from './lib/usClose';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEPLOY_DIR = path.join(root, 'deploy');
@@ -922,7 +921,6 @@ console.log('━━━ 12. 자리 한 곳(deploy/paths.sh) — 모든 배포 스
     .concat(fs.readdirSync(path.join(root, 'scripts', 'lib')).map((f) => `lib/${f}`))
     .filter((f) => /~\/alphascope(?!-)|alphascope-samples|\/home\/ubuntu|os\.homedir\(\), 'alphascope/.test(fs.readFileSync(path.join(root, 'scripts', f), 'utf8')));
   check('scripts/*.ts 에 옛 오라클 경로(~/alphascope · alphascope-samples · /home/ubuntu) 없음', tsHits.length === 0, tsHits.join(', '));
-  check('미국 마감 표본 기본 자리 = 앱 폴더 옆 data/us-close.jsonl(파일 자리에서 계산)', SAMPLE_FILE === path.resolve(root, '..', 'data', 'us-close.jsonl'), SAMPLE_FILE);
 }
 
 console.log('━━━ 13. ecosystem.config.cjs — 다른 자리에 두어도 cwd · venv 가 그 자리를 따라감');

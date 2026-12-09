@@ -7,7 +7,7 @@
 #       ├── secrets/             SECRETS_DIR (700 · 파일 600)
 #       ├── scripts/             SCRIPTS_DIR — deploy.sh(저장소 deploy/deploy.sh 의 사본) · backup.sh · setpw.sh
 #       ├── backups/             BACKUP_DIR — db/ · node24/ · https/ · nginx/
-#       └── data/                DATA_DIR — 미국 마감 값 표본(ussample)
+#       └── data/                DATA_DIR — 점검 도구 기록 자리(지금 쓰는 도구 없음)
 #
 # 시험(deploy:test)만 HOME · APP_DIR 을 임시 폴더로 바꾼다.
 PROJECTS_ROOT="$HOME/projects"
