@@ -20,6 +20,7 @@
  * 12. 자리 한 곳(v2.61.3 deploy/paths.sh) — 모든 배포 스크립트가 같은 APP_DIR · 박힌 옛 경로(~/alphascope · /home/ubuntu) 없음
  * 13. ecosystem.config.cjs — 다른 자리에 두어도 cwd · venv 경로가 그 자리를 따라감
  * 14. backup-db.sh — 서버가 연 WAL DB 에서도 온전한 사본(실제 SQLite) · integrity_check · 실패하면 사본 지움 · 성공했을 때만 30일 넘은 것 지움
+ * 16. 토스 토큰 관리(v2.92.4) — toss-token 은 tossToken/ 이 바뀐 배포에서만 restart · pm2 에 없으면 켜지 않음 · 공용 자리가 있을 때만 안내문(README.md 600) 복사
  * (9 · 15 는 비워 둠 — 한 번 쓰고 끝난 스크립트의 시험이었다 · 137차에 스크립트와 함께 지움)
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -63,11 +64,15 @@ case "$1" in
 esac
 exit 0
 `;
+/** FAKE_CHANGED(줄바꿈으로 나눈 파일 이름)가 있으면 받기 뒤 새 커밋이 생긴 것처럼 — 두 번째 rev-parse 부터 def5678 · diff --name-only 가 그 이름들 */
 const FAKE_GIT = `#!/bin/bash
 echo "git $*" >> "$FAKE_LOG"
 case "$1" in
-  rev-parse) echo "abc1234" ;;
+  rev-parse)
+    if [ -n "\${FAKE_CHANGED:-}" ] && [ -f "$FAKE_LOG.rev" ]; then echo "def5678"; else echo "abc1234"; fi
+    touch "$FAKE_LOG.rev" ;;
   log) echo "  abc1234  시험 커밋" ;;
+  diff) [ "$2" = "--name-only" ] && printf '%s\\n' "\${FAKE_CHANGED:-}" ;;
 esac
 exit 0
 `;
@@ -190,10 +195,12 @@ interface RunResult {
   log: string[];
   homeDeploy: string;
   homeDeployBefore: string;
+  /** 공용 자리 README.md(배포가 복사) — 없으면 null */
+  commonReadme: { same: boolean; mode: number } | null;
 }
 
 /** deploy.sh 를 임시 HOME 에서 돌린다 */
-function runDeploy(opts: { existing: string[]; homeDeploy: 'same' | 'old'; from?: 'app' | 'scripts' }): RunResult {
+function runDeploy(opts: { existing: string[]; homeDeploy: 'same' | 'old'; from?: 'app' | 'scripts'; changed?: string[]; commonToss?: boolean }): RunResult {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'alphascope-deploytest-'));
   try {
     const bin = path.join(tmp, 'bin');
@@ -202,6 +209,10 @@ function runDeploy(opts: { existing: string[]; homeDeploy: 'same' | 'old'; from?
     fs.mkdirSync(app, { recursive: true });
     fs.mkdirSync(path.join(projIn(tmp), 'scripts'));
     fs.cpSync(DEPLOY_DIR, path.join(app, 'deploy'), { recursive: true });
+    fs.mkdirSync(path.join(app, 'docs'));
+    fs.copyFileSync(path.join(root, 'docs', '토스토큰공유.md'), path.join(app, 'docs', '토스토큰공유.md'));
+    const commonToss = path.join(tmp, 'projects', '_common', 'toss');
+    if (opts.commonToss) fs.mkdirSync(commonToss, { recursive: true, mode: 0o700 });
     writeFakes(bin);
     const repoScript = fs.readFileSync(path.join(DEPLOY_DIR, 'deploy.sh'), 'utf8');
     const homeDeployBefore = opts.homeDeploy === 'same' ? repoScript : '#!/bin/bash\n# 옛 배포 스크립트\npm2 restart all\n';
@@ -219,6 +230,7 @@ function runDeploy(opts: { existing: string[]; homeDeploy: 'same' | 'old'; from?
         HOME: tmp,
         FAKE_LOG: logPath,
         FAKE_PM2_EXISTING: opts.existing.join(' '),
+        ...(opts.changed ? { FAKE_CHANGED: opts.changed.join('\n') } : {}),
         LANG: 'en_US.UTF-8',
       },
       timeout: 30_000,
@@ -229,6 +241,9 @@ function runDeploy(opts: { existing: string[]; homeDeploy: 'same' | 'old'; from?
       log: fs.readFileSync(logPath, 'utf8').split('\n').filter(Boolean),
       homeDeploy: fs.readFileSync(homeDeployPath, 'utf8'),
       homeDeployBefore,
+      commonReadme: fs.existsSync(path.join(commonToss, 'README.md'))
+        ? { same: fs.readFileSync(path.join(commonToss, 'README.md'), 'utf8') === fs.readFileSync(path.join(root, 'docs', '토스토큰공유.md'), 'utf8'), mode: fs.statSync(path.join(commonToss, 'README.md')).mode & 0o777 }
+        : null,
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -246,11 +261,13 @@ console.log('━━━ 0. 문법 · 이름 한 곳');
   check('bash -n deploy/deploy.sh 통과', r.status === 0, r.stderr);
   const require = createRequire(import.meta.url);
   const eco = require(path.join(DEPLOY_DIR, 'ecosystem.config.cjs')) as { apps: { name: string }[] };
-  const ecoNames = eco.apps.map((a) => a.name);
+  // toss-token(토큰 관리)은 배포가 늘 다시 켜는 이름이 아니다 — 그 코드가 바뀐 배포에서만(tossauthfile:test)
+  const ecoNames = eco.apps.map((a) => a.name).filter((n) => n !== 'toss-token');
   for (const f of ['deploy.sh']) {
     const m = fs.readFileSync(path.join(DEPLOY_DIR, f), 'utf8').match(/^PM2_APPS="([^"]*)"/m);
-    check(`${f} 의 PM2_APPS = ecosystem.config.cjs 의 name 들`, !!m && m[1].split(' ').join(',') === ecoNames.join(','), `PM2_APPS=${m?.[1]} · ecosystem=${ecoNames.join(' ')}`);
+    check(`${f} 의 PM2_APPS = ecosystem.config.cjs 의 name 들(toss-token 빼고)`, !!m && m[1].split(' ').join(',') === ecoNames.join(','), `PM2_APPS=${m?.[1]} · ecosystem=${ecoNames.join(' ')}`);
   }
+  check('ecosystem.config.cjs 에 toss-token 이 있음', eco.apps.some((a) => a.name === 'toss-token'));
 }
 
 console.log('━━━ 1. 「모두」 pm2 명령 없음 · 두 이름만 다시 켬 (두 프로그램 다 있음 · scripts/deploy.sh 같음)');
@@ -1013,6 +1030,27 @@ function runBackup(home: string, env: Record<string, string>) {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+console.log('━━━ 16. 토스 토큰 관리(toss-token) — tossToken/ 이 바뀐 배포에서만 다시 켬 · 없으면 켜지 않음 · 공용 자리 안내문 복사');
+{
+  const withToken = [...APPS, 'toss-token'];
+  const restarts = (r: RunResult) => pm2Changes(r).join(',');
+  const same = runDeploy({ existing: withToken, homeDeploy: 'same' });
+  check('새 커밋 없음 — toss-token 다시 켜기 0 · AlphaScope 두 이름만', same.code === 0 && restarts(same) === APPS.map((n) => `pm2 restart ${n}`).join(','), restarts(same));
+  const other = runDeploy({ existing: withToken, homeDeploy: 'same', changed: ['server/index.ts', 'docs/토스토큰공유.md'] });
+  check('tossToken/ 밖만 바뀜 — toss-token 다시 켜기 0', other.code === 0 && restarts(other) === APPS.map((n) => `pm2 restart ${n}`).join(','), restarts(other) + other.out);
+  const tok = runDeploy({ existing: withToken, homeDeploy: 'same', changed: ['server/index.ts', 'tossToken/manager.ts'] });
+  check('tossToken/ 이 바뀜 — AlphaScope 두 이름 + pm2 restart toss-token(그 이름만)', tok.code === 0 && restarts(tok) === [...APPS.map((n) => `pm2 restart ${n}`), 'pm2 restart toss-token'].join(','), restarts(tok) + tok.out);
+  const none = runDeploy({ existing: APPS, homeDeploy: 'same', changed: ['tossToken/manager.ts'] });
+  check('pm2 에 toss-token 없음 — 켜지 않고(start 0) 안내 한 줄', none.code === 0 && !pm2Calls(none).some((l) => /^pm2 (restart|start)\b.*toss-token/.test(l)) && /알림: pm2 에 toss-token 이 없습니다 — 켜지 않습니다/.test(none.out), none.out);
+  check('공용 자리 없음 — 안내문 복사 0(자리를 만들지 않음)', same.commonReadme === null);
+  const withCommon = runDeploy({ existing: withToken, homeDeploy: 'same', commonToss: true });
+  check('공용 자리 있음 — README.md = docs/토스토큰공유.md 그대로 · 권한 600', withCommon.code === 0 && withCommon.commonReadme?.same === true && withCommon.commonReadme.mode === 0o600, JSON.stringify(withCommon.commonReadme));
+  const paths = spawnSync('/bin/bash', ['-c', `. "${path.join(DEPLOY_DIR, 'paths.sh')}"; echo "$COMMON_TOSS_DIR"`], { encoding: 'utf8', env: { HOME: '/h', PATH: '/usr/bin:/bin' } });
+  check('paths.sh COMMON_TOSS_DIR = ~/projects/_common/toss', paths.stdout.trim() === '/h/projects/_common/toss', paths.stdout);
+  const r = spawnSync('/bin/bash', ['-n', path.join(DEPLOY_DIR, 'check-toss-token.sh')], { encoding: 'utf8' });
+  check('bash -n deploy/check-toss-token.sh 통과', r.status === 0, r.stderr);
 }
 
 console.log(`\n결과: 통과 ${pass} · 실패 ${fail}`);

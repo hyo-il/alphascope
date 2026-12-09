@@ -21,6 +21,16 @@ module.exports = {
       script: path.join(APP_DIR, 'python', '.venv', 'bin', 'python'),
       args: 'indicators.py',
       interpreter: 'none'
+    },
+    // 토스 토큰 관리(v2.92.4) — 공용 자리(~/projects/_common/toss)에서 발급 · 갱신하는 유일한 곳. AlphaScope .env 를 읽지 않는다(키는 공용 자리 key.env).
+    // 배포(deploy.sh)는 PM2_APPS 두 이름만 다시 켜고, 이것은 tossToken/ 이 바뀐 배포에서만 따로 다시 켠다(남은 토큰이 10분 넘으면 발급 0).
+    // 처음 켜기 · 되돌리기: deploy/README.md 「토스 토큰 관리」
+    {
+      name: 'toss-token',
+      cwd: APP_DIR,
+      script: 'npx',
+      args: 'tsx tossToken/main.ts',
+      watch: false
     }
   ]
 };

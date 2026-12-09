@@ -1,7 +1,8 @@
 # AlphaScope — 오라클 자리 한 곳 (v2.61.3). 배포 스크립트들이 맨 위에서 이 파일을 읽는다(`. paths.sh`) — 경로를 파일마다 따로 적지 않는다.
 #
 #   ~/projects/
-#   ├── _common/                 비워 둠(나중에 여러 프로젝트가 같이 쓰는 것)
+#   ├── _common/                 여러 프로젝트가 같이 쓰는 것
+#   │   └── toss/                COMMON_TOSS_DIR — 토스 토큰 공용 자리(700 · 파일 600 · 토큰 관리 프로세스 toss-token · docs/토스토큰공유.md)
 #   └── alphascope/              관리 루트 PROJECT_DIR
 #       ├── app/                 APP_DIR — 저장소(git) · DB 는 app/db/
 #       ├── secrets/             SECRETS_DIR (700 · 파일 600)
@@ -17,3 +18,4 @@ SECRETS_DIR="$PROJECT_DIR/secrets"
 SCRIPTS_DIR="$PROJECT_DIR/scripts"
 BACKUP_DIR="$PROJECT_DIR/backups"
 DATA_DIR="$PROJECT_DIR/data"
+COMMON_TOSS_DIR="$PROJECTS_ROOT/_common/toss"   # tossToken/files.ts commonDir() 의 기본값과 같아야 한다(tossauthfile:test)

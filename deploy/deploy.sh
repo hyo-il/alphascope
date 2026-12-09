@@ -50,7 +50,7 @@ rsync -a --delete dist/ "$WEB_DIR/"
 sudo nginx -t
 sudo systemctl reload nginx
 
-echo "━━━ 6/6 재시작 (AlphaScope 두 프로그램만)"
+echo "━━━ 6/6 재시작 (AlphaScope 두 프로그램만 · 토큰 관리는 그 코드가 바뀌었을 때만)"
 # 「모두」 명령(restart all 등)은 쓰지 않는다 — 같은 서버의 다른 프로젝트까지 다시 켜진다.
 ECO="$APP_DIR/deploy/ecosystem.config.cjs"   # 자리를 이 파일 위치에서 계산한다(사본을 두지 않음)
 for APP in $PM2_APPS; do
@@ -61,6 +61,21 @@ for APP in $PM2_APPS; do
     pm2 start "$ECO" --only "$APP"
   fi
 done
+# 토스 토큰 관리(toss-token)는 PM2_APPS 에 넣지 않는다 — 그 코드(tossToken/)가 바뀐 배포에서만 다시 켠다(다시 켜도 남은 토큰이 10분 넘으면 발급 0).
+# pm2 에 없으면 켜지 않는다(처음 켜기는 키 파일 · .env 스위치와 함께 — deploy/README.md 「토스 토큰 관리」 순서대로).
+TOKEN_APP="toss-token"
+if pm2 describe "$TOKEN_APP" >/dev/null 2>&1; then
+  if [ "$OLD" != "$NEW" ] && git diff --name-only "$OLD" "$NEW" | grep -q '^tossToken/'; then
+    echo "  토큰 관리 코드(tossToken/)가 바뀌어 $TOKEN_APP 도 다시 켭니다."
+    pm2 restart "$TOKEN_APP"
+  fi
+else
+  echo "  알림: pm2 에 $TOKEN_APP 이 없습니다 — 켜지 않습니다(처음 켜기는 deploy/README.md 「토스 토큰 관리」)."
+fi
+# 공용 자리 안내문 — 읽는 쪽 규칙 문서를 그대로 복사한다(공용 자리가 있을 때만)
+if [ -d "$COMMON_TOSS_DIR" ]; then
+  install -m 600 "$APP_DIR/docs/토스토큰공유.md" "$COMMON_TOSS_DIR/README.md"
+fi
 sleep 3
 # 상태는 AlphaScope 두 줄만 보인다(pm2 status 표는 다른 프로젝트까지 나오므로 jlist 에서 이름으로 고른다)
 echo "  pm2 상태:"
