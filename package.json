@@ -49,6 +49,7 @@
     "marketbrief:sources": "tsx scripts/marketBriefSources.ts",
     "heatmapsession:test": "tsx scripts/heatmapSessionSelfTest.ts",
     "tosstoken:test": "tsx scripts/tossTokenSelfTest.ts",
+    "tossauthfile:test": "tsx scripts/tossAuthFileSelfTest.ts",
     "design:lint": "tsx scripts/designLint.ts",
     "design:check": "tsx scripts/designCheck.ts",
     "design:prune": "tsx scripts/designPrune.ts",
