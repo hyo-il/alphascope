@@ -1,0 +1,114 @@
+/**
+ * 업데이트 내역 — 「보이는 변화 없음」 항목은 펼치지 않는 한 줄(v2.92.6) — `npm run changelogrow:test` · ⚠️ `DB_PATH=<사본>` 으로만 돈다(맨 첫 import · DB 는 쓰지 않는다).
+ *
+ * v2.92.6 지시서 「꼭 지킬 동작」(시험 이름 앞의 [v2.92.6-n]):
+ *   1 v2.92.5 줄: 그 버전 이름의 단추 0개 · 「보이는 변화 없음 — …」 글이 화면에 한 번만(1280 · 폰)
+ *   2 설명이나 목록이 있는 줄(v2.92.6 · v2.92.4): 단추로 펼치고 접힘(aria-expanded 바뀜 · 설명 보임)
+ *   3 한 줄짜리와 단추 줄의 버전 글자 왼쪽 위치가 같음(boundingBox().x 차이 1px 안 — 1280 · 폰 함께 잼)
+ *   4 기준(059ddff) → 작업 트리에서 server · python · db 바뀐 줄 0
+ *   5 changelog.ts 맨 앞 = v2.92.6
+ * Vite + Playwright, `/api` 는 모두 `page.route` 가짜 — 서버 · 토스 호출 0. 요소는 역할 + 이름 · `data-testid` 로 찾는다.
+ */
+import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { chromium, type Browser } from 'playwright';
+import { CHANGELOG } from '../src/data/changelog';
+import { createBrowserStepGuard } from './lib/browserStepGuard';
+
+const root = path.resolve(import.meta.dirname, '..');
+const PORT = 5207;
+const WEB = `http://127.0.0.1:${PORT}`;
+const BASE = '059ddff'; // v2.92.5
+const SIZES = [{ width: 1280, height: 1080 }, { width: 402, height: 874 }];
+const QUIET = 'v2.92.5';
+const DETAILED = ['v2.92.6', 'v2.92.4'];
+
+const guard = createBrowserStepGuard();
+let pass = 0;
+let fail = 0;
+function check(name: string, ok: boolean, detail = '') {
+  guard.mark(name);
+  if (ok) pass++;
+  else fail++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail && !ok ? ` — ${detail}` : ''}`);
+}
+
+// ── [v2.92.6-4] [v2.92.6-5] 소스 ──
+{
+  const diff = execFileSync('git', ['diff', BASE, '--', 'server', 'python', 'db'], { cwd: root, encoding: 'utf8' });
+  check(`[v2.92.6-4] ${BASE} → 작업 트리 server · python · db 바뀐 줄 0`, diff.trim() === '', diff.slice(0, 300));
+  check('[v2.92.6-5] changelog.ts 맨 앞 = v2.92.6', CHANGELOG[0]?.version === 'v2.92.6', CHANGELOG[0]?.version);
+  const quiet = CHANGELOG.find((e) => e.version === QUIET);
+  check(`[v2.92.6-1] ${QUIET} 데이터 — 설명 '' · 목록 [] · 제목 「보이는 변화 없음 — 」 로 시작`, !!quiet && quiet.description === '' && quiet.changes.length === 0 && quiet.title.startsWith('보이는 변화 없음 — '));
+}
+
+async function open(browser: Browser, size: { width: number; height: number }) {
+  const mobile = size.width < 1280;
+  const ctx = await browser.newContext(mobile ? { viewport: size, isMobile: true, hasTouch: true } : { viewport: size });
+  await ctx.addInitScript('window.__name = (f) => f');
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e).slice(0, 120)));
+  await page.route(/\/api\//, (r) =>
+    r.request().url().includes('/api/auth/me') ? r.fulfill({ json: { ok: true } }) : r.fulfill({ status: 503, json: { error: '시험 — 없음' } }),
+  );
+  await guard.step(`페이지 열기(${size.width}×${size.height})`, () => page.goto(`${WEB}/#/settings-changelog`));
+  await guard.step('업데이트 내역 기다리기', () => page.getByTestId(`changelog-version-${QUIET}`).waitFor({ timeout: 30_000 }));
+  return { page, ctx, errors };
+}
+
+const { createServer } = await import('vite');
+const vite = await guard.step('Vite 띄우기', async () => {
+  const v = await createServer({ root, configFile: path.join(root, 'vite.config.ts'), logLevel: 'error', server: { host: '127.0.0.1', port: PORT, strictPort: true, hmr: false } });
+  await v.listen();
+  return v;
+});
+const browser = await guard.step('브라우저 띄우기', () => chromium.launch({ channel: 'chrome' }));
+try {
+  for (const size of SIZES) {
+    const w = size.width;
+    const { page, ctx, errors } = await open(browser, size);
+    const quiet = CHANGELOG.find((e) => e.version === QUIET)!;
+    // 1 — 단추 0 · 글 한 번
+    const quietButtons = await page.getByRole('button', { name: new RegExp(QUIET.replace(/\./g, '\\.')) }).count();
+    const quietTextCount = async () => page.getByText(quiet.title, { exact: true }).count();
+    const before = await quietTextCount();
+    // 줄을 눌러도 펼쳐지지 않음(글 그대로 한 번)
+    await page.getByTestId(`changelog-version-${QUIET}`).click();
+    await page.waitForTimeout(200);
+    const after = await quietTextCount();
+    check(`[v2.92.6-1] ${w}px ${QUIET} 줄 — 그 버전 이름 단추 0개 · 「보이는 변화 없음 — …」 글 한 번(눌러도 한 번)`, quietButtons === 0 && before === 1 && after === 1, JSON.stringify({ quietButtons, before, after }));
+
+    // 2 — 설명 · 목록이 있는 줄은 단추로 펼치고 접힘
+    for (const v of DETAILED) {
+      const entry = CHANGELOG.find((e) => e.version === v)!;
+      const btn = page.getByRole('button', { name: new RegExp(v.replace(/\./g, '\\.')) });
+      const n = await btn.count();
+      const e0 = await btn.first().getAttribute('aria-expanded');
+      await btn.first().click();
+      const e1 = await btn.first().getAttribute('aria-expanded');
+      const shown = await page.getByText(entry.description, { exact: true }).isVisible().catch(() => false);
+      const items = entry.changes.length ? await page.getByText(entry.changes[0], { exact: true }).isVisible().catch(() => false) : true;
+      await btn.first().click();
+      const e2 = await btn.first().getAttribute('aria-expanded');
+      const hidden = (await page.getByText(entry.description, { exact: true }).count()) === 0;
+      check(`[v2.92.6-2] ${w}px ${v} 줄 — 단추 1개 · 펼침(aria-expanded false→true · 설명${entry.changes.length ? ' · 목록' : ''} 보임) · 다시 누르면 접힘`,
+        n === 1 && e0 === 'false' && e1 === 'true' && shown && items && e2 === 'false' && hidden, JSON.stringify({ n, e0, e1, shown, items, e2, hidden }));
+    }
+
+    // 3 — 버전 글자 왼쪽 위치
+    const xs: Record<string, number> = {};
+    for (const v of [QUIET, ...DETAILED]) xs[v] = (await page.getByTestId(`changelog-version-${v}`).boundingBox())?.x ?? NaN;
+    const spread = Math.max(...Object.values(xs)) - Math.min(...Object.values(xs));
+    check(`[v2.92.6-3] ${w}px 한 줄짜리와 단추 줄의 버전 글자 왼쪽 위치 같음(차이 ${spread.toFixed(2)}px · 1px 안)`, Number.isFinite(spread) && spread <= 1, JSON.stringify(xs));
+
+    check(`${w}px 화면 오류 0`, errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+  await vite.close();
+}
+console.log(`\n결과: 통과 ${pass} · 실패 ${fail}`);
+process.exit(fail ? 1 : 0);
