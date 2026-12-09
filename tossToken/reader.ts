@@ -15,6 +15,8 @@ export interface TokenReader {
   get(now?: number): SharedToken | null;
   /** 토스가 401 을 주면 부른다 — 파일을 다시 읽어 새 seq 면 그것, 같은 seq 면 다시 받기 요청을 남기고 null */
   onUnauthorized(usedSeq: number, now?: number): SharedToken | null;
+  /** 파일을 바로 다시 읽는다 — 다시 받기 요청 뒤 새 seq 를 잠깐 기다릴 때(AlphaScope 읽기 전용 모드) */
+  reload(now?: number): SharedToken | null;
 }
 
 export function createTokenReader(dir: string): TokenReader {
@@ -31,6 +33,9 @@ export function createTokenReader(dir: string): TokenReader {
       if (t && t.seq !== usedSeq) return usable(t, now);
       writeJsonAtomic(path.join(dir, REQUEST_FILE), { seq: usedSeq });
       return null;
+    },
+    reload(now = Date.now()) {
+      return usable(reread(), now);
     },
   };
 }

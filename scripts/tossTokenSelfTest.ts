@@ -19,11 +19,14 @@ import { REFRESH_MARGIN_MS, REQUEST_FILE, STATUS_FILE, TOKEN_FILE, readStatus, r
 import { readKeyFile, type TossKey } from '../tossToken/issue';
 import { BACKOFF_BASE_MS, REQUEST_MIN_GAP_MS, TokenManager } from '../tossToken/manager';
 import { createTokenReader } from '../tossToken/reader';
+import { chasuDiff } from './lib/chasuRange';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const tsx = path.join(root, 'node_modules/.bin/tsx');
 const BASE_COMMIT = '2d01a19';
+/** 그 차수(토큰 관리 ①) 마지막 커밋 — 버전을 올리지 않은 차수라 changelog 로 끝을 못 찾아 직접 적는다(`chasuRange` 머리) */
+const END_COMMIT = 'c91862e';
 
 let pass = 0;
 let fail = 0;
@@ -277,11 +280,11 @@ const procOut: string[] = [];
 }
 
 // ───────── 5. AlphaScope 그대로 ─────────
-out(`━━━ 5. AlphaScope 그대로 — ${BASE_COMMIT} 부터 server · src · python · db 0줄`);
+out(`━━━ 5. AlphaScope 그대로 — 그 차수(${BASE_COMMIT}..${END_COMMIT}) server · src · python · db 0줄`);
 {
-  const d = spawnSync('git', ['diff', BASE_COMMIT, '--', 'server', 'src', 'python', 'db'], { cwd: root, encoding: 'utf8' });
-  const u = spawnSync('git', ['ls-files', '--others', '--exclude-standard', '--', 'server', 'src', 'python', 'db'], { cwd: root, encoding: 'utf8' });
-  check(`git diff ${BASE_COMMIT} -- server src python db 0줄(커밋 안 한 것 · 새 파일 포함)`, d.status === 0 && d.stdout === '' && u.stdout === '', `${d.status} ${d.stdout.split('\n').length}줄 · 새 파일 ${u.stdout.trim()}`);
+  // 그 차수 범위만(`CLAUDE.md` 2-3) — 뒤 차수(토큰 관리 ② 읽기 전용 모드)가 src 를 바꾼 것은 `tossauthfile:test` 가 본다
+  const d = chasuDiff(root, { base: BASE_COMMIT, version: 'v2.92.4', end: END_COMMIT }, [], ['server', 'src', 'python', 'db']);
+  check(`git diff ${BASE_COMMIT} ${END_COMMIT} -- server src python db 0줄`, d.status === 0 && d.stdout === '', `${d.status} ${d.stdout.split('\n').length}줄`);
 }
 
 // ───────── 6. 값 0 ─────────

@@ -1,4 +1,5 @@
 import type { BaseTimeframe, Candle, Orderbook, Price } from '../src/types/toss';
+import { tossTokenSource } from '../src/services/toss/tokenSource';
 
 /**
  * 토스 API 키가 아직 없을 때 UI를 검증하기 위한 모의 데이터.
@@ -8,8 +9,13 @@ import type { BaseTimeframe, Candle, Orderbook, Price } from '../src/types/toss'
  * 화면 상단에 경고 배너가 뜬다.
  */
 
-/** 자격증명이 비어 있거나 .env.example 의 플레이스홀더 그대로인가? */
+/**
+ * 자격증명이 비어 있거나 .env.example 의 플레이스홀더 그대로인가?
+ * 읽기 전용 모드(`TOSS_TOKEN_SOURCE=file` · 틀린 값 포함)는 키가 없어도 모의가 아니다 — 키는 토큰 관리 프로세스만 들고,
+ * 공용 토큰이 없으면 「연결 실패」 로 보인다(모의 시세로 바꾸지 않는다).
+ */
 export function isMockMode(): boolean {
+  if (tossTokenSource() !== 'issue') return false;
   const id = process.env.TOSS_CLIENT_ID;
   const secret = process.env.TOSS_CLIENT_SECRET;
   if (!id || !secret) return true;
