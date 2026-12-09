@@ -19,13 +19,14 @@
     "baseUrl": ".",
     "paths": { "@/*": ["src/*"] }
   },
-  // 서버 프로세스가 실제로 쓰는 것만 포함한다.
+  // 서버 프로세스가 실제로 쓰는 것만 포함한다(tossToken = 따로 도는 토큰 관리 프로세스 `toss-token`).
   // src/services/analysis 는 프롬프트 문구 정의(horizons.ts)를 서버의 Gemini 모듈과
   // 공유하므로 포함한다 — 브라우저 API 를 쓰지 않는 순수 모듈이다.
   "include": [
     "vite.config.ts",
     "server",
     "scripts",
+    "tossToken",
     "src/services/analysis/horizons.ts",
     "src/services/toss",
     "src/types",
