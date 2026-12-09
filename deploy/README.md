@@ -20,6 +20,7 @@ export ALPHASCOPE_DEPLOY_HOST=<사용자@주소>
 바로가기가 하는 일(코드 `npm run deploy` = `scripts/deployRemote.ts`): `ssh -i $ALPHASCOPE_DEPLOY_SSH_KEY $ALPHASCOPE_DEPLOY_HOST '~/projects/alphascope/scripts/deploy.sh'` — 지금까지 손으로 치던 한 줄과 같습니다. 접속 정보는 셸 환경 변수로만 받고 파일에 적지 않습니다. 시험 `npm run deployremote:test`.
 
 받기 → 설치 → 빌드 → 화면을 `/var/www/alphascope` 로 복사 + nginx 다시 읽기 → pm2 `alphascope-api` · `alphascope-indicators` 재시작 → API·화면 확인 순서로 돕니다.
+토스 토큰 관리 `toss-token` 은 그 코드(`tossToken/`)가 바뀐 배포에서만 다시 켭니다(아래 「토스 토큰 관리」).
 빌드가 실패하면 복사하지 않으므로 예전 화면이 그대로 남습니다. 화면만 바뀌어도 이 배포가 필요합니다.
 `~/projects/alphascope/scripts/deploy.sh` 는 저장소 `deploy/deploy.sh` 의 **복사본**입니다(오라클 자리는 모두 `deploy/paths.sh` 한 곳 — v2.61.3). 받은 코드에서 배포 스크립트가 바뀌었으면 끝에 「배포 스크립트가 바뀌었습니다」 가 나옵니다(돌고 있는 스크립트는 덮어쓰지 않습니다) — 그때 아래 한 줄로 바꿉니다.
 
@@ -144,6 +145,104 @@ sudo nginx -t && sudo systemctl reload nginx
 ### 같은 서버에 다른 프로젝트가 있을 때
 
 배포는 **AlphaScope 두 프로그램(`alphascope-api` · `alphascope-indicators`)만** 다시 켭니다 — `pm2 restart all` 같은 「모두」 명령은 쓰지 않으므로 다른 프로젝트의 pm2 프로그램은 그대로 돕니다. 둘 가운데 하나가 pm2 에 없으면 `ecosystem.config.cjs` 로 그 이름만 켜고 알립니다. 끝의 pm2 상태도 AlphaScope 두 줄만 보입니다. 다른 프로젝트의 pm2 설정 · nginx 설정 파일은 AlphaScope 것(`ecosystem.config.cjs` · `/etc/nginx/sites-available/alphascope`)과 **따로** 두고, 문은 AlphaScope 8080(https · 같은 문 http 는 https 로 넘김) · 80(인증서 확인 — `sites-available/alphascope-acme`) · 다른 프로젝트 8081 로 나눕니다(443 은 아무도 듣지 않음). `sudo nginx -t` · `reload` 는 모든 사이트에 함께 걸리므로, 다른 사이트 설정이 틀려 있으면 AlphaScope 배포도 `nginx -t` 에서 멈춥니다(화면 복사는 이미 끝난 뒤 — pm2 는 다시 켜지지 않음).
+
+## 토스 토큰 관리 (v2.92.4)
+
+토스 토큰은 **키당 하나만 유효**합니다. 두 곳이 따로 발급하면 서로의 토큰을 끊습니다. 그래서 오라클에서는 **토큰 관리 프로세스 `toss-token`(pm2) 하나만 발급 · 갱신**하고, AlphaScope 는 스위치 `TOSS_TOKEN_SOURCE=file` 로 공용 자리 `~/projects/_common/toss/token.json` 을 **읽기만** 합니다.
+
+- 규칙(파일 형식 · 401 때 다시 받기 요청 · 꺼졌을 때)은 `docs/토스토큰공유.md`에 있습니다. 배포할 때 공용 자리의 `README.md` 로도 복사됩니다.
+- 맥 개발 · 시험은 스위치가 없어 지금처럼 스스로 발급합니다.
+- 배포(`deploy.sh`)는 지금처럼 AlphaScope 두 이름만 다시 켭니다. `toss-token` 은 그 코드(`tossToken/`)가 바뀐 배포에서만 따로 다시 켭니다. 다시 켜도 남은 토큰이 10분 넘으면 발급하지 않습니다.
+- pm2 에 `toss-token` 이 없으면 배포는 켜지 않고 「알림」 한 줄만 남깁니다. 처음 켜기는 아래 순서대로 합니다.
+
+### 처음 켜기 (한 번만)
+
+- **언제**: 평일 **16:00 ~ 22:00 KST**. 국내 정규장(09:00 ~ 15:30 KST)과 미국 정규장(09:30 ~ 16:00 ET — 12월은 23:30 ~ 06:00 KST · 서머타임 때는 22:30 ~ 05:00 KST · `server/marketHours.ts`)이 모두 닫힌 때이고, 배포 시간대(05:00 ~ 22:30 KST) 안입니다. 주말도 됩니다.
+- **값을 화면에 찍지 않습니다**: `cat` · `less` 로 `.env` · `key.env` · `token.json` 을 열지 않습니다. 아래 명령은 이름 · 개수 · 권한만 보여 줍니다.
+- ① · ② · ④ ~ ⑧ 은 **오라클에 접속한 상태에서** 칩니다. ③ 만 맥에서 칩니다.
+
+① 공용 자리를 만듭니다(700).
+
+```bash
+mkdir -p ~/projects/_common/toss && chmod 700 ~/projects/_common/toss && stat -c '%a %n' ~/projects/_common/toss
+```
+
+② AlphaScope `.env` 의 토스 키 줄을 **값을 찍지 않고** `key.env`(600)로 복사합니다. 나오는 것은 칸 이름(2 ~ 3개)과 권한 `600` 뿐입니다.
+
+```bash
+( umask 077; grep -E '^(TOSS_CLIENT_ID|TOSS_CLIENT_SECRET|TOSS_BASE_URL)=' ~/projects/alphascope/app/.env > ~/projects/_common/toss/key.env ) && chmod 600 ~/projects/_common/toss/key.env && cut -d= -f1 ~/projects/_common/toss/key.env && stat -c '%a' ~/projects/_common/toss/key.env
+```
+
+③ 맥에서 코드를 배포합니다(위 「배포」 — `Alphascope/deploy.sh`).
+- 이때는 스위치가 아직 없어 AlphaScope 는 예전처럼 스스로 발급합니다.
+- 끝에 「알림: pm2 에 toss-token 이 없습니다」 가 나오면 맞습니다.
+- 「배포 스크립트가 바뀌었습니다」 가 나오면 그 `cp` 한 줄도 칩니다.
+
+④ AlphaScope `.env` 에 스위치 한 줄을 넣습니다. 이미 있으면 그 줄만 고칩니다. 마지막 숫자 `1` 이 나오면 됩니다.
+
+```bash
+F=~/projects/alphascope/app/.env; if grep -q '^TOSS_TOKEN_SOURCE=' "$F"; then sed -i 's/^TOSS_TOKEN_SOURCE=.*/TOSS_TOKEN_SOURCE=file/' "$F"; else [ -n "$(tail -c1 "$F")" ] && echo >> "$F"; echo 'TOSS_TOKEN_SOURCE=file' >> "$F"; fi; grep -c '^TOSS_TOKEN_SOURCE=file$' "$F"
+```
+
+⑤ · ⑥ 토큰 관리를 켜고, `token.json` 이 생기면 **바로** AlphaScope API 를 다시 켭니다. 이 둘은 한 줄로 칩니다.
+- 관리 프로세스가 발급하는 순간 AlphaScope 의 옛 토큰은 끊깁니다. 그래서 사이를 짧게 둡니다.
+- 20초 안에 `token.json` 이 안 생기면 API 를 다시 켜지 않고 멈춥니다. 그때는 `pm2 logs toss-token --lines 30` 을 봅니다. 키 파일 권한 · 이름이 틀렸거나 발급 실패 종류가 나옵니다.
+
+```bash
+pm2 start ~/projects/alphascope/app/deploy/ecosystem.config.cjs --only toss-token && for i in $(seq 1 20); do [ -f ~/projects/_common/toss/token.json ] && break; sleep 1; done; stat -c '%a %n' ~/projects/_common/toss/token.json && pm2 restart alphascope-api
+```
+
+⑦ 확인합니다.
+- 확인 줄이 「결과: 정상」 이어야 합니다. pm2 online · 마지막 살핌 2분 안 · `token.json` 600 · 만료까지 남은 분을 봅니다.
+- API 로그에 401 이 되풀이되지 않아야 합니다. 「공용 토큰을 쓰지 못합니다」 가 이어져도 안 됩니다.
+- 앱 「계좌 설정」 → 「증권사 연결」 의 토스증권 API 가 「실시간 연결됨」 이어야 합니다(「연결 실패 — …」 · 「모의 데이터」 가 아니어야 함).
+
+```bash
+bash ~/projects/alphascope/app/deploy/check-toss-token.sh
+pm2 logs alphascope-api --lines 50 --nostream | grep -cE ' 401|공용 토큰' ; pm2 logs toss-token --lines 20 --nostream
+```
+
+⑧ pm2 목록을 저장합니다. 서버를 다시 켜도 `toss-token` 이 함께 켜집니다.
+
+```bash
+pm2 save
+```
+
+- **⑤ 와 ⑥ 사이에 AlphaScope 가 401 을 받아 스스로 다시 발급했다면**: 이번에는 관리 프로세스의 토큰이 끊깁니다.
+  - 그래도 ⑥ 뒤에는 저절로 풀립니다. 읽기 모드 AlphaScope 가 401 을 받으면 `refresh.request` 를 남깁니다.
+  - 관리 프로세스는 마지막 발급 1분 뒤부터 다시 발급합니다. 그 1분 동안은 토스 요청이 「연결 실패」 일 수 있습니다.
+- **오라클에 남은 ussample 파일**(토큰 관리 ① 에서 지운 점검 도구의 기록)도 이때 지웁니다.
+
+```bash
+rm -f ~/projects/alphascope/data/us-close.jsonl ~/projects/alphascope/data/.toss-token.json ~/projects/alphascope/data/cron.log && ls -la ~/projects/alphascope/data
+```
+
+### 되돌리기
+
+스위치 줄을 지우고 API 를 다시 켜면 AlphaScope 가 다시 스스로 발급합니다. 그 바로 뒤에 토큰 관리를 멈추고 저장합니다. 한 줄로 칩니다.
+
+```bash
+sed -i '/^TOSS_TOKEN_SOURCE=/d' ~/projects/alphascope/app/.env && pm2 restart alphascope-api && pm2 stop toss-token && pm2 save
+```
+
+- 공용 자리(`~/projects/_common/toss/`)는 그대로 둬도 해가 없습니다. 읽는 곳이 없습니다.
+- 아래 「나중에」 로 `.env` 의 키 줄을 이미 지웠다면, 되돌리기 **앞에** 키 줄을 공용 자리에서 다시 붙입니다.
+
+```bash
+F=~/projects/alphascope/app/.env; [ -n "$(tail -c1 "$F")" ] && echo >> "$F"; grep -E '^(TOSS_CLIENT_ID|TOSS_CLIENT_SECRET)=' ~/projects/_common/toss/key.env >> "$F"; grep -cE '^(TOSS_CLIENT_ID|TOSS_CLIENT_SECRET)=' "$F"
+```
+
+### 나중에 — AlphaScope `.env` 의 토스 키 지우기 (며칠 문제없이 돈 뒤)
+
+키는 공용 자리 `key.env` 에만 두고, AlphaScope 쪽에서는 지웁니다.
+- 읽기 모드는 키가 없어도 모의 모드가 되지 않습니다.
+- 지우는 것은 `TOSS_CLIENT_ID` · `TOSS_CLIENT_SECRET` 두 줄입니다.
+- `TOSS_BASE_URL` 줄은 남깁니다. 비밀값이 아니고, AlphaScope 가 토스 주소로 씁니다(`src/services/toss/httpClient.ts`).
+- 마지막 숫자가 `0` 이면 됩니다.
+
+```bash
+F=~/projects/alphascope/app/.env; sed -i -E '/^(TOSS_CLIENT_ID|TOSS_CLIENT_SECRET)=/d' "$F"; grep -cE '^(TOSS_CLIENT_ID|TOSS_CLIENT_SECRET)=' "$F"; pm2 restart alphascope-api
+```
 
 ## 로그인 비밀번호
 
@@ -297,7 +396,8 @@ IP 주소(`161.33.153.189`)에 Let's Encrypt 인증서를 받아 https 로 여�
 | `setup-https.sh` | https 로 바꾸기(손으로 한 번 · 위 「https 로 바꾸기」) — 상태가 예상과 다르면 아무것도 바꾸지 않고 멈춤 · Certbot(snap) · iptables 80 · 인증서 · 새 nginx · 자동 갱신 확인 · 실패하면 nginx · iptables · 인증서 · Certbot 을 전으로 |
 | `check-https.sh` | 인증서 상태 보기(바꾸지 않음) — 만료 · 48시간 경고 · 갱신 타이머 · 마지막 갱신 기록. `--short` 한 줄은 배포 끝에서 |
 | `apply-nginx.sh` | nginx 설정 두 개가 바뀌었을 때 손으로 한 번 — (인증서 · 80 확인 경로가 없거나 다른 설정 · 프로그램이 443 을 들으면 멈춤) 백업 · 넣기 · 검사 · 적용 · 확인(https 8080 · http → https · 443 거절 · 80 확인 파일 · 80 끊김) · 갱신 연습 · iptables 443 지움 · 실패하면 되돌리고 예전 주소 확인 |
-| `paths.sh` | 오라클 자리 한 곳(v2.61.3) — `~/projects/alphascope/` 아래 `app` · `secrets` · `scripts` · `backups` · `data`. 배포 스크립트들이 맨 위에서 읽는다(경로를 파일마다 적지 않음) |
-| `ecosystem.config.cjs` | pm2 설정 — api·indicators 두 개(개발 서버 없음) · cwd · venv 는 이 파일 자리(`app/deploy/`)에서 계산 · 배포가 이 파일을 그대로 씀 |
+| `paths.sh` | 오라클 자리 한 곳(v2.61.3) — `~/projects/alphascope/` 아래 `app` · `secrets` · `scripts` · `backups` · `data` · 토스 토큰 공용 자리 `COMMON_TOSS_DIR`(`~/projects/_common/toss`). 배포 스크립트들이 맨 위에서 읽는다(경로를 파일마다 적지 않음) |
+| `ecosystem.config.cjs` | pm2 설정 — api·indicators 두 개(개발 서버 없음) + 토스 토큰 관리 `toss-token`(v2.92.4 · 위 「토스 토큰 관리」) · cwd · venv 는 이 파일 자리(`app/deploy/`)에서 계산 · 배포가 이 파일을 그대로 씀 |
 | `backup-db.sh` · `backup-db.cjs` | 주간 DB 백업(crontab 일요일 03:00 → `scripts/backup.sh` → 이것) — SQLite 온라인 백업(WAL 이어도 온전) · `integrity_check` · 실패하면 사본 지움 · 성공했을 때만 30일 넘은 것 지움 · 로그 `backups/db/backup.log` |
-| `deploy.sh` | 배포 스크립트 — `~/projects/alphascope/scripts/deploy.sh` 로 복사되어 쓰인다 · pm2 는 AlphaScope 두 이름만(`PM2_APPS` — `ecosystem.config.cjs` 와 같게 · `npm run deploy:test`) |
+| `deploy.sh` | 배포 스크립트 — `~/projects/alphascope/scripts/deploy.sh` 로 복사되어 쓰인다 · pm2 는 AlphaScope 두 이름만(`PM2_APPS` — `ecosystem.config.cjs` 에서 `toss-token` 을 뺀 것과 같게 · `npm run deploy:test`) · `toss-token` 은 `tossToken/` 이 바뀐 배포에서만 다시 켬(pm2 에 없으면 켜지 않음) · 공용 자리가 있으면 `docs/토스토큰공유.md` 를 그 `README.md`(600)로 복사 |
+| `check-toss-token.sh` | 토스 토큰 관리 확인(바꾸지 않음 · 값 0) — pm2 `toss-token` 상태 · `status.json` 마지막 살핌 2분 안 · 이어진 발급 실패 · `token.json` 권한 600 · 만료까지 남은 분 · 어긋나면 ⚠️ 와 종료 1 |
