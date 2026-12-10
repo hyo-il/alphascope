@@ -215,7 +215,8 @@ const SESSIONS_8 = Array.from({ length: 8 }, (_, i) => ({
 }));
 /**
  * 업데이트 내역(163차) — 버전이 늘 때마다 줄이 하나 늘어 #root 전체를 견주면 매 차수 정답이 바뀐다.
- * 그래서 「제목 · 안내 글 자리」 + 「앞 두 줄의 모양(클래스 · 가로 자리 · 폭 — 높이는 제목 길이에 따라 바뀌어 뺌)」 + 「모든 버전이 보임(1280 은 10개로 자르지 않음)」 만 잰다.
+ * 그래서 「제목 · 안내 글 자리」 + 「줄 모양 — 맨 앞을 뺀 줄에서 펼치는 줄 하나 · 펼치지 않는 한 줄(「보이는 변화 없음」) 하나, 이 차례로(클래스 · 가로 자리 · 폭 — 높이는 제목 길이에 따라 바뀌어 뺌)」
+ * + 「맨 앞 줄의 NEW 배지」 + 「모든 버전이 보임(1280 은 10개로 자르지 않음)」 만 잰다. 앞 두 줄을 그대로 재면 새 버전이 어느 종류냐에 따라 매 차수 정답이 바뀐다(v2.92.7).
  */
 const CHANGELOG_COUNT = (fs.readFileSync(path.join(ROOT, 'src/data/changelog.ts'), 'utf8').match(/^ {4}version: 'v/gm) ?? []).length;
 const changelogSnap = (page: PageLike): Promise<string[]> =>
@@ -231,7 +232,15 @@ const changelogSnap = (page: PageLike): Promise<string[]> =>
       const r = el.getBoundingClientRect();
       out.push(`${el.tagName}|${cls(el)}|${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)}`);
     }
-    for (const s of sections.slice(0, 2)) {
+    const badge = sections[0] ? [...sections[0].querySelectorAll('span')].find((el) => el.textContent === 'NEW') : undefined;
+    if (badge) {
+      const r = badge.getBoundingClientRect();
+      out.push(`NEW|${cls(badge)}|${Math.round(r.x)},${Math.round(r.width)}`);
+    }
+    const rest = sections.slice(1);
+    const detailed = rest.find((s) => s.querySelector('button[aria-expanded]'));
+    const quiet = rest.find((s) => !s.querySelector('button[aria-expanded]'));
+    for (const s of [detailed, quiet].filter((x): x is Element => !!x)) {
       for (const el of [s, ...s.querySelectorAll('*')]) {
         const r = el.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) continue;

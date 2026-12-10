@@ -6,7 +6,7 @@
  *   2 설명이나 목록이 있는 줄(v2.92.6 · v2.92.4): 단추로 펼치고 접힘(aria-expanded 바뀜 · 설명 보임)
  *   3 한 줄짜리와 단추 줄의 버전 글자 왼쪽 위치가 같음(boundingBox().x 차이 1px 안 — 1280 · 폰 함께 잼)
  *   4 기준(059ddff) → 작업 트리에서 server · python · db 바뀐 줄 0
- *   5 changelog.ts 맨 앞 = v2.92.6
+ *   5 changelog.ts 에 v2.92.6 항목이 있음(맨 앞을 고정하지 않음 — 다음 버전이 앞에 붙어도 그대로 통과)
  * Vite + Playwright, `/api` 는 모두 `page.route` 가짜 — 서버 · 토스 호출 0. 요소는 역할 + 이름 · `data-testid` 로 찾는다.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -38,7 +38,7 @@ function check(name: string, ok: boolean, detail = '') {
 {
   const diff = execFileSync('git', ['diff', BASE, '--', 'server', 'python', 'db'], { cwd: root, encoding: 'utf8' });
   check(`[v2.92.6-4] ${BASE} → 작업 트리 server · python · db 바뀐 줄 0`, diff.trim() === '', diff.slice(0, 300));
-  check('[v2.92.6-5] changelog.ts 맨 앞 = v2.92.6', CHANGELOG[0]?.version === 'v2.92.6', CHANGELOG[0]?.version);
+  check('[v2.92.6-5] changelog.ts 에 v2.92.6 항목이 있음(맨 앞 고정 안 함)', CHANGELOG.some((e) => e.version === 'v2.92.6'), CHANGELOG[0]?.version);
   const quiet = CHANGELOG.find((e) => e.version === QUIET);
   check(`[v2.92.6-1] ${QUIET} 데이터 — 설명 '' · 목록 [] · 제목 「보이는 변화 없음 — 」 로 시작`, !!quiet && quiet.description === '' && quiet.changes.length === 0 && quiet.title.startsWith('보이는 변화 없음 — '));
 }
