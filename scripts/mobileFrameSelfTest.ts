@@ -299,9 +299,9 @@ try {
     if (!fs.existsSync(dir)) console.log('SKIP  [146-11] 관리 루트 docs/design-check 가 보이지 않는 자리(scratch worktree) — 본 저장소에서 잰다');
     else {
       const dirs = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-      // 최근 버전 = `changelog.ts` 맨 앞(버전이 오르면 폴더도 그 버전 하나)
-      const latest = /version: '(v[\d.]+)'/.exec(fs.readFileSync(path.join(root, 'src/data/changelog.ts'), 'utf8'))?.[1] ?? '';
-      check(`[146-11] docs/design-check 안 폴더 = 최근 버전 하나(${latest})`, dirs.length === 1 && dirs[0] === latest, dirs.join(' '));
+      // 폴더는 마지막으로 design:check 를 돌린 버전 하나(`designPrune` 이 지난 것을 지움) — 디자인 점검을 돌리지 않는 버전도 있어 맨 앞 버전과 같을 필요는 없다(v2.92.7)
+      const versions = [...fs.readFileSync(path.join(root, 'src/data/changelog.ts'), 'utf8').matchAll(/version: '(v[\d.]+)'/g)].map((m) => m[1]);
+      check(`[146-11] docs/design-check 안 폴더 = 버전 하나(업데이트 내역에 있는 버전)`, dirs.length === 1 && versions.includes(dirs[0]), dirs.join(' '));
     }
   }
 } catch (e) {
