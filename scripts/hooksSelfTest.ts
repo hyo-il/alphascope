@@ -10,6 +10,7 @@
  * - 캡처 중 Bash 읽기만(같은 `bashGuard.sh` 4번 · v2.92.1): 캡처 중 쓰기 · 목록 밖 · 바꿔 넣기 · 다른 PID kill 막힘 · 읽기 · 캡처 명령 · 캡처 PID kill 통과 ·
  *   안 돌 때 그대로 · 코드 읽기 명령 목록(`readOnlyBash.ts`) = 관리 루트 `docs/rules/훅.md` 5절 표.
  * - 관리 루트 `.claude/settings.json` · `docs/rules/훅.md` 가 보이는 자리(본 저장소)에서는 금지 4줄 · 두 훅 연결 · 읽기 명령 표를 본다(scratch worktree 는 건너뜀).
+ * - 비밀값 옮기기(v2.92.7): 원격 `user@host:` 로 보내는 `scp` 는 훅 ② 통과 · 내용이 나오는 읽기(`cat` 등)는 금지 규칙 ① 경로 꼴에 걸림 · 금지 4줄 그대로(① 은 Claude Code 가 판단 — 설정 줄만 본다).
  * - `~/.claude/settings.json` 해시가 시험 앞뒤로 그대로인지 본다(읽기만).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -79,6 +80,29 @@ for (const c of RM_BLOCK) {
 for (const c of RM_ALLOW) {
   const r = run(c);
   check(`[B-훅②] 통과(종료 0): ${c}`, r.status === 0 && r.stderr === '', `종료 ${r.status} · ${r.stderr}`);
+}
+
+// ───────── 비밀값 옮기기(v2.92.7 · 공통 구조 문서 12절 「처음 설정 · 첫 배포」 — 열지 않고 원격으로 `scp` 는 통과 · 내용이 나오는 읽기는 ① 이 막음) ─────────
+{
+  const guard = (command: string) =>
+    spawnSync('bash', [HOOK], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), encoding: 'utf8', env: { ...process.env, ALPHASCOPE_HOOK_TEST: '1', ALPHASCOPE_CAPTURE_PROCS: '' } });
+  /** 원격 `user@host:` 로 보내는 scp — 실제로 돌리지 않고 훅 판단만 본다(주소는 문서용 192.0.2.1) */
+  const SCP_ALLOW = [
+    'scp ../../secrets/x ubuntu@192.0.2.1:~/projects/alphascope/',
+    'scp workspace/alphascope/.env ubuntu@192.0.2.1:~/projects/alphascope/app/.env',
+    'scp -i "$ORACLE_SSH_KEY" secrets/x "$ORACLE_HOST":~/projects/alphascope/backups/',
+  ];
+  for (const c of SCP_ALLOW) {
+    const r = guard(c);
+    check(`[훅 scp] 원격 scp 는 훅 ② 통과(종료 0): ${c}`, r.status === 0 && r.stderr === '', `종료 ${r.status} · ${r.stderr}`);
+  }
+  /** 내용이 화면에 나오는 읽기 — 훅 ② 의 몫이 아니고(종료 0) 금지 규칙 ① 의 경로 꼴(.env · secrets/)에 모두 걸린다 */
+  const SHOW = ['cat workspace/alphascope/.env', 'head -3 secrets/x', 'less .env', 'grep KEY workspace/alphascope/.env', 'base64 secrets/x', 'xxd secrets/x', 'cp secrets/x /dev/stdout'];
+  const denyCovers = (c: string) => c.split(/\s+/).some((w) => /(^|\/)\.env$/.test(w) || /(^|\/)\.env\.[^/]+$/.test(w) || /(^|\/)\.dev\.vars$/.test(w) || /(^|\/)secrets\/./.test(w));
+  for (const c of SHOW) {
+    const r = guard(c);
+    check(`[훅 scp] 읽기 명령은 금지 규칙 ① 경로 꼴에 걸림(훅 ② 는 판단 안 함 · 종료 ${r.status}): ${c}`, r.status === 0 && denyCovers(c), `종료 ${r.status} · ${r.stderr}`);
+  }
 }
 
 // ───────── ② 캡처 중 고치기 막기(v2.92.1 — 같은 bashGuard.sh · 가짜 Work · 가짜 프로세스 목록) ─────────
@@ -285,6 +309,7 @@ check('[B-훅] 가짜 저장소 · 임시 파일 남지 않음', !fs.existsSync(
     const cfg = JSON.parse(fs.readFileSync(settings, 'utf8')) as { permissions?: { deny?: string[] }; hooks?: { PreToolUse?: H[]; Stop?: H[] } };
     const deny = ['Read(**/.env)', 'Read(**/.env.*)', 'Read(**/.dev.vars)', 'Read(**/secrets/**)'];
     check('[B-훅①] permissions.deny — 비밀값 읽기 금지 4줄', deny.every((d) => cfg.permissions?.deny?.includes(d)), JSON.stringify(cfg.permissions ?? null));
+    check('[B-훅①] permissions.deny 는 그 4줄 그대로(더하지도 빼지도 않음 · scp 를 막는 Bash 줄 없음)', cfg.permissions?.deny?.length === 4 && !cfg.permissions.deny.some((d) => /^Bash\(/.test(d)), JSON.stringify(cfg.permissions ?? null));
     const pre = cfg.hooks?.PreToolUse ?? [];
     check('[B-훅②] PreToolUse(Bash|Edit|Write|MultiEdit) 가 bashGuard.sh 하나를 부름(훅을 늘리지 않음)', pre.length === 1 && pre[0].matcher === 'Bash|Edit|Write|MultiEdit' && pre[0].hooks?.length === 1 && pre[0].hooks[0].command.includes('scripts/hooks/bashGuard.sh'), JSON.stringify(pre));
     const st = cfg.hooks?.Stop ?? [];
