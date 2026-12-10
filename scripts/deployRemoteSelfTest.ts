@@ -1,7 +1,8 @@
 /**
  * 맥 배포 바로가기 점검 — `npm run deployremote:test`(156차 · 접속 · 네트워크 · DB 0).
  *
- * 1. 환경 변수(`ALPHASCOPE_DEPLOY_SSH_KEY` · `ALPHASCOPE_DEPLOY_HOST`)가 없으면 「환경 변수 ○ 가 없습니다」 로 멈춤 · ssh 0번
+ * 1. 환경 변수(`ORACLE_SSH_KEY` · `ORACLE_HOST`)가 없으면 「환경 변수 ○ 가 없습니다」 로 멈춤 · ssh 0번
+ *    옛 이름만 있으면 이어 쓰지 않고 「셸 설정에 ORACLE_HOST · ORACLE_SSH_KEY 를 더하세요」 로 멈춤(값 출력 0) · 새 이름이 있으면 옛 이름은 무시
  * 2. 배포 시간대(KST 05:00 ~ 22:30 · 05:20 ~ 05:40 피함) 밖이면 까닭 한 줄로 멈춤 · `--force` 로만 넘김(시험 시계 — 시각을 넣어 줌)
  * 3. `--dry-run` 은 접속 0(PATH 앞 가짜 ssh 기록 0) · 부를 명령 한 줄
  * 4. 열쇠 경로 · 비밀값을 출력하지 않음(모든 출력에 열쇠 경로 글자 0)
@@ -16,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { HOST_ENV, KEY_ENV, REMOTE_SCRIPT, planDeploy, runDeploy, shellQuote, windowProblem, type Plan, type Runner } from './deployRemote';
+import { HOST_ENV, KEY_ENV, OLD_PREFIX, REMOTE_SCRIPT, planDeploy, runDeploy, shellQuote, windowProblem, type Plan, type Runner } from './deployRemote';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -64,6 +65,20 @@ try {
     }
     const none = inProcess(['--dry-run'], {}, kst(12, 0));
     check('둘 다 없음 + --dry-run 도 멈춤(첫 이름) · ssh 0번', none.code === 1 && none.out.includes(`환경 변수 ${KEY_ENV} 가 없습니다`) && none.calls.length === 0, none.out);
+    check('새 이름 = ORACLE_SSH_KEY · ORACLE_HOST(모든 프로젝트 같은 이름)', KEY_ENV === 'ORACLE_SSH_KEY' && HOST_ENV === 'ORACLE_HOST', `${KEY_ENV} ${HOST_ENV}`);
+    // 옛 이름만 있을 때 — 값은 출력에 나오면 안 된다
+    const OLD = { [`${OLD_PREFIX}SSH_KEY`]: KEY, [`${OLD_PREFIX}HOST`]: HOST };
+    const want = `셸 설정에 ${HOST_ENV} · ${KEY_ENV} 를 더하세요`;
+    for (const argv of [[], ['--dry-run'], ['--force']]) {
+      const r = inProcess(argv, OLD, kst(12, 0));
+      check(`옛 이름만(${argv.join(' ') || '인자 없음'}) → 종료 1 · 「${want}」 · ssh 0번 · 열쇠 경로 · 주소 출력 0`, r.code === 1 && r.out.includes(want) && r.calls.length === 0 && !r.out.includes(KEY_MARK) && !r.out.includes(HOST), r.out);
+    }
+    const half = inProcess([], { [HOST_ENV]: HOST, [`${OLD_PREFIX}SSH_KEY`]: KEY }, kst(12, 0));
+    check('새 이름 하나 + 옛 이름 → 옛 값을 이어 쓰지 않고 멈춤 · ssh 0번', half.code === 1 && half.out.includes(want) && half.calls.length === 0 && !half.out.includes(KEY_MARK), half.out);
+    const both = inProcess([], { ...OLD, ...ENV }, kst(12, 0));
+    check('새 이름 둘 다 있으면 옛 이름이 있어도 부름(새 값만 씀)', both.code === 0 && both.calls.length === 1 && both.calls[0].args[1] === KEY && both.calls[0].args[2] === HOST, both.out);
+    const emptyOld = inProcess([], { [`${OLD_PREFIX}HOST`]: ' ' }, kst(12, 0));
+    check('옛 이름이 빈 값이면 보통 안내(「환경 변수 ○ 가 없습니다」)', emptyOld.code === 1 && emptyOld.out.includes(`환경 변수 ${KEY_ENV} 가 없습니다`), emptyOld.out);
   }
 
   console.log('━━━ 2. 배포 시간대 밖이면 멈춤(시험 시계) · --force 로만 넘김');
@@ -98,6 +113,7 @@ try {
     check('종료 0 · 가짜 ssh 기록 0(접속 안 함)', r.status === 0 && !fs.existsSync(log), `${r.status} ${r.stderr}`);
     check('출력 한 줄 · 원격 deploy.sh · 받은 인자 · 「접속 안 함」', lines.length === 1 && lines[0].includes(REMOTE_SCRIPT) && lines[0].includes('--x') && lines[0].includes('접속 안 함') && lines[0].includes(HOST), r.stdout);
     check('열쇠 경로 출력 0 · 환경 변수 이름만', !`${r.stdout}${r.stderr}`.includes(KEY_MARK) && lines[0]?.includes(`$${KEY_ENV}`), r.stdout);
+    check("부를 명령 모양 = ssh -i $ORACLE_SSH_KEY <호스트> '~/projects/alphascope/scripts/deploy.sh …'", lines[0]?.endsWith(`ssh -i $ORACLE_SSH_KEY ${HOST} '${REMOTE_SCRIPT} --x'`), r.stdout);
     console.log(`    출력: ${lines[0] ?? '(없음)'}`);
   }
 
