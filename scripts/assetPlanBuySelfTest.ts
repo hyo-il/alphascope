@@ -617,8 +617,13 @@ try {
           /<h2 id=":id:" class="min-w-0 text-sm font-semibold text-text-primary">([^<]*)<\/h2><span class="min-w-0 text-caption text-text-muted">([^<]*)<\/span>(<div class="ml-auto flex shrink-0 items-center gap-2">[\s\S]*?<\/button><\/div><\/div>)/,
           (_m, t: string, aside: string, rest: string) => `<h2 id=":id:" class="min-w-0 truncate text-sm font-semibold text-text-primary" data-tip-clip="${t}">${t}</h2>${rest}<div data-dialog-aside="true" class="shrink-0 px-4 pt-3 text-caption text-text-secondary keep-all">${aside}</div>`,
         )]));
+      // v2.92.9(공통 9절 팝업 크기) — 1280 창 크기 클래스만 옛 `md`(560) → `medium`(640 · 변수) 로 옮겨 견준다(나머지는 바이트 그대로)
+      const popupSizeV2929 = (v: unknown) =>
+        Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).map(([key, x]) => [key, typeof x !== 'string' ? x : x.replace(
+          'w-[min(560px,90vw)] max-h-[85vh]', 'w-[min(var(--size-popup-medium),100%)] max-h-[min(85vh,100%)]',
+        )]));
       for (const k of ['1280 buy', '1280 sell', '402 buy', '402 sell']) {
-        const wantK = k.startsWith('402') ? phoneHeadR8(want[k]) : want[k];
+        const wantK = k.startsWith('402') ? phoneHeadR8(want[k]) : popupSizeV2929(want[k]);
         const same = JSON.stringify(noColor(now[k])) === JSON.stringify(noColor(wantK));
         const w = noColor(wantK);
         const n = noColor(now[k]);
