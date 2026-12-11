@@ -4,6 +4,7 @@ import IconButton from './IconButton';
 import { SubmitTriedProvider, useFormScope } from './fieldReveal';
 import { LoadingCover } from '../common/LoadingOverlay';
 import Button from './Button';
+import ScrollTopButton from './ScrollTopButton';
 import { askDiscard } from '../../store/leaveGuard';
 import { useLeaveGuard } from '../../hooks/useLeaveGuard';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
@@ -330,6 +331,8 @@ export default function Dialog({
               {footer}
             </div>
           )}
+          {/* [↑ 맨 위로] — 몸(스크롤 칸)이 한 화면보다 더 내려가면(v2.92.9 · 창마다 하나 · 폰 판 포함) */}
+          <ScrollTopButton scope={panelRef} container={panelRef} />
           <LoadingCover busy={busy} label={busyLabel} onCancel={onCancelBusy} />
           </DialogCloseContext.Provider>
           </SubmitTriedProvider>
@@ -379,6 +382,7 @@ export default function Dialog({
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/40 px-4 py-3">{footer}</div>
         )}
         {/* 저장 중 — 판의 마지막 자식으로 붙어 제목 줄 · 본문 · 아래 줄을 막는다(판의 자식 순서 · 배치는 그대로) */}
+        <ScrollTopButton scope={panelRef} container={panelRef} />
         <LoadingCover busy={busy} label={busyLabel} onCancel={onCancelBusy} />
         </DialogCloseContext.Provider>
         </SubmitTriedProvider>

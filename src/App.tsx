@@ -66,6 +66,7 @@ import SymbolSearchDialog from './components/common/SymbolSearchDialog';
 import DeskTitleBar from './components/layout/DeskTitleBar';
 import { TitleBarSlotContext } from './components/ui/titleBarSlot';
 import Sheet from './components/ui/Sheet';
+import ScrollTopButton from './components/ui/ScrollTopButton';
 
 /*
  * 폰 · 패드 모양의 본문 상자(v2.73.0 · 테마 5-1 · 5-3) — 화면 안의 모양(표 · 카드 · 차트 오른쪽 열)은 다음 차수들.
@@ -238,6 +239,8 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
   const phoneLandscape = usePhoneLandscape();
   const touchScreen = useTouchScreen();
   const phoneChartRef = useRef<HTMLElement>(null);
+  /** 본문 칸(위쪽 막대 · 시황 띠 · 제목 줄 · 화면) — [↑ 맨 위로] 가 이 안의 스크롤을 지켜본다 */
+  const contentColRef = useRef<HTMLDivElement>(null);
   const phoneChartH = usePhoneChartHeight(phoneChartRef, phone && chartVisible, phoneLandscape);
   const [ohlcTarget, setOhlcTarget] = useState<HTMLElement | null>(null);
   // 폰에는 그리기 도구가 없다 — 그리는 중에 폰 모양으로 바뀌면 커서로 돌린다(그린 선은 그대로)
@@ -653,7 +656,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
       />
       )}
 
-      <div className="relative flex min-w-0 flex-1 flex-col">
+      <div ref={contentColRef} className="relative flex min-w-0 flex-1 flex-col">
         {phone && (
           <MobileTopBar
             heading={pageMeta(view)?.label ?? ''}
@@ -738,6 +741,8 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
         )}
 
         {desk ? layoutBody : <div className={phone ? PHONE_BODY : PAD_BODY} data-layout-body>{layoutBody}</div>}
+        {/* [↑ 맨 위로] — 본문 칸 한 곳(모든 화면이 함께 씀 · 그 화면의 스크롤 칸 오른쪽 아래 · v2.92.9) */}
+        <ScrollTopButton scope={contentColRef} />
       </div>
 
       {desk && <WatchPanel {...watchPanelProps} collapsed={panelCollapsed} onToggleCollapse={() => setPanelCollapsed((v) => !v)} />}

@@ -241,7 +241,7 @@ export default function OrderbookPanel({
           </div>
 
           {/* 호가 목록 — 이 열의 **유일한 스크롤**. 최소 3칸, 스크롤바 자리는 미리 비워 둔다(Windows 칸 어긋남) */}
-          <div ref={listRef} className={full ? '' : 'min-h-[120px] flex-1 overflow-y-auto [scrollbar-gutter:stable]'}>
+          <div ref={listRef} data-no-scroll-top className={full ? '' : 'min-h-[120px] flex-1 overflow-y-auto [scrollbar-gutter:stable]'}>
             {asks.map((level, index) => (
               <Row
                 key={`ask-${level.price}`}
