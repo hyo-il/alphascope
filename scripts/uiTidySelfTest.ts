@@ -432,7 +432,7 @@ try {
       await ctx.close();
     }
 
-    // 123차 — 다른 창 모양 그대로(lg 관심 목록 관리 · xl 종목 추가)
+    // 123차 — 다른 창 모양(v2.92.9 부터 둘 다 `wide` 880 × 85vh — 공통 9절 「긴 목록」)
     {
       const box = (page: Page) => page.locator('[role="dialog"] > div').first().evaluate((el) => {
         const r = el.getBoundingClientRect();
@@ -444,7 +444,7 @@ try {
         await page.getByRole('button', { name: '관심 목록 관리 (폴더·순서)' }).click({ timeout: 10_000 });
         await page.getByRole('checkbox', { name: 'AAPL 선택', exact: true }).waitFor({ timeout: 5000 });
         const b = await box(page);
-        check(`[123-2] ${size.width}px — 관심 목록 관리 창(lg) 크기 그대로`, same(b, Math.min(720, size.width * 0.9), Math.min(640, size.height * 0.85)), JSON.stringify(b));
+        check(`[123-2] ${size.width}px — 관심 목록 관리 창(wide) 880 × 85vh`, same(b, Math.min(880, size.width - 32), Math.min(size.height * 0.85, size.height - 32)), JSON.stringify(b));
         await ctx.close();
       }
       {
@@ -452,7 +452,7 @@ try {
         await page.getByRole('button', { name: /종목 추가/ }).first().click({ timeout: 10_000 });
         await page.locator('[role="dialog"]').first().waitFor({ timeout: 5000 });
         const b = await box(page);
-        check(`[123-2] ${size.width}px — 종목 추가 창(xl) 크기 그대로`, same(b, Math.min(960, size.width * 0.9), Math.min(680, size.height * 0.85)), JSON.stringify(b));
+        check(`[123-2] ${size.width}px — 종목 추가 창(wide) 880 × 85vh`, same(b, Math.min(880, size.width - 32), Math.min(size.height * 0.85, size.height - 32)), JSON.stringify(b));
         await ctx.close();
       }
     }

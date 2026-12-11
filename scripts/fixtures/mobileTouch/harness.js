@@ -44,7 +44,7 @@ export function mountDialog(o = {}) {
         dirty: o.dirty,
         busy: o.busy,
         closeOnBackdrop: o.closeOnBackdrop,
-        size: o.size ?? 'md',
+        size: o.size ?? 'medium',
         footer: h('div', { style: { display: 'contents' } }, h(DialogCancel, null), h(Button, { variant: 'primary', onClick: () => state.saved++ }, '저장')),
       },
       h('div', { 'data-testid': 'harness-body' }, lines),

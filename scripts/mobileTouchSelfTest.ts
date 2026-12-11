@@ -285,7 +285,7 @@ try {
   // ───────── 4 패드 창 ─────────
   {
     const { page, ctx } = await open(browser, PAD, '#/portfolio');
-    for (const size of ['md', 'lg', 'xl', 'full']) {
+    for (const size of ['confirm', 'small', 'medium', 'wide', 'large', 'full']) {
       await mount(page, { size, long: true });
       const p = await box(page, PANEL);
       const ok = p != null && p.w <= 1133 - 48 && p.h <= 744 - 48 && Math.abs(p.x + p.w / 2 - 1133 / 2) <= 1 && Math.abs(p.y + p.h / 2 - 744 / 2) <= 1;
