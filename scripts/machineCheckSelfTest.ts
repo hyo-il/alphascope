@@ -8,7 +8,7 @@
  * 3. [154-3] `--plan`: 5분 넘는 시험은 혼자 묶음 · 묶음마다 합이 그 분 안(가짜 시간) · 시험마다 한 번
  * 4. [154-4] `--changed`: 자산 화면 파일 하나 → 자산 브라우저 시험만(차트 · 매수 판단 시험 없음) · `src/components/ui/` 파일 → 쓰는 화면 시험(v2.83.0) ·
  *    package.json `scripts` 줄만 바뀐 것은 전부가 아님
- * 5. [154-7] 관리 루트 `CLAUDE.md` 25,000바이트 안(CLAUDE.md 2-6) · 2-4 새 규칙 줄
+ * 5. [154-7] 관리 루트 `CLAUDE.md` 150줄 · 15,360바이트 안(CLAUDE.md 2-6 · v2.92.8) · 2-4 새 규칙 줄
  * 6. [154-8] 154차 커밋(메시지 「154차」) · 작업 트리의 앱 코드(`src` · `server` · `python`) 바뀐 줄 0
  * v2.83.0 검사 줄이기 「꼭 지킬 동작」(가짜 저장소 — 임시 폴더 · git · 시험이 부른 표시 파일을 센다):
  * E1 빠짐 0 — 옛 시험 7개의 1280 · 1440 장면(`fixtures/desktop/legacyScenes.json`) ⊂ `desktopScenes.ts` · 장면마다 두 크기 정답 파일 · 이 목록 파일은 Playwright 를 쓰지 않음
@@ -187,8 +187,53 @@ const split = splitTests(root, names);
     const wfText = fs.existsSync(wf) ? fs.readFileSync(wf, 'utf8') : '';
     const moved = [/사용자가 요청할 때만/, /5분 넘는 시험은 혼자/];
     const miss = [...rules.filter((re) => !re.test(text)), ...moved.filter((re) => !re.test(wfText)).map((re) => `workflow.md ${re}`), ...(/`workflow\.md` 「검증 등급」/.test(text) ? [] : ['CLAUDE.md 2-4 → workflow.md 「검증 등급」 가리킴'])].map(String);
-    // 바이트 한도는 CLAUDE.md 2-6 「25,000바이트 안」 · 공통 점검(AgentOffice report-check)과 같은 숫자 하나(v2.92.4)
-    check(`[154-7] CLAUDE.md ${bytes}바이트 ≤ 25,000 · 2-4 규칙 줄(v2.85.0 순서 · 자세한 두 줄은 workflow.md 「검증 등급」)`, bytes <= 25_000 && miss.length === 0, miss.join(' · '));
+    // 한도는 CLAUDE.md 2-6 「150줄 · 15,360바이트 안」 · 공통 구조 문서 10-2(v2.92.8 — 목표 여유는 따로 두지 않음)
+    const lines = text.replace(/\n$/, '').split('\n').length;
+    check(`[154-7] CLAUDE.md ${lines}줄 ≤ 150 · ${bytes}바이트 ≤ 15,360 · 2-4 규칙 줄(v2.85.0 순서 · 자세한 두 줄은 workflow.md 「검증 등급」)`, lines <= 150 && bytes <= 15_360 && miss.length === 0, miss.join(' · '));
+  }
+}
+
+// ── [v2.92.8 지침 점검] CLAUDE.md · .claude/rules(관리 루트 · git 밖) — 강조어 0 · paths 머리 · 옛 규칙 줄 0개 지움 ──
+{
+  const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim();
+  const mgmt = path.resolve(common, '../../..');
+  const md = path.join(mgmt, 'CLAUDE.md');
+  const rulesDir = path.join(mgmt, '.claude', 'rules');
+  if (!fs.existsSync(md) || !fs.existsSync(rulesDir)) console.log(`건너뜀  [v2.92.8] CLAUDE.md · .claude/rules 없음(관리 루트 — ${mgmt})`);
+  else {
+    const ruleFiles = fs.readdirSync(rulesDir).filter((f) => f.endsWith('.md')).map((f) => path.join(rulesDir, f));
+    // G1 강조어 — 「IMPORTANT · 반드시 · 절대」 0 · 한 줄에 굵게(**) 쌍이 2개 넘는 줄 0
+    const loud: string[] = [];
+    for (const f of [md, ...ruleFiles]) {
+      fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
+        if (/IMPORTANT|반드시|절대/.test(l) || (l.match(/\*\*/g) ?? []).length / 2 > 2) loud.push(`${path.basename(f)}:${i + 1}`);
+      });
+    }
+    check(`[v2.92.8 G1] CLAUDE.md · .claude/rules 강조어 0 · 굵게 쌍 2개 넘는 줄 0(${ruleFiles.length + 1}개 파일)`, loud.length === 0, loud.join(' · '));
+    // G2 .claude/rules 파일마다 머리 `paths:`(그 파일을 다룰 때만 읽힘) · 경로는 관리 루트 기준 `workspace/alphascope/…` 등
+    const noPaths = ruleFiles.filter((f) => !/^---\npaths:\n(\s+- "[^"]+"\n)+---\n/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.basename(f));
+    check(`[v2.92.8 G2] .claude/rules ${ruleFiles.length}개 모두 머리 paths:`, ruleFiles.length > 0 && noPaths.length === 0, noPaths.join(' · '));
+    // G3 옛 CLAUDE.md(관리 루트 커밋 93e3b44 — v2.92.8 시작 때) 규칙 줄(- · 표 · > · 번호)마다 새 자리가 있다(굵게 · ⚠️ 를 빼고 같은 줄)
+    let old = '';
+    try {
+      old = execFileSync('git', ['-C', mgmt, 'show', '93e3b44:CLAUDE.md'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch {
+      old = '';
+    }
+    if (!old) console.log('건너뜀  [v2.92.8 G3] 관리 루트 커밋 93e3b44 없음');
+    else {
+      const norm = (l: string) => l.replace(/\*\*/g, '').replace(/⚠️/g, '').replace(/^\s*(?:[->]|\d+\.)\s*/, '').replace(/\s+/g, ' ').trim();
+      const isRule = (l: string) => { const t = l.trim(); return t.startsWith('|') ? !/^\|[-| ]+\|$/.test(t) : /^(-|>|\d+\.)\s/.test(t); };
+      const dirFiles = (d: string) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => path.join(d, f)) : []);
+      const pool = new Set<string>();
+      for (const f of [md, ...ruleFiles, ...dirFiles(path.join(mgmt, 'docs', 'rules')), ...dirFiles(path.join(mgmt, 'docs', '일지'))]) for (const l of fs.readFileSync(f, 'utf8').split('\n')) pool.add(norm(l));
+      // 이번 지시서가 뜻을 바꾼 두 줄(푸시 · 크기 한도)은 새 글로 본다
+      const changed: Record<number, RegExp> = { 27: /`git push` 는 사용자만 한다\(금지 규칙/, 97: /150줄 · 15,360바이트 안/ };
+      const oldLines = old.split('\n');
+      const ruleNos = oldLines.map((l, i) => (isRule(l) ? i + 1 : 0)).filter(Boolean);
+      const lost = ruleNos.filter((n) => (changed[n] ? !changed[n].test(fs.readFileSync(md, 'utf8')) : !pool.has(norm(oldLines[n - 1]))));
+      check(`[v2.92.8 G3] 옛 CLAUDE.md 규칙 줄 ${ruleNos.length}개 — 새 자리 없는 줄 0(CLAUDE.md · .claude/rules · docs/rules · docs/일지)`, ruleNos.length > 100 && lost.length === 0, lost.map((n) => `${n}: ${oldLines[n - 1].slice(0, 40)}`).join(' · '));
+    }
   }
 }
 
