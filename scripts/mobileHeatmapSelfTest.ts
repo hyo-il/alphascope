@@ -105,7 +105,7 @@ async function touchIssues(page: Page, scope: string, skip = TILE) {
       const hits: { el: Element; x: number; y: number; w: number; h: number }[] = [];
       const q = 'button, a[href], [role="tab"], [role="radio"], [role="button"], [role="checkbox"], input:not([type="hidden"]), select, textarea';
       for (const el of area.querySelectorAll<HTMLElement>(q)) {
-        if ((el as HTMLButtonElement).disabled || el.closest('[inert], [aria-hidden="true"]')) continue;
+        if ((el as HTMLButtonElement).disabled || el.closest('[inert], [aria-hidden="true"], [data-floating]')) continue;
         if (skipSel && el.matches(skipSel)) {
           skipped++;
           continue;

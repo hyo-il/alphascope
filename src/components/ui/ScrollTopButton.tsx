@@ -23,7 +23,9 @@ const farDown = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1 && el
  *   스스로 자리를 맞추는 칸(호가 목록 등)은 `data-no-scroll-top` 으로 뺀다.
  * - 보임: 그 칸이 한 화면 높이보다 더 내려갔을 때만 · 맨 위 근처면 그리지 않는다(DOM 에 없음).
  * - 자리: 칸 오른쪽 아래 16 · 폰은 아래 안전 여백 위 16 · 알림 한 줄(토스트)과 겹치면 토스트 왼쪽으로 비킨다.
+ *   보이는 동안 그 칸에 `scroll-padding-bottom`(단추 + 위아래 16)을 줘, 키보드 초점 · 「보이게 스크롤」 이 단추 밑에서 멈추지 않는다(배치는 그대로).
  * - 누르면 부드럽게 맨 위(움직임 줄이기 설정이면 바로) · 앱 툴팁 「맨 위로」(`data-tip` — 기본 `title` 안 씀).
+ * - `data-floating`: 밀리는 내용 위에 떠 있는 단추(공통 6절 — 내용과 겹치는 것이 정한 모양) — 시험 · 점검의 「누르는 칸 겹침」 은 이것을 세지 않는다.
  * - `container` 를 주면(창 판 — 폰 판은 움직임(transform)이 있어 `fixed` 가 판 기준이 된다) 그 안에 `absolute` 로, 없으면 화면 기준 `fixed`.
  */
 export default function ScrollTopButton({
@@ -44,13 +46,24 @@ export default function ScrollTopButton({
   const phone = useLayoutMode() === 'phone';
   const toasts = useUiStore((s) => s.toasts);
 
+  /** 단추가 보이는 동안 그 칸에 준 `scroll-padding-bottom` — 키보드 초점 · 「보이게 스크롤」 이 단추 밑에 멈추지 않게(배치는 그대로) */
+  const padded = useRef<HTMLElement | null>(null);
+  const setPadded = useCallback((el: HTMLElement | null) => {
+    if (padded.current === el) return;
+    if (padded.current) padded.current.style.scrollPaddingBottom = '';
+    if (el) el.style.scrollPaddingBottom = `${SIZE + EDGE * 2}px`;
+    padded.current = el;
+  }, []);
+
   const update = useCallback(() => {
     frame.current = 0;
     const el = targetRef.current;
     if (!el || !el.isConnected || !farDown(el)) {
+      setPadded(null);
       setPos(null);
       return;
     }
+    setPadded(el);
     const r = el.getBoundingClientRect();
     let left = r.right - EDGE - SIZE;
     let top = r.bottom - EDGE - SIZE;
@@ -75,7 +88,7 @@ export default function ScrollTopButton({
       top -= c.top;
     }
     setPos((p) => (p && p.left === left && p.top === top ? p : { left, top }));
-  }, [phone, container]);
+  }, [phone, container, setPadded]);
 
   const schedule = useCallback(() => {
     if (!frame.current) frame.current = requestAnimationFrame(update);
@@ -103,8 +116,9 @@ export default function ScrollTopButton({
       window.removeEventListener('hashchange', schedule);
       if (frame.current) cancelAnimationFrame(frame.current);
       frame.current = 0;
+      setPadded(null);
     };
-  }, [scope, schedule]);
+  }, [scope, schedule, setPadded]);
 
   // 토스트가 뜨고 질 때 다시 잰다
   useLayoutEffect(() => {
@@ -118,6 +132,7 @@ export default function ScrollTopButton({
       aria-label="맨 위로"
       data-tip="맨 위로"
       data-testid="scroll-top"
+      data-floating
       onClick={() => {
         const el = targetRef.current;
         if (!el) return;

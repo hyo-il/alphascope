@@ -135,7 +135,7 @@ async function touchIssues(page: Page, scope: string) {
     const hits: { el: Element; x: number; y: number; w: number; h: number }[] = [];
     const q = 'button, a[href], [role="tab"], [role="radio"], [role="button"], [role="checkbox"], input:not([type="hidden"]), select, textarea';
     for (const el of area.querySelectorAll<HTMLElement>(q)) {
-      if ((el as HTMLButtonElement).disabled || el.closest('[inert], [aria-hidden="true"]')) continue;
+      if ((el as HTMLButtonElement).disabled || el.closest('[inert], [aria-hidden="true"], [data-floating]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1 || getComputedStyle(el).visibility === 'hidden' || !shown(el, r)) continue;
       const after = getComputedStyle(el, '::after');

@@ -127,7 +127,7 @@ async function touchIssues(page: Page, scope = '[data-layout-body], [role="dialo
     const hits: { el: Element; x: number; y: number; w: number; h: number }[] = [];
     const sel = 'button, a[href], [role="tab"], [role="radio"], [role="button"], [role="checkbox"], input:not([type="hidden"]), select, textarea';
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
-      if ((el as HTMLButtonElement).disabled || el.closest('[inert], [aria-hidden="true"]') || !inScope(el)) continue;
+      if ((el as HTMLButtonElement).disabled || el.closest('[inert], [aria-hidden="true"], [data-floating]') || !inScope(el)) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1 || r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight || getComputedStyle(el).visibility === 'hidden') continue;
       const after = getComputedStyle(el, '::after');

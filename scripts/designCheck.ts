@@ -2742,7 +2742,7 @@ export function measure() {
       return !(top && (top === el || el.contains(top)));
     };
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
-      if ((el as HTMLButtonElement).disabled || el.closest('[inert], [aria-hidden="true"]')) continue;
+      if ((el as HTMLButtonElement).disabled || el.closest('[inert], [aria-hidden="true"], [data-floating]')) continue;
       const r = el.getBoundingClientRect();
       if (behindModal(el, r)) continue;
       if (r.width < 1 || r.height < 1 || r.right <= 0 || r.left >= innerWidth || getComputedStyle(el).visibility === 'hidden') continue;
