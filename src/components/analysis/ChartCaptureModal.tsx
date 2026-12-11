@@ -285,12 +285,12 @@ export default function ChartCaptureModal({
   );
 
   /*
-   * 창은 공용 `Dialog`(v2.82.0 · 점검 54) — 폰 = 아래에서 올라오는 판 · 패드 = 화면 안 크기 제한 · 1280 이상 = 지금 크기(`full` — 78vh × 88vw · 최대 1200).
+   * 창은 공용 `Dialog`(v2.82.0 · 점검 54) — 폰 = 아래에서 올라오는 판 · 패드 = 화면 안 크기 제한 · 패드 · 1280 이상 = `large`(90vw × 90vh · v2.92.9 공통 9절 — 미리보기).
    * 폰 판은 높이가 내용만큼이라 차트 칸 높이를 따로 준다(`PHONE_CAPTURE_CHART_H`).
    */
   return (
     <Dialog
-      size="full"
+      size="large"
       onClose={onClose}
       title={shot ? '캡처 확인' : '차트 캡처'}
       titleAside={shot ? '이 이미지를 Claude 에 보냅니다' : '범위를 맞추고 포함할 항목을 고른 뒤 캡처하세요'}

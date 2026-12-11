@@ -6,7 +6,7 @@ import SymbolSearch from './SymbolSearch';
  */
 export default function SymbolSearchDialog({ symbol, onSubmit, onClose }: { symbol: string; onSubmit: (symbol: string) => void; onClose: () => void }) {
   return (
-    <Dialog title="종목 찾기" onClose={onClose} size="sm" bodyClassName="min-h-[320px] p-4">
+    <Dialog title="종목 찾기" onClose={onClose} size="small" bodyClassName="min-h-[320px] p-4">
       <SymbolSearch
         symbol={symbol}
         autoFocus

@@ -104,7 +104,7 @@ export default function AssetAverageCalculator({
       title="평단 계산기"
       titleAside="더 사면 평균 단가가 어떻게 되는지 계산합니다"
       onClose={onClose}
-      size="md"
+      size="medium"
       footer={
         <Button variant="ghost" onClick={onClose} data-avgcalc-close>
           닫기

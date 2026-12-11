@@ -125,7 +125,7 @@ export default function AssetNewBuyDialog({
       titleAside="다른 증권사에서 산 종목을 시트에 적습니다"
       onClose={() => !busy && (cashFailed != null ? onSaved() : onClose())}
       closeOnBackdrop={false}
-      size="md"
+      size="medium"
       busy={busy && plan != null}
       dirty={dirty}
       footer={

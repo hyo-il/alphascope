@@ -67,7 +67,7 @@ export default function WatchlistSyncModal() {
 
   return (
     // 닫기 X·ESC·배경 클릭이 없다 — 고르지 않고 넘어가면 어느 목록을 쓸지 정해지지 않는다.
-    <Dialog title="관심 목록이 서로 다릅니다" size="md" z={60}>
+    <Dialog title="관심 목록이 서로 다릅니다" size="medium" z={60}>
         <p className="text-xs leading-relaxed text-text-secondary">
           서버에 저장된 목록과 이 브라우저의 목록이 다릅니다. 어느 쪽을 쓸지 골라 주세요.
           <br />

@@ -122,7 +122,7 @@ export default function AssetClassDialog({
     <Dialog
       title="자산 분류 정하기"
       onClose={onClose}
-      size="lg"
+      size="wide"
       closeOnBackdrop={false}
       bodyClassName="p-0"
       busy={busy}

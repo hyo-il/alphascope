@@ -12,7 +12,7 @@ import { useLayoutMode, usePhoneLandscape } from '../../hooks/useLayoutMode';
  * - 메뉴(`role="tablist"` · 세로): 고른 항목은 배경 강조 · 키보드 위/아래(좁은 화면 가로 줄에서는 왼쪽/오른쪽도) · Home/End.
  *   고른 항목만 Tab 으로 들어간다(나머지는 화살표로 — 탭 목록의 보통 동작).
  * - 오른쪽 위에 그 메뉴 이름 + 설명 한 줄, 아래 내용. **내용이 길면 오른쪽만 스크롤**된다.
- * - 창 높이는 고정 크기(`lg` · `xl` · `full`)라 메뉴를 바꿔도 흔들리지 않는다.
+ * - 창 높이는 고정 크기(`wide` 880 × 85vh · `large` · `full` — 공통 9절 「설정 = wide」)라 메뉴를 바꿔도 흔들리지 않는다.
  * - 메뉴마다 `busy` 면 이름 옆 작은 회전 아이콘(저장 중).
  * - **모든 메뉴의 내용은 늘 그려 두고 고른 것만 보인다**(`hidden`) — 다른 메뉴를 보는 동안에도 저장 · 입력 중인 값이 사라지지 않는다.
  * - 좁은 화면(< 768px · `md` 밑)에서는 메뉴가 위쪽 가로 줄로 바뀐다(넘치면 가로 스크롤) — 폰(세로)은 그 줄을 `ScrollRow` 로 그려
@@ -39,7 +39,7 @@ export default function SideNavDialog({
   value,
   onChange,
   onClose,
-  size = 'xl',
+  size = 'wide',
   z,
   navLabel,
 }: {
@@ -49,7 +49,7 @@ export default function SideNavDialog({
   value: string;
   onChange: (id: string) => void;
   onClose: () => void;
-  size?: Extract<DialogSize, 'lg' | 'xl' | 'full'>;
+  size?: Extract<DialogSize, 'wide' | 'large' | 'full'>;
   z?: number;
   /** 메뉴 목록 이름(화면 읽기 프로그램) */
   navLabel: string;

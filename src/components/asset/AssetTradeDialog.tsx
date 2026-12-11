@@ -116,7 +116,7 @@ export default function AssetTradeDialog({
       titleAside="다른 증권사에서 사고판 것을 적어 시트를 갱신합니다"
       onClose={() => !busy && (cashFailed != null ? onSaved() : onClose())}
       closeOnBackdrop={false}
-      size="md"
+      size="medium"
       busy={busy}
       // 바꾼 것 — 수량 · 가격 칸이 연 때 값(보통 빈 칸 · 채워 열면 그 값)과 다르면(되돌리면 다시 없음 — 공통 3-3)
       dirty={cashFailed == null && (qty !== (initial?.qty ?? '') || price !== (initial?.price ?? ''))}

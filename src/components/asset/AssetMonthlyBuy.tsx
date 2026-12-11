@@ -351,7 +351,7 @@ export function PurchaseDayDialog({ mb, writeEnabled, error, busyKey, notes, onP
       title="이번 달 구매일입니다"
       titleAside={dayText(mb.cycleDay)}
       onClose={onLater}
-      size="md"
+      size="medium"
       footer={
         <Button variant="ghost" onClick={onLater} data-purchase-later>
           나중에

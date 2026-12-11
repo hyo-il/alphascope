@@ -245,7 +245,7 @@ function SourcePickerDialog({ selected, onChange, dialogTitle, onClose, disabled
       titleAside="고른 뒤 [추가] 를 누르면 한 번에 반영됩니다"
       onClose={onClose}
       closeOnBackdrop={false}
-      size="xl"
+      size="wide"
       z={98}
       // 폰은 위 목록 · 아래 고른 종목(v2.88.0 · 점검 127 — 목록 창 `CatalogPickerDialog` 와 같은 모양)
       bodyClassName="flex phone:flex-col"
@@ -399,7 +399,7 @@ function CatalogPickerDialog({
       titleAside="고른 뒤 [추가] 를 누르면 한 번에 반영됩니다"
       onClose={onClose}
       closeOnBackdrop={false}
-      size="xl"
+      size="wide"
       z={98}
       bodyClassName="flex phone:flex-col"
       dirty={changed}

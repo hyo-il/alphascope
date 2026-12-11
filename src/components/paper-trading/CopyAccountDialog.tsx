@@ -62,7 +62,7 @@ export default function CopyAccountDialog({
     <Dialog
       title="계좌 복사"
       onClose={onClose}
-      size="md"
+      size="medium"
       // 복사하는 동안 창을 막는다(공통 7-2 — 닫히지 않음) · 이름을 바꿨으면 닫을 때 묻는다(공통 3-3)
       busy={saving}
       busyLabel="복사하는 중…"

@@ -47,7 +47,7 @@ export default function AssetTradeHistoryDialog({ onLocked, onClose }: { onLocke
   const showFx = data?.trades.some((t) => t.fx != null) ?? false;
 
   return (
-    <Dialog title="매수 · 매도 기록" onClose={onClose} size="xl" bodyClassName="flex min-h-0 flex-col gap-3 p-4">
+    <Dialog title="매수 · 매도 기록" onClose={onClose} size="wide" bodyClassName="flex min-h-0 flex-col gap-3 p-4">
       <div className="min-h-0 flex-1 overflow-auto" data-trade-history>
         {data == null && error == null && <SkeletonTable rows={8} columns={9} />}
         {error && (

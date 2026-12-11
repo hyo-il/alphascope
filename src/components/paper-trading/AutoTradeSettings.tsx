@@ -77,7 +77,7 @@ export default function AutoTradeSettings({ strategy, onSave, onClose, doneMessa
         )
       }
       onClose={onClose}
-      size="lg"
+      size="wide"
       z={90}
       bodyClassName="flex flex-col"
       busy={saving}

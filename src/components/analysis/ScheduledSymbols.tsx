@@ -149,7 +149,7 @@ function ScheduledEditor({
     <Dialog
       title="내가 지정한 종목 — 하루 1번 Gemini 분석"
       onClose={onClose}
-      size="md"
+      size="medium"
       z={95}
       bodyClassName="space-y-3 p-4"
       busy={saving}

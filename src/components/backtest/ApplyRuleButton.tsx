@@ -100,7 +100,7 @@ export default function ApplyRuleButton({ options, rules }: { options: BacktestC
         {busy ? '적용 중…' : '계좌에 적용'}
       </Button>
       {open && (
-        <Dialog title="이 규칙을 적용할 계좌" onClose={() => setOpen(false)} size="sm" z={90}>
+        <Dialog title="이 규칙을 적용할 계좌" onClose={() => setOpen(false)} size="small" z={90}>
           {options.length > 1 && (
             <div className="mb-3 space-y-1.5">
               <Segmented

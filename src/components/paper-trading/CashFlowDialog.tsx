@@ -58,7 +58,7 @@ export default function CashFlowDialog({
       title={label}
       titleAside={account.name}
       onClose={onClose}
-      size="sm"
+      size="small"
       // 처리하는 동안 창을 막는다(공통 7-2 — 닫히지 않음) · 금액을 넣었으면 닫을 때 묻는다(공통 3-3)
       busy={saving}
       busyLabel={`${label} 중…`}

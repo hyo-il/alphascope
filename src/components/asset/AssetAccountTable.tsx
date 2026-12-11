@@ -105,7 +105,7 @@ function AccountPickerDialog({ title, choices, onAdd, onClose }: { title: string
       titleAside="고른 뒤 [추가] 를 누르면 한 번에 반영됩니다"
       onClose={onClose}
       closeOnBackdrop={false}
-      size="xl"
+      size="wide"
       z={98}
       bodyClassName="flex phone:flex-col"
       dirty={picked.length > 0}

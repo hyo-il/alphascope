@@ -128,6 +128,21 @@
 }
 
 /*
+ * 팝업 크기 여섯 이름(v2.92.9 · 공통 `공통_화면부품.md` 9절 「팝업 크기」 · 테마 3-5 — 패드 · 1280 이상).
+ * 폭만 이름으로 둔다(높이는 `ui/Dialog` 의 크기 표 — confirm 최대 70vh · medium 최대 85vh · wide 85vh 고정 · large 90vh 고정 · full 화면 가득).
+ * 창이 팝업보다 좁으면 좌우 16(패드 24)을 남기고 줄인다(`ui/Dialog`). 폰은 크기와 상관없이 아래에서 올라오는 판(테마 3-5).
+ * `static` — 화면 코드가 `var()` 로만 읽어도 늘 만들어지게.
+ */
+@theme static {
+  --size-popup-confirm: 400px;
+  --size-popup-small: 480px;
+  --size-popup-medium: 640px;
+  --size-popup-wide: 880px;
+  --size-popup-large: 90vw;
+  --size-popup-full: 100vw;
+}
+
+/*
  * 화면 모양 셋(v2.73.0 · 테마 `_CommonGuide/테마/Alphascope.md` 2절) — **조건은 여기 한 곳**.
  *   phone = 폭 ≤ 767 또는 (높이 < 500 이고 폭 < 1280) · pad = 768 ~ 1279 이고 높이 ≥ 500 · desk = 1280 이상(지금 모양 그대로)
  * CSS 는 `phone:` · `pad:` 이름(아래 @custom-variant)으로, JS 는 `hooks/useLayoutMode` 가 아래 `--layout-mode` 를 읽어 쓴다(조건을 두 번 쓰지 않는다).

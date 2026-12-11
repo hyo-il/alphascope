@@ -190,7 +190,7 @@ export default function AssetCashMoveDialog({
       titleAside={kind === 'transfer' ? '계좌끼리 옮겨요 — 총 자산은 그대로예요' : kind === 'deposit' ? '밖에서 들어온 돈 — 총 자산이 늘어요' : '밖으로 나간 돈 — 총 자산이 줄어요'}
       onClose={() => !busy && (unsure ? onSaved() : onClose())}
       closeOnBackdrop={false}
-      size="md"
+      size="medium"
       busy={busy}
       dirty={dirty}
       footer={

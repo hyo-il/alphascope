@@ -80,7 +80,7 @@ export default function CopyPreview({
           title="복사될 차트"
           titleAside={`${nameOf(capture.symbol) ?? ''} ${capture.symbol} · ${TIMEFRAME_LABEL[capture.timeframe]} · 캡처 ${time}`}
           onClose={() => setOpen(false)}
-          size="full"
+          size="large"
           z={96}
           bodyClassName="flex items-center justify-center p-4"
         >

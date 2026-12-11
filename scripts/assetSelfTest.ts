@@ -1640,7 +1640,7 @@ check('[112-7] 매매 · 시황 · 자동매매 · 휴장 달력 코드 바뀐 �
       /const MENUS = \['target', 'core', 'pension', 'purchase', 'colors', 'price', 'cash', 'lock'\] as const/.test(sd) && /focus === 'targetRatio' \? 'target' : (?:focus === 'purchase' \? 'purchase' : )?readMenu\(\)/.test(sd) /* 152차: 「종목을 이어 주세요」 → 이번 달 구매 */ && /catch \{\s*return 'target';/.test(sd), labels.join('|') + ' / ' + labelsMulti.join('|'));
   check('[115-7] 새 부품 SideNavDialog — ui 에서 내보냄 · role tablist/tab/tabpanel · 위/아래 키 · 768px(md) 밑 가로 줄 · 고정 크기만(lg · xl · full) · 자산 글자 없음 · 색은 토큰 클래스만(# · rgb 0)',
     /export \{ default as SideNavDialog/.test(fs.readFileSync(path.join(root, 'src/components/ui/index.ts'), 'utf8')) && /role="tablist"/.test(nav) && /role="tab"/.test(nav) && /role="tabpanel"/.test(nav) &&
-      /ArrowDown/.test(nav) && /ArrowUp/.test(nav) && /md:flex-row/.test(nav) && /Extract<DialogSize, 'lg' \| 'xl' \| 'full'>/.test(nav) && !/자산/.test(nav) && !/#[0-9a-fA-F]{3,6}\b|rgb\(/.test(nav));
+      /ArrowDown/.test(nav) && /ArrowUp/.test(nav) && /md:flex-row/.test(nav) && /Extract<DialogSize, 'wide' \| 'large' \| 'full'>/.test(nav) && !/자산/.test(nav) && !/#[0-9a-fA-F]{3,6}\b|rgb\(/.test(nav));
 }
 // [115-10] 매매 · 시황 · 자동매매 · 휴장 달력 · 시세 · 장 시간 코드 바뀐 파일 0(114차 끝 43a0b33 → v2.65.2 끝)
 const changed115 = chasuDiff(root, { base: '43a0b33', version: 'v2.65.2' }, ['--name-only'], ['server/autoTrading', 'server/buyJudge', 'server/marketBrief', 'server/rules', 'server/paperTradingService.ts', 'server/marketCalendar.ts', 'server/heatmapSession.ts', 'server/quoteService.ts', 'src/services/toss', 'python']);

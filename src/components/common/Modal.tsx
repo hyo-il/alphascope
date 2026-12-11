@@ -47,7 +47,7 @@ export default function ModalHost() {
       onClose={cancel}
       busy={busy}
       busyLabel="처리 중…"
-      size="sm"
+      size="confirm"
       z={100}
       bodyClassName="p-0"
       footer={

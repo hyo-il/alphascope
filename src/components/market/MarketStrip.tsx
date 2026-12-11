@@ -74,7 +74,7 @@ export default function MarketStrip() {
       </ScrollBox>
       {desk && <StripClock side="right" />}
       {open && (
-        <Dialog title="시황" onClose={() => setOpen(false)} size="md">
+        <Dialog title="시황" onClose={() => setOpen(false)} size="medium">
           <MarketCardGrid indices={indices} rate={rate} className="grid grid-cols-2 gap-2" />
         </Dialog>
       )}

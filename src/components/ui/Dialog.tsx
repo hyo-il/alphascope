@@ -12,7 +12,9 @@ import { DIALOG_SWIPE_CLOSE_PX, PHONE_DIALOG_MAX_H } from './tokens';
 /**
  * 창(모달) 틀 하나 — 어두운 바탕 · 제목 줄 + 닫기 X · ESC 닫기 · 크기는 정해진 값만 · 테두리 없음(디자인 규칙 3).
  *
- * - 크기: `sm` 420 · `md` 560 · `lg` 720×640 · `xl` 960×680 · `xlFit` 960×내용만큼(화면 위아래 여백 p-4 까지 — 매매 규칙 창) · `full` 1200(88vw)×78vh. 높이가 정해진 크기(lg·xl·full)와 화면을 넘는 `xlFit` 은 본문이 스크롤된다.
+ * - 크기(v2.92.9 · 공통 9절 여섯 이름): `confirm` 400 · `small` 480 · `medium` 640 · `wide` 880 × 85vh · `large` 90vw × 90vh · `full` 화면 가득 — 아래 `SIZE`.
+ *   고르는 법: 확인 · 삭제 = confirm · 입력 한두 칸 = small · 입력 여러 칸 · 짧은 목록 = medium · 설정 · 표 · 긴 목록 = wide · 미리보기 · 큰 표 = large ·
+ *   한 화면처럼 쓰는 것 = full · 글이 잘리거나 줄이 자꾸 바뀌면 한 단계 큰 것(공통 6절). 높이가 정해진 크기(wide · large · full)와 넘치는 창은 본문만 스크롤된다.
  * - ⚠️ **겹침 순서(`z`)는 창마다 그대로 넘긴다** — 처음 켜기 85 · 설정 90 · 종목 추가 98 · 확인 창 100.
  * - ⚠️ **바깥 클릭으로 닫지 않는 창**이 있다(입력 중인 내용을 잃는 창) — `closeOnBackdrop={false}`.
  * - ESC 는 **맨 위 창 하나만** 닫는다(창 위에 창이 뜨면 둘 다 닫히지 않게 — 아래 스택).
@@ -33,28 +35,24 @@ import { DIALOG_SWIPE_CLOSE_PX, PHONE_DIALOG_MAX_H } from './tokens';
  *     닫힘에 **손잡이 · 머리를 아래로 밀기**가 더해진다(몸에서 시작한 밀기는 몸 스크롤이라 닫지 않는다) — 다른 닫힘과 같은 길(`requestClose`)이라
  *     `busy` 면 판이 제자리로 돌아오고 · `dirty` 면 제자리로 돌아온 뒤 묻는다.
  *     폰 머리에는 **제목만 한 줄**(넘치면 말줄임 + 툴팁 — v2.83.0 · 테마 9-1 R8) · 옆 도움 글(`titleAside`)은 머리 아래 몸 맨 위 한 줄(13 · secondary).
- *   - 패드 = 가운데 창 그대로 · 폭 `min(지금 폭, 화면 폭 − 48)` · 높이 `min(지금, 100dvh − 48)` · 넘치면 몸만 밀어 봄.
+ *   - 패드 = 가운데 창 · 1280 이상과 같은 크기 이름 · 폭 `min(크기, 화면 폭 − 48)` · 높이 `min(크기, 100dvh − 48)`(바깥 여백 p-6) · 넘치면 몸만 밀어 봄.
  *   - 폰 · 패드의 덮개 누름은 `click` 으로 판단한다(누르는 순간 닫으면 손을 뗄 때의 누름이 뒤 화면 단추로 샌다 — `ui/Sheet` 와 같음).
  *     누름이 판 안에서 시작해 덮개에서 끝난 것(글 고르기 등)은 덮개 누름이 아니다.
  */
-export type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'xlFit' | 'full';
+export type DialogSize = 'confirm' | 'small' | 'medium' | 'wide' | 'large' | 'full';
 
+/**
+ * 패드 · 1280 이상 크기(v2.92.9 · 공통 9절 「팝업 크기」 · 테마 3-5) — 폭은 `index.css` `--size-popup-<이름>` 한 곳.
+ * `100%` = 바깥 틀 안쪽(1280 이상 좌우 · 위아래 16 · 패드 24 — 패드는 폭 `min(…, 화면 − 48)` · 높이 `min(…, 100dvh − 48)`)이라 창이 좁으면 그만큼 줄어든다.
+ * 높이: confirm 내용만큼 · 최대 70vh / small 내용만큼 / medium 내용만큼 · 최대 85vh / wide 85vh 고정 / large 90vh 고정 / full 화면 가득 — 넘치면 몸만 밀어 봄.
+ */
 const SIZE: Record<DialogSize, string> = {
-  sm: 'w-[min(420px,90vw)] max-h-[85vh]',
-  md: 'w-[min(560px,90vw)] max-h-[85vh]',
-  lg: 'h-[min(640px,85vh)] w-[min(720px,90vw)]',
-  xl: 'h-[min(680px,85vh)] w-[min(960px,90vw)]',
-  xlFit: 'max-h-full w-[min(960px,90vw)]',
-  full: 'h-[78vh] w-[88vw] max-w-[1200px]',
-};
-/** 패드 크기 — 폭 `min(지금, 화면 폭 − 48)` · 높이 `min(지금, 100dvh − 48)`(바깥 여백 p-6 이라 `xlFit` 의 max-h-full 도 100dvh − 48) */
-const PAD_SIZE: Record<DialogSize, string> = {
-  sm: 'w-[min(420px,90vw,calc(100vw-48px))] max-h-[min(85vh,calc(100dvh-48px))]',
-  md: 'w-[min(560px,90vw,calc(100vw-48px))] max-h-[min(85vh,calc(100dvh-48px))]',
-  lg: 'h-[min(640px,85vh,calc(100dvh-48px))] w-[min(720px,90vw,calc(100vw-48px))]',
-  xl: 'h-[min(680px,85vh,calc(100dvh-48px))] w-[min(960px,90vw,calc(100vw-48px))]',
-  xlFit: 'max-h-full w-[min(960px,90vw,calc(100vw-48px))]',
-  full: 'h-[min(78vh,calc(100dvh-48px))] w-[min(88vw,calc(100vw-48px))] max-w-[1200px]',
+  confirm: 'w-[min(var(--size-popup-confirm),100%)] max-h-[min(70vh,100%)]',
+  small: 'w-[min(var(--size-popup-small),100%)] max-h-full',
+  medium: 'w-[min(var(--size-popup-medium),100%)] max-h-[min(85vh,100%)]',
+  wide: 'w-[min(var(--size-popup-wide),100%)] h-[min(85vh,100%)]',
+  large: 'w-[min(var(--size-popup-large),100%)] h-[min(90vh,100%)]',
+  full: 'w-[min(var(--size-popup-full),100%)] h-full',
 };
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -186,7 +184,7 @@ export default function Dialog({
   title,
   titleAside,
   onClose,
-  size = 'md',
+  size = 'medium',
   z = 90,
   closeOnBackdrop = true,
   closeOnEsc = true,
@@ -363,7 +361,7 @@ export default function Dialog({
           : undefined
       }
     >
-      <div ref={panelRef} tabIndex={-1} {...form.props} className={`relative flex flex-col overflow-hidden rounded-xl bg-bg-secondary shadow-2xl outline-none ${pad ? PAD_SIZE[size] : SIZE[size]}`}>
+      <div ref={panelRef} tabIndex={-1} {...form.props} className={`relative flex flex-col overflow-hidden rounded-xl bg-bg-secondary shadow-2xl outline-none ${SIZE[size]}`}>
         <SubmitTriedProvider value={form.tried}>
         <DialogCloseContext.Provider value={requestClose}>
         <div className="flex shrink-0 items-center gap-2 border-b border-border/40 px-4 py-3">

@@ -172,7 +172,7 @@ export default function WatchlistManager({
   };
 
   return (
-    <Dialog title="관심 종목 편집" onClose={onClose} size="lg" z={50} closeOnEsc={false} bodyClassName="flex flex-col">
+    <Dialog title="관심 종목 편집" onClose={onClose} size="wide" z={50} closeOnEsc={false} bodyClassName="flex flex-col">
 
         <div className="flex min-h-0 flex-1">
           {/* ── 좌: 그룹 목록 ───────────────────────────── */}

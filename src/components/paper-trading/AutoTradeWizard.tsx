@@ -173,7 +173,7 @@ export default function AutoTradeWizard({
         )
       }
       onClose={onClose}
-      size="lg"
+      size="wide"
       z={85}
       closeOnBackdrop={false}
       bodyClassName="flex flex-col"

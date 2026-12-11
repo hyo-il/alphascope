@@ -35,7 +35,7 @@ export default function GoalDialog({ goal, onSave, onClose }: { goal: SwingGoal;
     <Dialog
       title="목표 수익 가능성 — 조건"
       onClose={onClose}
-      size="md"
+      size="medium"
       busy={saving}
       // 바꾼 것 — 받은 조건과 다르면(되돌리면 다시 없음 · 공통 3-3)
       dirty={JSON.stringify(draft) !== JSON.stringify(goal)}
