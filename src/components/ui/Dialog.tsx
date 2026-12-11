@@ -307,6 +307,8 @@ export default function Dialog({
         >
           <SubmitTriedProvider value={form.tried}>
           <DialogCloseContext.Provider value={requestClose}>
+          {/* [↑ 맨 위로] — 몸(스크롤 칸)이 한 화면보다 더 내려가면(v2.92.9 · 창마다 하나 · 폰 판 포함) · 판의 맨 앞 자식(absolute — 제목 줄 · 몸 · 단추 줄 차례는 그대로) */}
+          <ScrollTopButton scope={panelRef} container={panelRef} />
           <div {...dragProps} data-dialog-handle className="flex shrink-0 touch-none justify-center pt-2" aria-hidden="true">
             <span className="h-1 w-9 rounded-xs bg-bg-elevated" />
           </div>
@@ -331,8 +333,6 @@ export default function Dialog({
               {footer}
             </div>
           )}
-          {/* [↑ 맨 위로] — 몸(스크롤 칸)이 한 화면보다 더 내려가면(v2.92.9 · 창마다 하나 · 폰 판 포함) */}
-          <ScrollTopButton scope={panelRef} container={panelRef} />
           <LoadingCover busy={busy} label={busyLabel} onCancel={onCancelBusy} />
           </DialogCloseContext.Provider>
           </SubmitTriedProvider>
@@ -367,6 +367,7 @@ export default function Dialog({
       <div ref={panelRef} tabIndex={-1} {...form.props} className={`relative flex flex-col overflow-hidden rounded-xl bg-bg-secondary shadow-2xl outline-none ${SIZE[size]}`}>
         <SubmitTriedProvider value={form.tried}>
         <DialogCloseContext.Provider value={requestClose}>
+        <ScrollTopButton scope={panelRef} container={panelRef} />
         <div className="flex shrink-0 items-center gap-2 border-b border-border/40 px-4 py-3">
           <h2 id={titleId} className="min-w-0 text-sm font-semibold text-text-primary">
             {title}
@@ -382,7 +383,6 @@ export default function Dialog({
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/40 px-4 py-3">{footer}</div>
         )}
         {/* 저장 중 — 판의 마지막 자식으로 붙어 제목 줄 · 본문 · 아래 줄을 막는다(판의 자식 순서 · 배치는 그대로) */}
-        <ScrollTopButton scope={panelRef} container={panelRef} />
         <LoadingCover busy={busy} label={busyLabel} onCancel={onCancelBusy} />
         </DialogCloseContext.Provider>
         </SubmitTriedProvider>

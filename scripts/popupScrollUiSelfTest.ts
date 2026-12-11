@@ -108,10 +108,10 @@ async function open(browser: Browser, size: { width: number; height: number }, h
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
   await page.waitForTimeout(1200);
   // 가짜 응답 503 의 오류 토스트는 지운다(토스트 겹침은 시험이 따로 띄워 본다)
-  await page.evaluate(async () => {
-    const m = await import(/* @vite-ignore */ '/src/store/uiStore.ts');
+  await page.evaluate(async (url) => {
+    const m = await import(/* @vite-ignore */ url);
     for (const t of m.useUiStore.getState().toasts) m.useUiStore.getState().dismissToast(t.id);
-  });
+  }, '/src/store/uiStore.ts');
   return { page, ctx, errors };
 }
 const call = async (page: Page, fn: string, ...args: unknown[]) => {

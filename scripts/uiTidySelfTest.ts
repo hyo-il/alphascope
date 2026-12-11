@@ -355,6 +355,8 @@ try {
       const advId = (await toggle.getAttribute('aria-controls')) as string;
       await toggle.click();
       await page.locator(`[id="${advId}"]`).waitFor({ timeout: 5000 });
+      // 펼치면 고급 설정 머리로 부드럽게 스크롤한다([124-6]) — 끝난 뒤 잰다(v2.92.9 창 높이 85vh 고정에서 드러남)
+      await page.waitForTimeout(900);
       const measure = () => page.evaluate((id) => {
         const adv = document.getElementById(id) as HTMLElement;
         const panel = document.querySelector('[role="dialog"] > div') as HTMLElement;
@@ -373,8 +375,8 @@ try {
       }, advId);
       const opened = await measure();
       console.log(`      측정 ${size.width}px — 창 ${opened.panelH}px · 펼친 직후 보이는 고급 설정 ${Math.round(opened.shownAdv)} / ${Math.round(opened.advH)}px`);
-      check(`[123-1] ${size.width}px — 펼치면 규칙 창이 화면 높이까지(위아래 여백 16px = 공용 창 여백)`, Math.abs(opened.panelH - (opened.vh - 32)) <= 1 && Math.abs(opened.panelTop - 16) <= 1, JSON.stringify(opened));
-      check(`[123-1] ${size.width}px — 고급 설정을 펼치면 첫 줄보다 많이 보임(120px 이상)`, opened.shownAdv >= 120, JSON.stringify(opened));
+      check(`[123-1] ${size.width}px — 규칙 창 높이 = 85vh 고정(v2.92.9 \`wide\` — 공통 9절) · 가운데`, Math.abs(opened.panelH - Math.min(opened.vh * 0.85, opened.vh - 32)) <= 1 && Math.abs(opened.panelTop - (opened.vh - opened.panelH) / 2) <= 1, JSON.stringify(opened));
+      check(`[123-1] ${size.width}px — 고급 설정을 펼치면(스크롤 끝난 뒤) 첫 줄보다 많이 보임(120px 이상)`, opened.shownAdv >= 120, JSON.stringify(opened));
       await page.locator(`[id="${advId}"] > :last-child`).evaluate((el) => el.scrollIntoView({ block: 'end' }));
       await page.waitForTimeout(150);
       const end = await measure();
