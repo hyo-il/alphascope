@@ -23,6 +23,15 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.92.10',
+    date: '2026-12-11',
+    title: '오른쪽 관심 종목 판에도 [↑ 맨 위로]',
+    description: '관심 종목 판을 한 화면보다 더 내리면 판 오른쪽 아래에 [↑ 맨 위로] 단추가 떠서 누르면 판만 맨 위로 갑니다.',
+    changes: [
+      'PC 오른쪽 관심 종목 판 · 폰과 패드의 관심 목록 판에서 똑같이 보임 — 본문 단추와 함께 둘이 뜨지 않고 마지막으로 내린 쪽에만',
+    ],
+  },
+  {
     version: 'v2.92.9',
     date: '2026-12-11',
     title: '팝업 크기를 다른 앱과 같게 · 스크롤 막대 조금 굵게 · [↑ 맨 위로]',

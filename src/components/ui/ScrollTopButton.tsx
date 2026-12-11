@@ -16,7 +16,8 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
 const farDown = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1 && el.scrollTop > el.clientHeight;
 
 /**
- * [↑ 맨 위로](v2.92.9 · 테마 3-5 · 공통_화면틀 6절) — **부품 하나**를 앱 본문 칸 한 곳 · 창(`Dialog`) 몸 한 곳에만 둔다(화면마다 붙이지 않음).
+ * [↑ 맨 위로](v2.92.9 · 테마 3-5 · 공통_화면틀 6절) — **부품 하나**를 앱 본문 한 곳(1280 이상 오른쪽 관심 판까지 — v2.92.10) · 창(`Dialog`) 몸 한 곳 ·
+ * 옆 판(`Sheet scrollTopButton` — 폰 · 패드 관심 목록 판) 한 곳에만 둔다(화면마다 붙이지 않음).
  *
  * - 고르는 칸: `scope` 안에서 세로로 스크롤된 칸 중 **마지막으로 움직인 칸**(스크롤 이벤트를 잡기 단계에서 받는다 — 화면마다 스크롤 칸이 달라도
  *   (설정 오른쪽 칸 · 자산 관리 · 백테스트 · 긴 표 등) 그 칸 오른쪽 아래에 뜬다). 창 안(`[role=dialog]`)은 창의 것이 맡으므로 본문 것은 건너뛴다.

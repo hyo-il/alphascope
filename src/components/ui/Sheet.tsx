@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import IconButton from './IconButton';
 import { useDialogEsc, useFocusTrap } from './Dialog';
+import ScrollTopButton from './ScrollTopButton';
 
 /** 판이 미끄러지는 시간(ms) — `index.css` 의 `.sheet-panel` 움직임과 같은 값 */
 const SHEET_MS = 200;
@@ -18,6 +19,8 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
  * - 초점: 열면 [닫기](`data-sheet-close` — 머리를 직접 그리면 그 단추에 붙인다)로 가고 판 안에 갇힘 · 닫으면 연 단추로 돌아감(`Dialog` 의 초점 가두기 그대로).
  * - 움직임 200ms(`index.css` `.sheet-panel`) · 움직임 줄이기면 바로.
  * - 머리: `heading` 을 주면 높이 52 · 제목 + [닫기]. 직접 그리려면 `header`(그 안에 `data-sheet-close` 단추).
+ * - `scrollTopButton`: 판 안 [↑ 맨 위로](`ScrollTopButton` — 판이 한 화면 높이보다 더 내려가면 판 오른쪽 아래 · 폰은 아래 안전 여백 위 16).
+ *   판은 `role="dialog"` 라 본문 단추가 건너뛰므로 판 것이 맡는다 — 지금은 관심 목록 판만(v2.92.10).
  */
 export default function Sheet({
   open,
@@ -30,6 +33,7 @@ export default function Sheet({
   widthClass,
   children,
   testId,
+  scrollTopButton = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -45,6 +49,8 @@ export default function Sheet({
   widthClass: string;
   children: ReactNode;
   testId?: string;
+  /** 판 안 [↑ 맨 위로](관심 목록 판) */
+  scrollTopButton?: boolean;
 }) {
   // 닫힌 뒤에도 사라지는 움직임 동안은 그려 둔다
   const [shown, setShown] = useState(open);
@@ -58,7 +64,7 @@ export default function Sheet({
   }, [open]);
   if (!open && !shown) return null;
   return (
-    <SheetPanel open={open} onClose={onClose} side={side} label={label} heading={heading} header={header} footer={footer} widthClass={widthClass} testId={testId}>
+    <SheetPanel open={open} onClose={onClose} side={side} label={label} heading={heading} header={header} footer={footer} widthClass={widthClass} testId={testId} scrollTopButton={scrollTopButton}>
       {children}
     </SheetPanel>
   );
@@ -75,6 +81,7 @@ function SheetPanel({
   widthClass,
   children,
   testId,
+  scrollTopButton = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -86,6 +93,8 @@ function SheetPanel({
   widthClass: string;
   children: ReactNode;
   testId?: string;
+  /** 판 안 [↑ 맨 위로](관심 목록 판) */
+  scrollTopButton?: boolean;
 }) {
   const panelRef = useFocusTrap();
   useDialogEsc(open ? onClose : null);
@@ -137,6 +146,7 @@ function SheetPanel({
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
         {footer != null && <div className="shrink-0 pb-[env(safe-area-inset-bottom)]">{footer}</div>}
+        {scrollTopButton && <ScrollTopButton scope={panelRef} container={panelRef} />}
       </div>
     </div>
   );

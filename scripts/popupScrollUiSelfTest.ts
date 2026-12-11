@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 /**
  * v2.92.9 팝업 크기 · 스크롤 막대 · [↑ 맨 위로] 시험(`npm run popupscroll:test`) — 지시서 「꼭 지킬 동작」 1 ~ 6 줄마다([팝업-n]).
+ * v2.92.10 관심 판 [↑ 맨 위로] — 지시서 「꼭 지킬 동작」 1 ~ 5 줄마다([관심-n] · 1280 이상 오른쪽 관심 판 · 패드 · 폰 관심 목록 판).
  * ⚠️ `DB_PATH=<사본>` 으로만 돈다(맨 첫 import · DB 는 쓰지 않는다).
  *
  * 소스 검사 + Vite(5197) + Playwright. 화면은 앱 그대로(`/api` 는 모두 가짜 응답 · 모르는 주소는 503 — 사용자 서버 · 토스 · Gemini 호출 0).
@@ -18,6 +19,8 @@ const PORT = 5197;
 const WEB = `http://127.0.0.1:${PORT}`;
 /** 기준 커밋(v2.92.8) — 6 은 여기서부터 바뀐 것을 본다 */
 const BASE = 'a44bec5';
+/** v2.92.10 기준(v2.92.9 끝) — 관심 판 맨 위로 */
+const BASE10 = '1d15973';
 const SIZES = ['confirm', 'small', 'medium', 'wide', 'large', 'full'] as const;
 
 const guard = createBrowserStepGuard();
@@ -74,11 +77,17 @@ const hex444 = walk(path.join(root, 'src')).filter((f) => /#444444/i.test(fs.rea
 check('[팝업-4] src 에 #444444 0', hex444.length === 0, hex444.join(','));
 // [↑ 맨 위로] 부품 하나 — 본문 한 곳 · 창 한 곳
 const usesTop = tsx.filter((f) => /<ScrollTopButton\b/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(root, f)).sort();
-check('[팝업-5] [↑ 맨 위로] 둔 곳 = 본문(App.tsx) · 창(Dialog.tsx) 두 곳뿐 · ui/index.ts 목록', usesTop.join(',') === 'src/App.tsx,src/components/ui/Dialog.tsx' && /ScrollTopButton/.test(read('src/components/ui/index.ts')), usesTop.join(','));
+// v2.92.10: 옆 판(Sheet.tsx — 폰 · 패드 관심 목록 판)이 셋째 자리
+check('[팝업-5] [↑ 맨 위로] 둔 곳 = 본문(App.tsx) · 창(Dialog.tsx) · 옆 판(Sheet.tsx) 세 곳뿐 · ui/index.ts 목록', usesTop.join(',') === 'src/App.tsx,src/components/ui/Dialog.tsx,src/components/ui/Sheet.tsx' && /ScrollTopButton/.test(read('src/components/ui/index.ts')), usesTop.join(','));
 const top = read('src/components/ui/ScrollTopButton.tsx');
 check('[팝업-5] 툴팁은 앱 툴팁(data-tip) · 기본 title 없음', /data-tip="맨 위로"/.test(top) && !/\btitle=/.test(top));
 const diff = execFileSync('git', ['diff', '--stat', `${BASE}..HEAD`, '--', 'server', 'python', 'db'], { cwd: root, encoding: 'utf8' }).trim();
 check('[팝업-6] git diff a44bec5..HEAD -- server python db 0줄', diff === '', diff);
+const diff10 = execFileSync('git', ['diff', '--stat', `${BASE10}..HEAD`, '--', 'server', 'python', 'db'], { cwd: root, encoding: 'utf8' }).trim();
+check('[관심-5] git diff 1d15973..HEAD -- server python db 0줄', diff10 === '', diff10);
+const app = read('src/App.tsx');
+check('[관심-1] 본문 단추의 지켜보는 범위 = 본문 칸 + 1280 이상 관심 판을 담은 줄(scrollTopScopeRef)', /<div ref=\{scrollTopScopeRef\}/.test(app) && /<ScrollTopButton scope=\{scrollTopScopeRef\} \/>/.test(app));
+check('[관심-4] 폰 · 패드 관심 목록 판(Sheet watch-sheet)에 scrollTopButton', /testId="watch-sheet"\s+scrollTopButton/.test(app));
 
 // ───────── 화면 ─────────
 const spark = (base: number) => Array.from({ length: 24 }, (_, i) => base + (i % 5) - i * 0.2);
@@ -91,7 +100,9 @@ const OVERVIEW = {
 };
 const HARNESS = '/scripts/fixtures/popupScroll/harness.js';
 
-async function open(browser: Browser, size: { width: number; height: number }, hash: string) {
+/** 관심 판 시험용 종목 — 한 화면 높이의 두 배가 넘게(가짜 이름) */
+const MANY = Array.from({ length: 90 }, (_, i) => `T${String(i + 1).padStart(3, '0')}`);
+async function open(browser: Browser, size: { width: number; height: number }, hash: string, watchSymbols: string[] = []) {
   const mobile = size.width < 1280;
   const ctx = await browser.newContext(mobile ? { viewport: size, isMobile: true, hasTouch: true } : { viewport: size });
   await ctx.addInitScript('window.__name = (f) => f');
@@ -102,7 +113,10 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     const url = r.request().url();
     if (url.includes('/api/auth/me')) return r.fulfill({ json: { ok: true } });
     if (url.includes('/api/market-overview')) return r.fulfill({ json: OVERVIEW });
-    if (url.includes('/api/user-data/watchlist')) return r.fulfill({ json: { folders: [], recent: [], revision: 1, updatedAt: '2026-12-11T00:00:00.000Z' } });
+    if (url.includes('/api/user-data/watchlist')) {
+      const folders = watchSymbols.length ? [{ id: 'default', name: '미분류', collapsed: false, symbols: watchSymbols }] : [];
+      return r.fulfill({ json: { folders, recent: [], revision: 1, updatedAt: '2026-12-11T00:00:00.000Z' } });
+    }
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
@@ -143,6 +157,39 @@ const markScroller = (page: Page) =>
     const el = [...document.querySelectorAll<HTMLElement>('[data-main-content] *')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight * 2);
     el?.setAttribute('data-test-scroller', '');
   });
+/** 관심 판(1280 이상 `watch-panel` · 폰 · 패드 `watch-sheet-panel`) 안 세로 스크롤 칸에 표시를 붙인다 */
+const WATCH_SCROLLER = '[data-test-watch-scroller]';
+const markWatchScroller = (page: Page, testId: string) =>
+  page.evaluate((id) => {
+    const panel = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    const el = panel && [...panel.querySelectorAll<HTMLElement>('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight * 2);
+    el?.setAttribute('data-test-watch-scroller', '');
+    return el ? { sh: el.scrollHeight, ch: el.clientHeight } : null;
+  }, testId);
+/** 알림(가짜 응답 503 오류 등)을 지운다 — 단추 자리는 토스트를 비키므로 자리를 잴 때는 없앤다 */
+const clearToasts = (page: Page) =>
+  page.evaluate(async (url) => {
+    const m = await import(/* @vite-ignore */ url);
+    for (const t of m.useUiStore.getState().toasts) m.useUiStore.getState().dismissToast(t.id);
+  }, '/src/store/uiStore.ts');
+/** 맨 위로 단추 자리 · 판(스크롤 칸 · 판 틀) 경계 안인지 */
+const watchGeo = (page: Page, frame: string) =>
+  page.evaluate((f) => {
+    const btns = [...document.querySelectorAll<HTMLElement>('[data-testid="scroll-top"]')];
+    const b = btns[0]?.getBoundingClientRect();
+    const s = document.querySelector('[data-test-watch-scroller]')!.getBoundingClientRect();
+    const p = document.querySelector(f)!.getBoundingClientRect();
+    if (!b) return { count: 0 };
+    return {
+      count: btns.length,
+      w: b.width,
+      h: b.height,
+      right: Math.round(s.right - b.right),
+      bottom: Math.round(s.bottom - b.bottom),
+      inside: b.left >= p.left && b.right <= p.right && b.top >= p.top && b.bottom <= p.bottom,
+      fromViewportBottom: Math.round(innerHeight - b.bottom),
+    };
+  }, frame);
 
 const { createServer } = await import('vite');
 const vite = await guard.step('Vite 띄우기', async () => {
@@ -309,6 +356,75 @@ try {
     await page.getByRole('button', { name: '맨 위로', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-test-scroller]')!.scrollTop === 0, null, { timeout: 5000 }).catch(() => {});
     check('[팝업-5] 폰 누르면 scrollTop 0', (await scroller.evaluate((el) => el.scrollTop)) === 0);
+    await ctx.close();
+  }
+
+  // ───────── [관심] 1 · 2 · 3 — 1280 이상 오른쪽 관심 판(1440 · 1280) ─────────
+  for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
+    const W = size.width;
+    const { page, ctx, errors } = await open(browser, size, '#/settings-changelog', MANY);
+    const sc = await markWatchScroller(page, 'watch-panel');
+    check(`[관심-1] ${W} 관심 판이 한 화면 높이의 두 배보다 김(시험 전제 · 종목 ${MANY.length})`, sc != null && sc.sh > sc.ch * 2, JSON.stringify(sc));
+    const watch = page.locator(WATCH_SCROLLER);
+    const topBtn = page.getByRole('button', { name: '맨 위로', exact: true });
+    // 본문을 먼저 한 화면보다 더 내려 본문 단추를 띄워 둔다 — 판을 움직이면 판 것 하나만 남아야 한다
+    await markScroller(page);
+    const body = page.locator(SCROLLER);
+    await body.evaluate((el) => (el.scrollTop = el.clientHeight * 1.5));
+    await page.waitForTimeout(200);
+    await clearToasts(page);
+    const bodyBefore = await body.evaluate((el) => el.scrollTop);
+    check(`[관심-2] ${W} 본문을 내리면 본문 단추 하나(시험 전제)`, (await topBtn.count()) === 1);
+    // 판은 맨 위 근처(한 화면 높이보다 덜) — 판을 마지막으로 움직였으니 단추 없음
+    await watch.evaluate((el) => (el.scrollTop = el.clientHeight * 0.8));
+    await page.waitForTimeout(200);
+    check(`[관심-3] ${W} 판이 맨 위 근처면 단추 없음(본문 것도 숨음 — 마지막으로 움직인 칸 하나)`, (await topBtn.count()) === 0);
+    await watch.evaluate((el) => (el.scrollTop = el.clientHeight * 1.5));
+    await page.waitForTimeout(200);
+    await clearToasts(page);
+    await page.waitForTimeout(200);
+    const g = await watchGeo(page, '[data-testid="watch-panel"]');
+    check(`[관심-1] ${W} 판만 한 화면보다 더 내리면 판 오른쪽 아래(16 · 16)에 맨 위로`, g.count === 1 && g.right === 16 && g.bottom === 16, JSON.stringify(g));
+    check(`[관심-2] ${W} 단추 동시에 둘 0(본문 것 숨음)`, (await topBtn.count()) === 1 && g.count === 1, JSON.stringify(g));
+    check(`[관심-3] ${W} 크기 44 × 44 · 판 경계 안`, g.w === 44 && g.h === 44 && g.inside === true, JSON.stringify(g));
+    await topBtn.click();
+    await page.waitForFunction(() => document.querySelector('[data-test-watch-scroller]')!.scrollTop === 0, null, { timeout: 5000 }).catch(() => {});
+    check(`[관심-1] ${W} 누르면 판 scrollTop 0`, (await watch.evaluate((el) => el.scrollTop)) === 0);
+    check(`[관심-1] ${W} 본문 칸 scrollTop 그대로`, (await body.evaluate((el) => el.scrollTop)) === bodyBefore, String(bodyBefore));
+    await page.waitForTimeout(200);
+    check(`[관심-3] ${W} 맨 위로 간 뒤 단추 없음`, (await topBtn.count()) === 0);
+    check(`[관심-1] ${W} 콘솔 오류 0`, errors.length === 0, errors.join(' / '));
+    await ctx.close();
+  }
+
+  // ───────── [관심] 4 — 폰 402 × 874 · 패드 1024 × 768 관심 목록 판(서랍) ─────────
+  for (const [name, size] of [['폰', { width: 402, height: 874 }], ['패드', { width: 1024, height: 768 }]] as const) {
+    const { page, ctx, errors } = await open(browser, size, '#/settings-changelog', MANY);
+    await page.getByRole('button', { name: '관심 목록', exact: true }).first().click();
+    await page.waitForTimeout(500);
+    const sheet = page.getByRole('dialog', { name: '관심 목록' });
+    check(`[관심-4] ${name} 관심 목록 판 열림(시험 전제)`, (await sheet.count()) === 1);
+    const sc = await markWatchScroller(page, 'watch-sheet-panel');
+    check(`[관심-4] ${name} 판이 한 화면 높이의 두 배보다 김(시험 전제)`, sc != null && sc.sh > sc.ch * 2, JSON.stringify(sc));
+    const watch = page.locator(WATCH_SCROLLER);
+    const inSheet = sheet.getByRole('button', { name: '맨 위로', exact: true });
+    await watch.evaluate((el) => (el.scrollTop = el.clientHeight * 0.8));
+    await page.waitForTimeout(200);
+    check(`[관심-4] ${name} 판이 맨 위 근처면 단추 없음`, (await inSheet.count()) === 0);
+    await watch.evaluate((el) => (el.scrollTop = el.clientHeight * 1.5));
+    await page.waitForTimeout(200);
+    await clearToasts(page);
+    await page.waitForTimeout(200);
+    const g = await watchGeo(page, '[data-testid="watch-sheet"] [role="dialog"]');
+    check(`[관심-4] ${name} 판을 한 화면보다 더 내리면 판 안에 맨 위로 하나`, (await inSheet.count()) === 1 && g.count === 1, JSON.stringify(g));
+    check(`[관심-4] ${name} 크기 44 × 44 · 판 경계 안 · 오른쪽 16`, g.w === 44 && g.h === 44 && g.inside === true && g.right === 16, JSON.stringify(g));
+    check(`[관심-4] ${name} 아래에서 16 이상(아래 안전 여백 위 16)`, g.bottom === 16 && (g.fromViewportBottom ?? 0) >= 16, JSON.stringify(g));
+    await inSheet.click();
+    await page.waitForFunction(() => document.querySelector('[data-test-watch-scroller]')!.scrollTop === 0, null, { timeout: 5000 }).catch(() => {});
+    check(`[관심-4] ${name} 누르면 판 scrollTop 0`, (await watch.evaluate((el) => el.scrollTop)) === 0);
+    await page.waitForTimeout(200);
+    check(`[관심-4] ${name} 맨 위로 간 뒤 단추 없음 · 판은 열린 채`, (await inSheet.count()) === 0 && (await sheet.count()) === 1);
+    check(`[관심-4] ${name} 콘솔 오류 0`, errors.length === 0, errors.join(' / '));
     await ctx.close();
   }
 } finally {

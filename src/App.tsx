@@ -239,8 +239,8 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
   const phoneLandscape = usePhoneLandscape();
   const touchScreen = useTouchScreen();
   const phoneChartRef = useRef<HTMLElement>(null);
-  /** 본문 칸(위쪽 막대 · 시황 띠 · 제목 줄 · 화면) — [↑ 맨 위로] 가 이 안의 스크롤을 지켜본다 */
-  const contentColRef = useRef<HTMLDivElement>(null);
+  /** 본문 칸 + 1280 이상 오른쪽 관심 판 — [↑ 맨 위로] 단추 하나가 이 안의 스크롤을 지켜본다(마지막으로 움직인 칸 · v2.92.10) */
+  const scrollTopScopeRef = useRef<HTMLDivElement>(null);
   const phoneChartH = usePhoneChartHeight(phoneChartRef, phone && chartVisible, phoneLandscape);
   const [ohlcTarget, setOhlcTarget] = useState<HTMLElement | null>(null);
   // 폰에는 그리기 도구가 없다 — 그리는 중에 폰 모양으로 바뀌면 커서로 돌린다(그린 선은 그대로)
@@ -637,7 +637,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
       {/* 1280 이상 시황 띠 — 화면 맨 위 한 줄 40 · 오른쪽 한국 시각(v2.89.0 · 테마 9-3 P1). 폰 · 패드는 본문 칸 위(아래) */}
       {desk && <MarketStrip />}
 
-      <div className="flex min-h-0 flex-1">
+      <div ref={scrollTopScopeRef} className="flex min-h-0 flex-1">
       {!phone && (
       <SideNav
         page={nav.page}
@@ -656,7 +656,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
       />
       )}
 
-      <div ref={contentColRef} className="relative flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         {phone && (
           <MobileTopBar
             heading={pageMeta(view)?.label ?? ''}
@@ -741,8 +741,8 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
         )}
 
         {desk ? layoutBody : <div className={phone ? PHONE_BODY : PAD_BODY} data-layout-body>{layoutBody}</div>}
-        {/* [↑ 맨 위로] — 본문 칸 한 곳(모든 화면이 함께 씀 · 그 화면의 스크롤 칸 오른쪽 아래 · v2.92.9) */}
-        <ScrollTopButton scope={contentColRef} />
+        {/* [↑ 맨 위로] — 본문 한 곳(모든 화면 · 1280 이상 오른쪽 관심 판이 함께 씀 · 마지막으로 움직인 칸 오른쪽 아래 · v2.92.9 · v2.92.10) */}
+        <ScrollTopButton scope={scrollTopScopeRef} />
       </div>
 
       {desk && <WatchPanel {...watchPanelProps} collapsed={panelCollapsed} onToggleCollapse={() => setPanelCollapsed((v) => !v)} />}
@@ -769,6 +769,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
           label="관심 목록"
           heading="관심 목록"
           testId="watch-sheet"
+          scrollTopButton
           widthClass="phone:w-[min(85vw,360px)] pad:w-[320px]"
         >
           <WatchPanel
