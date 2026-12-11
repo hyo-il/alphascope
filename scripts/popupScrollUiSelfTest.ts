@@ -224,7 +224,7 @@ try {
     // [↑ 맨 위로] — 긴 화면(업데이트 내역)
     await markScroller(page);
     const scroller = page.locator(SCROLLER);
-    const topBtn = page.getByRole('button', { name: '맨 위로' });
+    const topBtn = page.getByRole('button', { name: '맨 위로', exact: true });
     check('[팝업-5] 1440 맨 위에서는 숨김', (await topBtn.count()) === 0);
     const sc = await scroller.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
     check('[팝업-5] 업데이트 내역은 한 화면보다 김(시험 전제)', sc.sh > sc.ch * 2, JSON.stringify(sc));
@@ -262,9 +262,9 @@ try {
     const body = page.locator('[data-testid="harness-body"]').locator('..');
     await body.evaluate((el) => (el.scrollTop = el.clientHeight * 1.5));
     await page.waitForTimeout(200);
-    const inDialog = page.getByRole('dialog').getByRole('button', { name: '맨 위로' });
+    const inDialog = page.getByRole('dialog').getByRole('button', { name: '맨 위로', exact: true });
     check('[팝업-5] 1440 창 몸을 한 화면보다 더 내리면 창 안에 보임', (await inDialog.count()) === 1);
-    check('[팝업-5] 1440 창이 열려 있으면 본문 단추는 창 뒤에 없음(창 것 하나)', (await page.getByRole('button', { name: '맨 위로' }).count()) === 1);
+    check('[팝업-5] 1440 창이 열려 있으면 본문 단추는 창 뒤에 없음(창 것 하나)', (await page.getByRole('button', { name: '맨 위로', exact: true }).count()) === 1);
     await inDialog.click();
     await page.waitForFunction(() => document.querySelector('[data-testid="harness-body"]')!.parentElement!.scrollTop === 0, null, { timeout: 5000 }).catch(() => {});
     check('[팝업-5] 1440 창 안 단추 누르면 몸 scrollTop 0', (await body.evaluate((el) => el.scrollTop)) === 0);
@@ -306,7 +306,7 @@ try {
       return { w: b.width, h: b.height, bottom: Math.round(innerHeight - b.bottom), right: Math.round(innerWidth - b.right) };
     });
     check('[팝업-5] 폰 내리면 보임 · 44 × 44 · 아래에서 16 이상(안전 여백 위)', g != null && g.w === 44 && g.h === 44 && g.bottom >= 16, JSON.stringify(g));
-    await page.getByRole('button', { name: '맨 위로' }).click();
+    await page.getByRole('button', { name: '맨 위로', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-test-scroller]')!.scrollTop === 0, null, { timeout: 5000 }).catch(() => {});
     check('[팝업-5] 폰 누르면 scrollTop 0', (await scroller.evaluate((el) => el.scrollTop)) === 0);
     await ctx.close();
