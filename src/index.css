@@ -418,24 +418,33 @@ body {
    *
    * 기본 스크롤바는 밝은 회색이라 다크 화면에서 그 부분만 떠 보인다.
    * Firefox 는 `scrollbar-color`, 크로미움·사파리는 `::-webkit-scrollbar` 를 쓴다.
+   * v2.92.9(테마 3-5 「스크롤」 · 공통_화면틀 6절 · 패드 · PC 모두): 굵기 8 · 모서리 4 · 손잡이 `--color-bg-elevated` · 길 투명 · PC 에서 숨기지 않음.
+   * ⚠️ 크로미움은 `scrollbar-color` · `scrollbar-width` 가 있으면 `::-webkit-scrollbar`(굵기 8)를 무시한다 → 표준 속성은 그것이 없는 브라우저(Firefox)에만.
    */
-  * {
-    scrollbar-color: #444444 var(--color-bg-secondary);
-    scrollbar-width: thin;
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: var(--color-bg-elevated) transparent;
+      scrollbar-width: thin;
+    }
   }
 
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
   }
 
   ::-webkit-scrollbar-track {
-    background: var(--color-bg-secondary);
+    background: transparent;
+  }
+
+  /* 가로 · 세로 막대가 만나는 모서리 — 지정하지 않으면 흰 네모가 보인다 */
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #444444;
-    border-radius: 3px;
+    background: var(--color-bg-elevated);
+    border-radius: 4px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
