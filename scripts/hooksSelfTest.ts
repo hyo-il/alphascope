@@ -9,7 +9,8 @@
  * - 고치기 전 훅(같은 `bashGuard.sh`): 캡처 중 Work 안 Edit · Write · MultiEdit 막힘 · 안 돌 때 통과 · Work 밖 통과(가짜 Work `ALPHASCOPE_WORK_ROOT`). 가짜 저장소는 `os.tmpdir()` 아래 `mkdtemp`(맥 `/var/folders/…/T` — `/tmp` 아님 · 다른 시험과 같은 자리 · 저장소가 iCloud 「문서」 안이라 저장소 안에 만들고 지우면 빈 폴더가 다시 생긴 적 있음) · 끝나면 지운다.
  * - 캡처 중 Bash 읽기만(같은 `bashGuard.sh` 4번 · v2.92.1): 캡처 중 쓰기 · 목록 밖 · 바꿔 넣기 · 다른 PID kill 막힘 · 읽기 · 캡처 명령 · 캡처 PID kill 통과 ·
  *   안 돌 때 그대로 · 코드 읽기 명령 목록(`readOnlyBash.ts`) = 관리 루트 `docs/rules/훅.md` 5절 표.
- * - 관리 루트 `.claude/settings.json` · `docs/rules/훅.md` 가 보이는 자리(본 저장소)에서는 금지 4줄 · 두 훅 연결 · 읽기 명령 표를 본다(scratch worktree 는 건너뜀).
+ * - 관리 루트 `.claude/settings.json` · `docs/rules/훅.md` 가 보이는 자리(본 저장소)에서는 금지 8줄(v2.92.8) · 두 훅 연결 · 읽기 명령 표를 본다(scratch worktree 는 건너뜀).
+ * - ② ⓔ · ⓕ(v2.92.8): `killall` · `pkill` 로 AgentOffice · Electron 끄기 막힘 · `kill <pid>` 통과 / 사용자 설정 두 파일에 쓰기 막힘 · 읽기 통과.
  * - 비밀값 옮기기(v2.92.7): 원격 `user@host:` 로 보내는 `scp` 는 훅 ② 통과 · 내용이 나오는 읽기(`cat` 등)는 금지 규칙 ① 경로 꼴에 걸림 · 금지 4줄 그대로(① 은 Claude Code 가 판단 — 설정 줄만 본다).
  * - `~/.claude/settings.json` 해시가 시험 앞뒤로 그대로인지 본다(읽기만).
  */
@@ -102,6 +103,57 @@ for (const c of RM_ALLOW) {
   for (const c of SHOW) {
     const r = guard(c);
     check(`[훅 scp] 읽기 명령은 금지 규칙 ① 경로 꼴에 걸림(훅 ② 는 판단 안 함 · 종료 ${r.status}): ${c}`, r.status === 0 && denyCovers(c), `종료 ${r.status} · ${r.stderr}`);
+  }
+}
+
+// ───────── ② ⓔ · ⓕ 사용자 것 지키기(v2.92.8 지침 점검 — 같은 bashGuard.sh · 판단 `scripts/hooks/userGuards.ts`) ─────────
+{
+  const KILL_BLOCK = ['killall AgentOffice', 'pkill -f Electron', 'pkill -f agent-office', 'sudo killall -9 "Electron"', "bash -c 'pkill -x AgentOffice'", 'sleep 1; killall agentoffice'];
+  const KILL_ALLOW = [
+    'kill 12345',
+    'kill -TERM 12345 12346',
+    'pkill -f vite-test-5180',
+    'pgrep -fl Electron',
+    'git commit -qm "killall AgentOffice 막기"',
+    // heredoc 본문(파일 내용 · 커밋 메시지)에 적은 `-c '…'` 는 명령이 아니다
+    "python3 - <<'EOF'\nx = \"bash -c 'killall Electron'\"\nEOF",
+  ];
+  for (const c of KILL_BLOCK) {
+    const r = run(c);
+    check(`[훅② ⓔ] 앱 이름으로 끄기 → 막힘(종료 2): ${c}`, r.status === 2 && r.stderr.includes('kill <pid>'), `종료 ${r.status} · ${r.stderr}`);
+  }
+  for (const c of KILL_ALLOW) {
+    const r = run(c);
+    check(`[훅② ⓔ] 번호 kill · 다른 이름 · 글 → 통과(0): ${c.split('\n')[0]}`, r.status === 0, `종료 ${r.status} · ${r.stderr}`);
+  }
+  const WRITE_BLOCK = [
+    'echo x >> ~/.claude/settings.json',
+    "sed -i '' s/a/b/ ~/.cursor/hooks.json",
+    'echo {} > $HOME/.claude/settings.json',
+    'jq . a.json | tee ~/.cursor/hooks.json',
+    'cp /x/a.json ~/.claude/settings.json',
+    'mv ~/.claude/settings.json /x/b.json',
+    'rm -f ~/.cursor/hooks.json',
+    "perl -pi -e 's/a/b/' ${HOME}/.claude/settings.json",
+    `echo x > ${path.join(os.homedir(), '.claude', 'settings.json')}`,
+    "sh -c 'echo x >> ~/.claude/settings.json'",
+  ];
+  const WRITE_ALLOW = [
+    'cat ~/.claude/settings.json',
+    'jq .permissions ~/.claude/settings.json',
+    'grep -n hooks ~/.cursor/hooks.json',
+    'cp ~/.claude/settings.json /x/copy.json',
+    'echo x > .claude/settings.json.bak',
+    'git diff -- .claude/settings.json',
+    'shasum ~/.claude/settings.json > /x/hash.txt',
+  ];
+  for (const c of WRITE_BLOCK) {
+    const r = run(c);
+    check(`[훅② ⓕ] 사용자 설정 두 파일에 쓰기 → 막힘(종료 2): ${c}`, r.status === 2 && r.stderr.includes('고치지 않습니다'), `종료 ${r.status} · ${r.stderr}`);
+  }
+  for (const c of WRITE_ALLOW) {
+    const r = run(c);
+    check(`[훅② ⓕ] 읽기 · 다른 파일 → 통과(0): ${c}`, r.status === 0, `종료 ${r.status} · ${r.stderr}`);
   }
 }
 
@@ -308,8 +360,10 @@ check('[B-훅] 가짜 저장소 · 임시 파일 남지 않음', !fs.existsSync(
     type H = { matcher?: string; hooks?: { type: string; command: string; timeout?: number }[] };
     const cfg = JSON.parse(fs.readFileSync(settings, 'utf8')) as { permissions?: { deny?: string[] }; hooks?: { PreToolUse?: H[]; Stop?: H[] } };
     const deny = ['Read(**/.env)', 'Read(**/.env.*)', 'Read(**/.dev.vars)', 'Read(**/secrets/**)'];
+    // v2.92.8 지침 점검 — 푸시 · 사용자 설정 두 파일 고치기(공통관리 알림 2026-12-11-2 · `Write(…)` 꼴은 넣지 않음)
+    const added = ['Bash(git push)', 'Bash(git push:*)', 'Edit(~/.claude/settings.json)', 'Edit(~/.cursor/hooks.json)'];
     check('[B-훅①] permissions.deny — 비밀값 읽기 금지 4줄', deny.every((d) => cfg.permissions?.deny?.includes(d)), JSON.stringify(cfg.permissions ?? null));
-    check('[B-훅①] permissions.deny 는 그 4줄 그대로(더하지도 빼지도 않음 · scp 를 막는 Bash 줄 없음)', cfg.permissions?.deny?.length === 4 && !cfg.permissions.deny.some((d) => /^Bash\(/.test(d)), JSON.stringify(cfg.permissions ?? null));
+    check('[B-훅①] permissions.deny 는 8줄 그대로(옛 4 + 푸시 2 · 사용자 설정 2 — Bash 줄은 git push 둘뿐이라 scp 를 막지 않음 · Write 꼴 없음)', cfg.permissions?.deny?.length === 8 && added.every((d) => cfg.permissions?.deny?.includes(d)) && cfg.permissions.deny.filter((d) => /^Bash\(/.test(d)).every((d) => /^Bash\(git push/.test(d)) && !cfg.permissions.deny.some((d) => /^Write\(/.test(d)), JSON.stringify(cfg.permissions ?? null));
     const pre = cfg.hooks?.PreToolUse ?? [];
     check('[B-훅②] PreToolUse(Bash|Edit|Write|MultiEdit) 가 bashGuard.sh 하나를 부름(훅을 늘리지 않음)', pre.length === 1 && pre[0].matcher === 'Bash|Edit|Write|MultiEdit' && pre[0].hooks?.length === 1 && pre[0].hooks[0].command.includes('scripts/hooks/bashGuard.sh'), JSON.stringify(pre));
     const st = cfg.hooks?.Stop ?? [];

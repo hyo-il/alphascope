@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.92.8',
+    date: '2026-12-11',
+    title: '보이는 변화 없음 — 작업 규칙 문서 정리 · 안전 막기 더함',
+    description: '',
+    changes: [],
+  },
+  {
     version: 'v2.92.7',
     date: '2026-12-10',
     title: '보이는 변화 없음 — 배포 접속 이름을 공통 이름으로 · 오라클 처음 설정 규칙',

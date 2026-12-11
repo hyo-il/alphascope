@@ -1,5 +1,5 @@
 #!/bin/bash
-# Claude Code PreToolUse(Bash · Edit · Write · MultiEdit) 훅 하나 — 네 가지를 막는다(관리 루트 `docs/rules/훅.md`).
+# Claude Code PreToolUse(Bash · Edit · Write · MultiEdit) 훅 하나 — 여섯 가지를 막는다(관리 루트 `docs/rules/훅.md`).
 #
 # 1. 검사 출력 자르기(v2.83.0 · CLAUDE.md 2-1): 한 파이프 줄(;  &&  ||  줄바꿈으로 나뉜 조각)의 앞쪽에 `npm run` · `npx tsc` · `npx tsx scripts/` · `vite build` 가 있고,
 #    그 뒤 파이프(`|` · `|&`) 단계가 `tail` · `head` · `grep` · `sed` · `awk` 로 시작하는 명령.
@@ -13,6 +13,9 @@
 #    (`scripts/hooks/readOnlyBash.ts` `READ_CMDS` · `GIT_READ` — `docs/rules/훅.md` 표와 같음)이고 파일로 보내기가 없으면 캡처를 찾지 않고 통과.
 #    그 밖이면 `captureProcs.ts --bash` 한 곳에서 캡처가 도는지 · 남은 단계가 캡처를 돌리는 명령이거나 캡처 PID `kill` 인지 보고, 아니면 막음.
 #    캡처가 안 돌면 지금과 같다(1 · 2 만).
+# 5. 사용자가 켜 둔 앱을 이름으로 끄기(v2.92.8 · Work/CLAUDE.md 0-5): `killall` · `pkill` + AgentOffice · Electron — `kill <pid>` 는 통과.
+# 6. 사용자 설정 두 파일에 쓰기(v2.92.8 · Work/CLAUDE.md 0-6): `~/.claude/settings.json` · `~/.cursor/hooks.json` 에 쓰는 Bash — 읽기는 통과.
+#    5 · 6 판단은 `scripts/hooks/userGuards.ts` 한 곳.
 # 막으면: 이유 한 줄을 stderr 로 내고 종료 코드 2(Claude Code 가 실행하지 않음). 그 밖 · 읽지 못한 입력은 종료 코드 0(그대로 실행).
 # 설정: 관리 루트 `.claude/settings.json` 의 hooks.PreToolUse(matcher `Bash|Edit|Write|MultiEdit`) — 끄려면 그 줄을 지운다.
 # 시험: `npm run hooks:test`(scripts/hooksSelfTest.ts).
@@ -22,6 +25,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 node -e '
 const path = require("node:path");
 const { split, dropHeredocs, unquoted, nonReadStages } = require(path.join(process.argv[2], "readOnlyBash.ts"));
+const { appKill, homeSettingsWrite } = require(path.join(process.argv[2], "userGuards.ts"));
 let inp = {};
 try {
   inp = JSON.parse(process.argv[1] || "{}") ?? {};
@@ -56,6 +60,16 @@ function rmGlob(c) {
 }
 if (rmGlob(dropHeredocs(cmd))) {
   process.stderr.write("`rm` 에 `*` 를 쓰지 않습니다(Work/CLAUDE.md 0-6 · 반복문 글롭도) — 지울 파일을 하나씩 적거나 \"${변수:?}\" 모양 경로를 쓰세요(scripts/hooks/bashGuard.sh · docs/rules/훅.md)\n");
+  process.exit(2);
+}
+// 5. 사용자가 켜 둔 앱을 이름으로 끄기
+if (appKill(cmd)) {
+  process.stderr.write("사용자가 켜 둔 AgentOffice · Electron 앱을 이름으로 끄지 않습니다(`killall` · `pkill` — Work/CLAUDE.md 0-5) — 자기가 띄운 프로세스만 번호(`kill <pid>`)로 끄세요(scripts/hooks/bashGuard.sh · docs/rules/훅.md)\n");
+  process.exit(2);
+}
+// 6. 사용자 설정 두 파일에 쓰기
+if (homeSettingsWrite(cmd, typeof inp.cwd === "string" && inp.cwd ? inp.cwd : process.cwd())) {
+  process.stderr.write("`~/.claude/settings.json` · `~/.cursor/hooks.json` 은 고치지 않습니다(읽기는 됨 · Work/CLAUDE.md 0-6)(scripts/hooks/bashGuard.sh · docs/rules/훅.md)\n");
   process.exit(2);
 }
 // 1. 검사 출력 자르기
