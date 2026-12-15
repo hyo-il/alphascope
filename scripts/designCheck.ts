@@ -1827,6 +1827,130 @@ export function measure() {
       if (top || bottom) issues.push({ kind: '차트 축 숫자 잘림', detail: `${label(root.closest('section, main') ?? root)} · ${pi + 1}번째 칸 ${top ? '위' : ''}${top && bottom ? ' · ' : ''}${bottom ? '아래' : ''} 끝(칸 높이 ${Math.round(h / scale)}px)` });
     });
   });
+  /*
+   * 20 · 21. 가운데 맞춤(v2.93.1 · 공통 화면부품 0절 「가운데 맞춤」 · 「한 줄 세로 가운데」 · 사용자 결정 2026-12-14) — 허용 차이 1px.
+   * - 20 「글 가운데」: 단추 · 아이콘 단추 · 탭 칸 · 고르기 단추 · 칩 · 딱지(바탕이 있는 작은 글 상자) 안의 글(+ 아이콘 한 묶음) 상자 중심과
+   *   그 요소 상자 중심의 차이 — 위아래는 모두 · 좌우는 가운데로 놓는 요소(가운데 정렬)만. 왼쪽 정렬 목록 줄 단추는 좌우를 재지 않는다.
+   * - 21 「한 줄 세로 가운데」: 가로로 늘어선 한 줄(가로 flex · 자식이 모두 48px 이하) 안에서 단추 · 입력칸 · 딱지 · 아이콘 · 글의 세로 중심 차이.
+   *   바탕 · 테두리가 보이는 상자(단추 · 딱지 · 입력칸 · 아이콘)는 상자 중심, 맨 글은 글 상자 중심으로 잰다.
+   *   글자 크기만 다른 글끼리(단추 · 아이콘이 없는 줄)는 밑선 맞춤을 써도 된다(공통 0절) — 재지 않는다.
+   */
+  const CENTER_TOL = 1.01;
+  const contentBox = (el: Element): DOMRect | null => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
+    if (!rects.length) return null;
+    const left = Math.min(...rects.map((r) => r.left));
+    const right = Math.max(...rects.map((r) => r.right));
+    const top = Math.min(...rects.map((r) => r.top));
+    const bottom = Math.max(...rects.map((r) => r.bottom));
+    return new DOMRect(left, top, right - left, bottom - top);
+  };
+  /** 글 첫 줄 상자 — 맨 위 줄에 놓인 글 조각(아래 줄과 겹치지 않는 것)만 합친다 */
+  const firstLine = (el: Element): DOMRect | null => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
+    if (!rects.length) return null;
+    const top = Math.min(...rects.map((r) => r.top));
+    const firstBottom = Math.min(...rects.filter((r) => r.top - top < 2).map((r) => r.bottom));
+    const line = rects.filter((r) => r.top < firstBottom - 2);
+    const t = Math.min(...line.map((r) => r.top));
+    const b = Math.max(...line.map((r) => r.bottom));
+    return new DOMRect(0, t, 0, b - t);
+  };
+  const paintedBox = (el: Element) => {
+    const cs = getComputedStyle(el);
+    const bg = cs.backgroundColor;
+    const hasBg = bg !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(bg);
+    const hasBorder = ['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(cs.getPropertyValue(`border-${s.toLowerCase()}-width`)) > 0 && cs.getPropertyValue(`border-${s.toLowerCase()}-style`) !== 'none');
+    return hasBg || hasBorder;
+  };
+  const singleLine = (el: Element, box: DOMRect) => {
+    const lh = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.5;
+    return box.height <= lh * 1.6;
+  };
+  const centerTargets = new Set<Element>();
+  for (const el of document.querySelectorAll('button, [role=tab], [role=radio], [data-badge]')) centerTargets.add(el);
+  // 딱지 · 알약 — 바탕이 있는 작은 글 상자(부품 `Badge` 밖에서 직접 만든 「현재 계좌」 같은 꼬리표도)
+  for (const el of document.querySelectorAll('span, div, p')) {
+    if (el.closest('button, [role=tab], [role=radio], table thead')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height > 28 || r.height < 12 || r.width > 160 || r.width < 12) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) continue;
+    if ([...el.children].some((c) => !['SPAN', 'svg', 'B', 'STRONG', 'EM'].includes(c.tagName))) continue;
+    const cs = getComputedStyle(el);
+    if (parseFloat(cs.borderTopLeftRadius) < 2 || !paintedBox(el)) continue;
+    centerTargets.add(el);
+  }
+  for (const el of centerTargets) {
+    if (!visible(el) || offscreen(el) || el.closest('[data-measure-skip], .tv-lightweight-charts, [data-reorder-ghost]')) continue;
+    const box = el.getBoundingClientRect();
+    if (box.height > 48) continue; // 큰 줄 단추(목록 카드 · 줄 전체 단추)는 단추 모양 요소가 아니다
+    const he = el as HTMLElement;
+    if (he.scrollWidth > he.clientWidth + 1) continue; // 말줄임 · 넘침은 3번이 센다
+    const inner = contentBox(el);
+    if (!inner || !singleLine(el, inner)) continue;
+    const cs = getComputedStyle(el);
+    const dy = inner.top + inner.height / 2 - (box.top + box.height / 2);
+    const flexCentered = /flex/.test(cs.display) && cs.justifyContent === 'center';
+    const textCentered = !/flex|grid/.test(cs.display) && cs.textAlign === 'center';
+    const shrinkWrapped = box.width <= inner.width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 1;
+    const horizontal = flexCentered || textCentered || (shrinkWrapped && el.tagName !== 'BUTTON') || el.getAttribute('role') === 'radio';
+    const dx = horizontal ? inner.left + inner.width / 2 - (box.left + box.width / 2) : 0;
+    if (Math.abs(dy) > CENTER_TOL || Math.abs(dx) > CENTER_TOL)
+      issues.push({ kind: '글 가운데', detail: `「${label(el)}」 ${Math.round(box.width)}×${Math.round(box.height)} — 위아래 ${dy > 0 ? '+' : ''}${dy.toFixed(1)}px${horizontal ? ` · 좌우 ${dx > 0 ? '+' : ''}${dx.toFixed(1)}px` : ''}` });
+  }
+  const seenRow = new Set<string>();
+  for (const row of document.querySelectorAll('body *')) {
+    if (!visible(row) || offscreen(row) || row.closest('[data-measure-skip], .tv-lightweight-charts, svg, table thead, [data-reorder-ghost]')) continue;
+    const cs = getComputedStyle(row);
+    if (!/flex/.test(cs.display) || !cs.flexDirection.startsWith('row')) continue;
+    const kids = [...row.children].filter((c) => {
+      if (!visible(c)) return false;
+      const ks = getComputedStyle(c);
+      return ks.position !== 'absolute' && ks.position !== 'fixed';
+    });
+    if (kids.length < 2) continue;
+    const boxes = kids.map((k) => k.getBoundingClientRect());
+    if (boxes.some((b) => b.height > 48)) continue;
+    const isControl = (k: Element) =>
+      /^(BUTTON|INPUT|SELECT|svg|IMG)$/i.test(k.tagName) || k.matches('[role=tab], [role=radio], [role=radiogroup], [role=checkbox], [data-badge]') || (paintedBox(k) && k.getBoundingClientRect().height <= 32);
+    if (!kids.some(isControl)) continue; // 글만 있는 줄 — 밑선 맞춤 허용
+    const centers = kids.map((k, i) => {
+      if (isControl(k) || !k.textContent?.trim()) return { el: k, y: boxes[i].top + boxes[i].height / 2 };
+      // 여러 줄 글: 가운데 맞춤 줄(`items-center` — 단추 옆 줄바꿈된 안내)은 묶음 중심 · 그 밖(이름 + 설명 옆 체크 상자)은 **첫 줄** 중심
+      const first = firstLine(k);
+      if (!first) return { el: k, y: boxes[i].top + boxes[i].height / 2 };
+      const inner = contentBox(k)!;
+      const multi = inner.height > first.height + 2;
+      if (multi && cs.alignItems === 'center') return { el: k, y: boxes[i].top + boxes[i].height / 2 };
+      return { el: k, y: multi ? first.top + first.height / 2 : inner.top + inner.height / 2 };
+    });
+    // 가로로 줄이 바뀐(flex-wrap) 자식은 같은 줄끼리만 — 세로로 겹치는 것끼리 묶는다
+    const lines: (typeof centers)[] = [];
+    centers.forEach((c, i) => {
+      const line = lines.find((g) => {
+        const j = centers.indexOf(g[0]);
+        return Math.min(boxes[i].bottom, boxes[j].bottom) - Math.max(boxes[i].top, boxes[j].top) > 2;
+      });
+      if (line) line.push(c);
+      else lines.push([c]);
+    });
+    for (const line of lines) {
+      if (line.length < 2) continue;
+      const ys = line.map((c) => c.y);
+      const d = Math.max(...ys) - Math.min(...ys);
+      if (d <= CENTER_TOL) continue;
+      const key = `${label(row)}|${d.toFixed(1)}`;
+      if (seenRow.has(key)) continue;
+      seenRow.add(key);
+      const hi = line.reduce((a, b) => (a.y > b.y ? a : b));
+      const lo = line.reduce((a, b) => (a.y < b.y ? a : b));
+      issues.push({ kind: '한 줄 세로 가운데', detail: `「${label(row)}」 ${d.toFixed(1)}px — 「${label(lo.el)}」 ↔ 「${label(hi.el)}」` });
+    }
+  }
   // 17. 화면 가로 넘침(v2.73.0) — 문서 전체가 화면 폭보다 넓으면 폰 · 패드에서 화면이 옆으로 밀린다
   const docW = document.documentElement.scrollWidth;
   if (docW > innerWidth + 1) issues.push({ kind: '화면 가로 넘침', detail: `문서 폭 ${docW}px > 화면 ${innerWidth}px` });
@@ -1967,6 +2091,7 @@ async function main() {
   const KINDS = ['같은 줄 높이', '입력칸 끝 맞춤', '글자 잘림', '말줄임', '겹침', '목록 줄 간격', '13px 미만', '기준표 밖 크기', '화면 폭 좁힘', '표 숫자 칸 벌어짐', '탭·내용 왼쪽 끝', '숫자 입력칸', '쉼표 없는 큰 수', '하이픈 음수', '소수 자릿수', '날짜 표기'];
   KINDS.push('화면 가로 넘침'); // v2.73.0
   KINDS.push('누르는 칸 44 미만', '누르는 칸 겹침'); // v2.74.0 — 손가락 화면(폰 · 패드 크기)에서만 잰다
+  KINDS.push('글 가운데', '한 줄 세로 가운데'); // v2.93.1 — 공통 0절 가운데 맞춤 · 허용 1px
   const md: string[] = [
     `# 디자인 숫자 측정 — ${CHANGELOG[0].version}`,
     '',
