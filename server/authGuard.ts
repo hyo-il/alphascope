@@ -21,12 +21,12 @@ const OPEN: { method: string; path: string }[] = [
 const isOpen = (req: express.Request) =>
   OPEN.some((o) => o.method === req.method && o.path === req.path);
 
-// ── 무차별 대입 막기 (로그인 · 자산 잠금 공용) ─────────────────────────────────
+// ── 무차별 대입 막기 (로그인) ─────────────────────────────────────
 
 /*
  * 메모리에만 둔다 — 서버를 다시 시작하면 초기화된다(허용).
  * IP 별로 막고, **전체 합계로도** 한 번 더 막는다. IP 를 바꿔 가며 시도하는 경우 대비다.
- * 수치는 한 벌이고, 세는 통(버킷)은 쓰는 곳마다 따로다 — 로그인 실패가 자산 잠금 풀기를 막지 않고, 그 반대도 같다.
+ * 수치는 한 벌이고, 세는 통(버킷)은 쓰는 곳마다 따로다(`createAttemptLimiter` 를 부를 때마다 새 통).
  */
 const WINDOW_MS = 15 * 60_000;
 const PER_IP_LIMIT = 5;

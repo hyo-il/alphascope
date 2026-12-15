@@ -34,13 +34,12 @@ interface OwnerRecord {
   updatedAt: string;
 }
 
-// ── 비밀번호 (로그인 · 자산 공용) ─────────────────────────────────────────────
+// ── 비밀번호 (로그인) ─────────────────────────────────────────────────
 
 /**
- * 비밀번호 기록은 `app_settings` 의 **키 하나**에 둔다 — 로그인은 `auth.owner`, 자산 잠금은 `asset.password`(`server/asset/lock.ts`).
- * 해시 · 비교 코드는 아래 한 벌을 둘이 같이 쓴다(설정 키만 다르다 — 두 벌이면 한쪽만 강해진다).
+ * 비밀번호 기록은 `app_settings` 의 **키 하나**(`auth.owner`)에 둔다 — 해시 · 비교 코드는 아래 한 벌.
  */
-export type PasswordKey = typeof OWNER_KEY | 'asset.password';
+type PasswordKey = typeof OWNER_KEY;
 
 function readPasswordRecord(key: PasswordKey): OwnerRecord | null {
   const row = getDb()
@@ -130,8 +129,6 @@ export function verifyPassword(password: string): Promise<boolean> {
 // ── 세션 ─────────────────────────────────────────────────────────────────────
 
 const sha256 = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
-/** 세션을 가리키는 값(토큰 해시) — 토큰 원문을 메모리에 들고 있지 않으려고 쓴다(자산 잠금 풀림 표 `server/asset/lock.ts`) */
-export const sessionKeyOf = (token: string) => sha256(token);
 const addDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
 export function createSession(userAgent: string | undefined): string {

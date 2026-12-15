@@ -170,11 +170,6 @@ import { marketDate } from '../src/utils/marketDate';
 import { analyzeNews, getNews } from './news';
 import { marketBriefTick } from './marketBrief/service';
 import { marketBriefRouter } from './marketBrief/routes';
-import { assetRouter } from './asset/routes';
-import { startAssetDailyScheduler } from './asset/daily';
-import { startCashScheduler } from './asset/cashSchedule';
-import { startAssetPriceWriter } from './asset/priceWriter';
-import { checkSheetSwitchSafe } from './asset/sheetSwitch';
 import { fail } from './apiError';
 
 /**
@@ -1372,9 +1367,6 @@ app.put('/api/swing/goal', (req, res) => {
 // 오늘 시황 주소 4개(status · days · 그날 목록 · 버튼) — `marketBrief/routes.ts`
 app.use(marketBriefRouter);
 
-// 자산 관리(v2.61.0) — 잠금(status · unlock · lock) · 시트 읽기. 자산 문지기가 라우터 맨 앞 한 곳 — `asset/routes.ts`
-app.use(assetRouter);
-
 app.get('/api/ai/accuracy', (_req, res) => {
   try {
     res.json(accuracyReport());
@@ -1806,13 +1798,6 @@ app.listen(port, host, () => {
 
   // 휴장일 — 하루 1회. 실적 회피 거래일 계산·옵션 만기·일정 달력이 쓴다
   startMarketCalendarScheduler();
-
-  // 자산 하루 기록 — 미국 애프터 끝난 뒤(두 시장 모두 닫힌 때) 1번. ASSET_SYNC_ENABLED=false · 시트 연결 정보 없음이면 하지 않는다
-  // 시트가 바뀌었으면(ASSET_SHEET_ID 해시가 저장값과 다름) 예약보다 먼저 한 번 정리 — 하루 기록 · 옛 시트 백업 보관(v2.65.1)
-  checkSheetSwitchSafe();
-  startAssetDailyScheduler();
-  startCashScheduler(); // 현금 자동 반영(v2.71.0 — 월급 · 고정 흐름 · ASSET_SYNC_ENABLED + 설정 켬)
-  startAssetPriceWriter();
 
   // 앱이 꺼져 있던 구간의 모의투자 스냅샷을 채우고, 이후 하루 한 번 기록한다.
   // 지정 종목 Gemini 분석(하루 1번, 미국 마감+30분 뒤)도 같은 10분 확인에 얹는다 — 새 타이머 없음
