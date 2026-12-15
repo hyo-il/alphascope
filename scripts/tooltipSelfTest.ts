@@ -375,7 +375,8 @@ check(
     // v2.92.0: 실험실 화면 둘을 지워 90 → 78 · 설명 50 → 40 · 긴 이름 15 → 14 · 아이콘 버튼 25 → 24(문서 그 줄은 「지움(v2.92.0)」)
     // v2.93.0: 화면 하나와 공용 부품의 그 화면 전용 옵션을 지워 78 → 75 · 긴 이름 14 → 11(문서 그 줄은 「지움(v2.93.0)」)
     const kinds = { 설명: moved.filter((r) => r.kind === '설명').length, 긴이름: moved.filter((r) => r.kind === '긴 이름 전체 보기').length, 아이콘: moved.filter((r) => r.kind === '아이콘 버튼').length };
-    check(`[129-1] 바꾼 ${moved.length}곳(설명 ${kinds.설명} · 긴 이름 ${kinds.긴이름} → data-tip-clip · 아이콘 버튼 ${kinds.아이콘}) 모두 파일에 문서가 정한 속성 · 값(줄 번호 아닌 값으로 찾음)`, moved.length === 75 && kinds.설명 === 40 && kinds.긴이름 === 11 && kinds.아이콘 === 24 && missing.length === 0, missing.join(', '));
+    // v2.93.1: 끌기 손잡이 아이콘(공통 6절 — 아이콘 없이 잡는 손)과 그 설명 4곳을 지워 75 → 71(설명 40 → 36) — 문서 그 줄은 「지움(v2.93.1)」
+    check(`[129-1] 바꾼 ${moved.length}곳(설명 ${kinds.설명} · 긴 이름 ${kinds.긴이름} → data-tip-clip · 아이콘 버튼 ${kinds.아이콘}) 모두 파일에 문서가 정한 속성 · 값(줄 번호 아닌 값으로 찾음)`, moved.length === 71 && kinds.설명 === 36 && kinds.긴이름 === 11 && kinds.아이콘 === 24 && missing.length === 0, missing.join(', '));
     // 글자 없는 아이콘 버튼 24곳 — 화면 읽기 이름이 있다(공용 IconButton = label 필수 · 맨 button 은 aria-label 또는 안에 보이는 글자)
     const noName: string[] = [];
     const withText: string[] = [];
