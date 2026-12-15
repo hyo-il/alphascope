@@ -42,8 +42,11 @@ export default function Tabs<T extends string>({
             aria-selected={on}
             data-tip={t.title}
             onClick={() => onChange(t.id)}
-            /* 음수 여백(design:lint 허용 목록): 고른 탭 밑줄을 탭 줄 아래 테두리(1px) 위에 겹침 */
-            className={`relative -mb-px inline-flex items-center gap-1 whitespace-nowrap border-b-2 py-2 transition-colors ${text} ${TOUCH_HIT} ${
+            /*
+              음수 여백(design:lint 허용 목록): 고른 탭 밑줄을 탭 줄 아래 테두리(1px) 위에 겹침.
+              위 9 · 아래 7 — 밑줄 2px 만큼 위 여백을 1px 늘려 글이 탭 칸 가운데에 오게(공통 0절 가운데 맞춤 · 높이는 그대로 · v2.93.1)
+            */
+            className={`relative -mb-px inline-flex items-center gap-1 whitespace-nowrap border-b-2 pt-2.25 pb-1.75 transition-colors ${text} ${TOUCH_HIT} ${
               on ? 'border-text-primary font-medium text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary'
             }`}
           >
