@@ -211,7 +211,7 @@ const SESSIONS_8 = Array.from({ length: 8 }, (_, i) => ({
 /**
  * 업데이트 내역(163차) — 버전이 늘 때마다 줄이 하나 늘어 #root 전체를 견주면 매 차수 정답이 바뀐다.
  * 그래서 「제목 · 안내 글 자리」 + 「줄 모양 — 맨 앞을 뺀 줄에서 펼치는 줄 하나 · 펼치지 않는 한 줄(「보이는 변화 없음」) 하나, 이 차례로(클래스 · 가로 자리 · 폭 — 높이는 제목 길이에 따라 바뀌어 뺌)」
- * + 「맨 앞 줄의 NEW 배지」 + 「모든 버전이 보임(1280 은 10개로 자르지 않음)」 만 잰다. 앞 두 줄을 그대로 재면 새 버전이 어느 종류냐에 따라 매 차수 정답이 바뀐다(v2.92.7).
+ * + 「맨 앞 줄의 「지금 버전」 딱지(v2.93.0 — 옛 NEW)」 + 「모든 버전이 보임([더 보기] 없음 — v2.93.0 공통 8절)」 만 잰다. 앞 두 줄을 그대로 재면 새 버전이 어느 종류냐에 따라 매 차수 정답이 바뀐다(v2.92.7).
  */
 const CHANGELOG_COUNT = (fs.readFileSync(path.join(ROOT, 'src/data/changelog.ts'), 'utf8').match(/^ {4}version: 'v/gm) ?? []).length;
 const changelogSnap = (page: PageLike): Promise<string[]> =>
@@ -227,10 +227,10 @@ const changelogSnap = (page: PageLike): Promise<string[]> =>
       const r = el.getBoundingClientRect();
       out.push(`${el.tagName}|${cls(el)}|${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)}`);
     }
-    const badge = sections[0] ? [...sections[0].querySelectorAll('span')].find((el) => el.textContent === 'NEW') : undefined;
+    const badge = sections[0] ? [...sections[0].querySelectorAll('span')].find((el) => el.textContent === '지금 버전') : undefined;
     if (badge) {
       const r = badge.getBoundingClientRect();
-      out.push(`NEW|${cls(badge)}|${Math.round(r.x)},${Math.round(r.width)}`);
+      out.push(`지금 버전|${cls(badge)}|${Math.round(r.x)},${Math.round(r.width)}`);
     }
     const rest = sections.slice(1);
     const detailed = rest.find((s) => s.querySelector('button[aria-expanded]'));
@@ -620,7 +620,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     ],
   },
   {
-    // 163차(v2.88.0) — 설정(업데이트 내역 · 앱 기능 설정 기기 8대). v2.90.0(테마 9-3 P8 · P9) — 1280 도 업데이트 내역 10개 + [이전 버전 더 보기] · 앱 기능 설정은 왼쪽 묶음 [로그인] 을 눌러 기기 5대 + [더 보기]
+    // 163차(v2.88.0) — 설정(업데이트 내역 · 앱 기능 설정 기기 8대). v2.90.0(테마 9-3 P8 · P9) — 1280 도 업데이트 내역 10개 + [이전 버전 더 보기](v2.93.0 에 버전 목록 · 모두 보임으로 바뀜 — 공통 8절) · 앱 기능 설정은 왼쪽 묶음 [로그인] 을 눌러 기기 5대 + [더 보기]
     id: 'settings',
     from: { test: 'desktop:test', check: '[163-1]' },
     fixed: '2026-11-25T06:00:00.000Z',

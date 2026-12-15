@@ -7,20 +7,22 @@
  *   3 한 줄짜리와 단추 줄의 버전 글자 왼쪽 위치가 같음(boundingBox().x 차이 1px 안 — 1280 · 폰 함께 잼)
  *   4 기준(059ddff) → 작업 트리에서 server · python · db 바뀐 줄 0
  *   5 changelog.ts 에 v2.92.6 항목이 있음(맨 앞을 고정하지 않음 — 다음 버전이 앞에 붙어도 그대로 통과)
+ * v2.93.0 「꼭 지킬 동작」 6 — 새 모양(공통 화면틀 8절 · 1280 · 1440 · 폰 402):
+ *   맨 앞 = 「지금 버전」 딱지 하나 + 처음부터 펼침(다시 누르면 접힘) · 모든 버전이 보임([이전 버전 더 보기] 0) · 펼치는 줄 끝에 「N개」(바뀐 것 개수)
  * Vite + Playwright, `/api` 는 모두 `page.route` 가짜 — 서버 · 토스 호출 0. 요소는 역할 + 이름 · `data-testid` 로 찾는다.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { chromium, type Browser } from 'playwright';
 import { CHANGELOG } from '../src/data/changelog';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
+import { chasuDiff } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = 5207;
 const WEB = `http://127.0.0.1:${PORT}`;
 const BASE = '059ddff'; // v2.92.5
-const SIZES = [{ width: 1280, height: 1080 }, { width: 402, height: 874 }];
+const SIZES = [{ width: 1280, height: 1080 }, { width: 1440, height: 900 }, { width: 402, height: 874 }];
 const QUIET = 'v2.92.5';
 const DETAILED = ['v2.92.6', 'v2.92.4'];
 
@@ -36,8 +38,9 @@ function check(name: string, ok: boolean, detail = '') {
 
 // ── [v2.92.6-4] [v2.92.6-5] 소스 ──
 {
-  const diff = execFileSync('git', ['diff', BASE, '--', 'server', 'python', 'db'], { cwd: root, encoding: 'utf8' });
-  check(`[v2.92.6-4] ${BASE} → 작업 트리 server · python · db 바뀐 줄 0`, diff.trim() === '', diff.slice(0, 300));
+  // 그 차수 범위만(v2.93.0 — 뒤 차수가 서버를 바꿔도 v2.92.6 몫으로 세지 않음 · `chasuRange`)
+  const d = chasuDiff(root, { base: BASE, version: 'v2.92.6' }, [], ['server', 'python', 'db']);
+  check(`[v2.92.6-4] ${BASE} → v2.92.6 끝 server · python · db 바뀐 줄 0`, d.status === 0 && d.stdout.trim() === '', d.stdout.slice(0, 300) || d.stderr.trim());
   check('[v2.92.6-5] changelog.ts 에 v2.92.6 항목이 있음(맨 앞 고정 안 함)', CHANGELOG.some((e) => e.version === 'v2.92.6'), CHANGELOG[0]?.version);
   const quiet = CHANGELOG.find((e) => e.version === QUIET);
   check(`[v2.92.6-1] ${QUIET} 데이터 — 설명 '' · 목록 [] · 제목 「보이는 변화 없음 — 」 로 시작`, !!quiet && quiet.description === '' && quiet.changes.length === 0 && quiet.title.startsWith('보이는 변화 없음 — '));
@@ -103,6 +106,31 @@ try {
     const spread = Math.max(...Object.values(xs)) - Math.min(...Object.values(xs));
     check(`[v2.92.6-3] ${w}px 한 줄짜리와 단추 줄의 버전 글자 왼쪽 위치 같음(차이 ${spread.toFixed(2)}px · 1px 안)`, Number.isFinite(spread) && spread <= 1, JSON.stringify(xs));
 
+    // [v2.93.0-6] 새 모양 — 지금 버전 · 모두 보임 · 개수 · 맨 앞 펼침
+    {
+      const first = CHANGELOG[0];
+      const sections = await page.locator('[data-measure-skip] > section').count();
+      const more = await page.getByRole('button', { name: /이전 버전 더 보기/ }).count();
+      const badges = await page.getByText('지금 버전', { exact: true }).count();
+      const badgeInFirst = await page.locator('[data-measure-skip] > section').first().getByText('지금 버전', { exact: true }).count();
+      check(`[v2.93.0-6] ${w}px 모든 버전 보임(${sections} / ${CHANGELOG.length}) · [이전 버전 더 보기] 0 · 「지금 버전」 딱지 하나(맨 앞 줄)`, sections === CHANGELOG.length && more === 0 && badges === 1 && badgeInFirst === 1, JSON.stringify({ sections, more, badges, badgeInFirst }));
+      const fb = page.getByRole('button', { name: new RegExp(first.version.replace(/\./g, '\\.')) }).first();
+      const f0 = await fb.getAttribute('aria-expanded');
+      const firstShown = first.changes.length ? await page.getByText(first.changes[0], { exact: true }).isVisible().catch(() => false) : true;
+      await fb.click();
+      const f1 = await fb.getAttribute('aria-expanded');
+      await fb.click();
+      const f2 = await fb.getAttribute('aria-expanded');
+      check(`[v2.93.0-6] ${w}px 맨 앞(${first.version}) 처음부터 펼침 · 바뀐 것 보임 · 누르면 접힘 · 다시 누르면 펼침`, f0 === 'true' && firstShown && f1 === 'false' && f2 === 'true', JSON.stringify({ f0, firstShown, f1, f2 }));
+      const d = CHANGELOG.slice(1).find((e) => e.changes.length > 0)!; // 바뀐 것 목록이 있는 첫 지난 버전
+      const row = page.getByRole('button', { name: new RegExp(d.version.replace(/\./g, '\\.')) }).first();
+      const rowText = (await row.innerText()).replace(/\s+/g, ' ');
+      check(`[v2.93.0-6] ${w}px 펼치는 줄 = 버전 · 날짜 · 바뀐 것 개수(「${rowText}」)`, rowText.includes(d.version) && rowText.includes(d.date) && rowText.includes(`${d.changes.length}개`), rowText);
+      if (w < 1280) {
+        const h = (await row.boundingBox())?.height ?? 0;
+        check(`[v2.93.0-6] ${w}px 폰 줄 높이 44 이상(${h})`, h >= 44, String(h));
+      }
+    }
     check(`${w}px 화면 오류 0`, errors.length === 0, errors.join(' | '));
     await ctx.close();
   }

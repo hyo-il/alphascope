@@ -149,11 +149,8 @@ const near = (a: number, b: number) => Math.abs(a - b) <= 1;
 const SCROLLER = '[data-test-scroller]';
 const markScroller = (page: Page) =>
   page.evaluate(async () => {
-    // 업데이트 내역 [이전 버전 더 보기] 를 여러 번 눌러 긴 화면으로
-    for (let i = 0; i < 4; i++) {
-      document.querySelector<HTMLElement>('[data-testid="changelog-more"]')?.click();
-      await new Promise((r) => setTimeout(r, 150));
-    }
+    // 업데이트 내역은 모든 버전이 처음부터 보여 긴 화면(v2.93.0 — [더 보기] 없음)
+    await new Promise((r) => setTimeout(r, 150));
     const el = [...document.querySelectorAll<HTMLElement>('[data-main-content] *')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight * 2);
     el?.setAttribute('data-test-scroller', '');
   });
