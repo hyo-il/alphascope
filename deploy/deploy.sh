@@ -104,8 +104,9 @@ done
 TOKEN_APP="toss-token"
 if pm2 describe "$TOKEN_APP" >/dev/null 2>&1; then
   if [ "$OLD" != "$NEW" ] && git diff --name-only "$OLD" "$NEW" | grep -q '^tossToken/'; then
-    echo "  토큰 관리 코드(tossToken/)가 바뀌어 $TOKEN_APP 도 다시 켭니다."
-    pm2 restart "$TOKEN_APP"
+    echo "  토큰 관리 코드(tossToken/)가 바뀌어 $TOKEN_APP 도 다시 켭니다(pm2 설정 파일의 env 그대로 — 표시 TOSS_TOKEN_MANAGER)."
+    # 이름만으로 restart 하면 pm2 에 저장된 옛 env 를 써서 표시가 빠질 수 있다 — 설정 파일 + --update-env 로 그 이름만(v2.93.2)
+    pm2 restart "$ECO" --only "$TOKEN_APP" --update-env
   fi
 else
   echo "  알림: pm2 에 $TOKEN_APP 이 없습니다 — 켜지 않습니다(처음 켜기는 deploy/README.md 「토스 토큰 관리」)."

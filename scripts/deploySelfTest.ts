@@ -20,7 +20,7 @@
  * 12. 자리 한 곳(v2.61.3 deploy/paths.sh) — 모든 배포 스크립트가 같은 APP_DIR · 박힌 옛 경로(~/alphascope · /home/ubuntu) 없음
  * 13. ecosystem.config.cjs — 다른 자리에 두어도 cwd · venv 경로가 그 자리를 따라감
  * 14. backup-db.sh — 서버가 연 WAL DB 에서도 온전한 사본(실제 SQLite) · integrity_check · 실패하면 사본 지움 · 성공했을 때만 30일 넘은 것 지움
- * 16. 토스 토큰 관리(v2.92.4) — toss-token 은 tossToken/ 이 바뀐 배포에서만 restart · pm2 에 없으면 켜지 않음 · 공용 자리가 있을 때만 안내문(README.md 600) 복사
+ * 16. 토스 토큰 관리(v2.92.4) — toss-token 은 tossToken/ 이 바뀐 배포에서만 restart(pm2 설정 파일 · --update-env — v2.93.2) · pm2 에 없으면 켜지 않음 · 공용 자리가 있을 때만 안내문(README.md 600) 복사
  * 17. 배포 다시 설치 줄이기(v2.93.1 · 공통 구조 12절) — lock · Node 같음 → 「지난 설치 씀」(npm install 0) · 다름 → 「다시 설치함」(Node 가 다르면 npm rebuild) ·
  *     가져온 설치로 빌드 실패 → 다시 설치 한 번 + 다시 빌드 · 그래도 실패면 멈춤(복사 · 재시작 0) · 끝 줄에 초 · 기록은 빌드 성공 뒤에만
  * (9 · 15 는 비워 둠 — 한 번 쓰고 끝난 스크립트의 시험이었다 · 137차에 스크립트와 함께 지움)
@@ -1070,7 +1070,9 @@ console.log('━━━ 16. 토스 토큰 관리(toss-token) — tossToken/ 이 �
   const other = runDeploy({ existing: withToken, homeDeploy: 'same', changed: ['server/index.ts', 'docs/토스토큰공유.md'] });
   check('tossToken/ 밖만 바뀜 — toss-token 다시 켜기 0', other.code === 0 && restarts(other) === APPS.map((n) => `pm2 restart ${n}`).join(','), restarts(other) + other.out);
   const tok = runDeploy({ existing: withToken, homeDeploy: 'same', changed: ['server/index.ts', 'tossToken/manager.ts'] });
-  check('tossToken/ 이 바뀜 — AlphaScope 두 이름 + pm2 restart toss-token(그 이름만)', tok.code === 0 && restarts(tok) === [...APPS.map((n) => `pm2 restart ${n}`), 'pm2 restart toss-token'].join(','), restarts(tok) + tok.out);
+  const tokCalls = pm2Changes(tok);
+  check('tossToken/ 이 바뀜 — AlphaScope 두 이름 + toss-token 은 pm2 설정 파일로 그 이름만 다시 켬(--update-env · 표시 env · v2.93.2)',
+    tok.code === 0 && tokCalls.slice(0, -1).join(',') === APPS.map((n) => `pm2 restart ${n}`).join(',') && /^pm2 restart \S*deploy\/ecosystem\.config\.cjs --only toss-token --update-env$/.test(tokCalls.at(-1) ?? ''), restarts(tok) + tok.out);
   const none = runDeploy({ existing: APPS, homeDeploy: 'same', changed: ['tossToken/manager.ts'] });
   check('pm2 에 toss-token 없음 — 켜지 않고(start 0) 안내 한 줄', none.code === 0 && !pm2Calls(none).some((l) => /^pm2 (restart|start)\b.*toss-token/.test(l)) && /알림: pm2 에 toss-token 이 없습니다 — 켜지 않습니다/.test(none.out), none.out);
   check('공용 자리 없음 — 안내문 복사 0(자리를 만들지 않음)', same.commonReadme === null);

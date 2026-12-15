@@ -14,8 +14,9 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { REFRESH_MARGIN_MS, REQUEST_FILE, STATUS_FILE, TOKEN_FILE, readStatus, readToken, writeJsonAtomic } from '../tossToken/files';
+import { MANAGER_FLAG, MANAGER_FLAG_ON } from '../tossToken/guard';
 import { readKeyFile, type TossKey } from '../tossToken/issue';
 import { BACKOFF_BASE_MS, REQUEST_MIN_GAP_MS, TokenManager } from '../tossToken/manager';
 import { createTokenReader } from '../tossToken/reader';
@@ -246,9 +247,14 @@ const procOut: string[] = [];
   const keyFile = path.join(tmpRoot, 'key.env');
   fs.writeFileSync(keyFile, `TOSS_CLIENT_ID=${FAKE_ID}\nTOSS_CLIENT_SECRET=${FAKE_SECRET}\nTOSS_BASE_URL=${KEY.baseUrl}\n`, { mode: 0o600 });
   check('readKeyFile — 600 키 파일 읽음(값은 찍지 않음)', readKeyFile(keyFile).clientId === FAKE_ID);
-  const env = { PATH: process.env.PATH ?? '', HOME: tmpRoot, TOSS_COMMON_DIR: dir, TOSS_KEY_FILE: keyFile, TOSS_TOKEN_POLL_MS: '200' };
+  // 맥에서는 main.ts 가 켜지지 않는다(tossToken/guard.ts · v2.93.2) — 이 절만 「리눅스인 척」 하는 앞 import(시험 임시 폴더) + pm2 표시로 띄운다.
+  // 가짜 토스(127.0.0.1)로만 발급한다 — 맥 · 표시 없음 막기는 `tossguard:test` 가 본다.
+  const pretendLinux = path.join(tmpRoot, 'pretend-linux.mjs');
+  fs.writeFileSync(pretendLinux, "Object.defineProperty(process, 'platform', { value: 'linux' });\n");
+  const mainArgs = ['--import', pathToFileURL(pretendLinux).href, path.join(root, 'tossToken/main.ts')];
+  const env = { PATH: process.env.PATH ?? '', HOME: tmpRoot, TOSS_COMMON_DIR: dir, TOSS_KEY_FILE: keyFile, TOSS_TOKEN_POLL_MS: '200', [MANAGER_FLAG]: MANAGER_FLAG_ON };
   const startProc = () => {
-    const p = spawn(tsx, [path.join(root, 'tossToken/main.ts')], { cwd: tmpRoot, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(tsx, mainArgs, { cwd: tmpRoot, env, stdio: ['ignore', 'pipe', 'pipe'] });
     p.stdout.on('data', (c) => procOut.push(String(c)));
     p.stderr.on('data', (c) => procOut.push(String(c)));
     return p;
@@ -274,7 +280,7 @@ const procOut: string[] = [];
   await stop(p2);
 
   fs.chmodSync(keyFile, 0o644);
-  const bad = spawnSync(tsx, [path.join(root, 'tossToken/main.ts')], { cwd: tmpRoot, env, encoding: 'utf8', timeout: 60_000 });
+  const bad = spawnSync(tsx, mainArgs, { cwd: tmpRoot, env, encoding: 'utf8', timeout: 60_000 });
   procOut.push(bad.stdout, bad.stderr);
   check('키 파일 권한 644 — 시작하지 않음(종료 1 · 안내) · 발급 0', bad.status === 1 && bad.stderr.includes('권한이 600 이 아닙니다') && calls === c0 + 1, `${bad.status}`);
 }

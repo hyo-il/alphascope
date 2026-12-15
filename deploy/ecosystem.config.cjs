@@ -30,6 +30,9 @@ module.exports = {
       cwd: APP_DIR,
       script: 'npx',
       args: 'tsx tossToken/main.ts',
+      // 표시(v2.93.2) — 이것이 없거나 맥이면 tossToken/main.ts 는 발급하지 않고 바로 끝난다(tossToken/guard.ts).
+      // pm2 restart 만으로는 새 env 가 들어가지 않는다 — 이 파일로 다시 켠다(deploy.sh · deploy/README.md 「토스 토큰 관리」).
+      env: { TOSS_TOKEN_MANAGER: 'on' },
       watch: false
     }
   ]
