@@ -80,8 +80,8 @@ const EARNINGS_WARN_DAYS = 14;
 /** `line`(폰 · v2.85.0 · 점검 80) — 봉 단추 줄 아래 폭 전체 한 줄(말줄임 없이 · 봉 단추 옆에서 4줄로 꺾이던 것) */
 function EarningsLine({ info, symbol, line = false }: { info: NextEarnings | null | undefined; symbol: string; line?: boolean }) {
   const at = line ? ' basis-full whitespace-nowrap' : '';
-  if (info === undefined) return <p className={`text-caption text-text-muted${at}`} data-earnings-line>실적일 확인 중…</p>;
-  if (!info || !info.date || info.daysUntil == null) return <p className={`text-caption text-text-muted/70${at}`} data-earnings-line>실적일 정보 없음</p>;
+  if (info === undefined) return <p className={'text-caption text-text-muted' + at} data-earnings-line>실적일 확인 중…</p>;
+  if (!info || !info.date || info.daysUntil == null) return <p className={'text-caption text-text-muted/70' + at} data-earnings-line>실적일 정보 없음</p>;
   const when = info.daysUntil === 0 ? '오늘' : `D−${info.daysUntil}`;
   const soon = info.daysUntil <= EARNINGS_WARN_DAYS;
   return (

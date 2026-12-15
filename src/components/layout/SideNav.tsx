@@ -275,7 +275,7 @@ export default function SideNav({
             onClick={onOpenWatch}
             data-tip="관심 목록"
             aria-label="관심 목록"
-            className={`${onOpenSearch ? '' : 'mt-auto '}flex w-full flex-col items-center gap-0.5 border-l-2 border-transparent ${PAD_RAIL_PAD} text-text-muted transition-colors hover:bg-bg-tertiary/60 hover:text-text-primary`}
+            className={`${onOpenSearch ? 'flex' : 'mt-auto flex'} w-full flex-col items-center gap-0.5 border-l-2 border-transparent ${PAD_RAIL_PAD} text-text-muted transition-colors hover:bg-bg-tertiary/60 hover:text-text-primary`}
           >
             <Star {...ICON_LG} />
             <span className="text-caption leading-tight">관심</span>
@@ -324,7 +324,7 @@ export default function SideNav({
           onClick={goHome}
           data-tip="홈으로"
           aria-label="홈으로"
-          className={`${touchRows ? 'h-11 ' : ''}flex min-w-0 items-center gap-1.5 text-sm font-semibold text-text-primary transition-opacity hover:opacity-80`}
+          className={`${touchRows ? 'h-11 flex' : 'flex'} min-w-0 items-center gap-1.5 text-sm font-semibold text-text-primary transition-opacity hover:opacity-80`}
         >
           <span className="text-accent">
             <LogoMark size={18} />

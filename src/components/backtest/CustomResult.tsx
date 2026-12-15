@@ -111,7 +111,7 @@ function Row({ head, help, cells, hold, mode, names }: { head: string; help?: st
       </StackRow>
     );
   return (
-    <tr className={`border-b border-border/30 align-top${mode === 'desk' ? ' h-10' : ''}`}>
+    <tr className={mode === 'desk' ? 'border-b border-border/30 align-top h-10' : 'border-b border-border/30 align-top'}>
       {/* 행 머리는 폭을 정하고 줄바꿈을 허용한다 · 1280 이상은 160 고정(테마 9-3 P7 — 방법 칸이 같은 폭으로 이어 붙게) */}
       <th scope="row" className={mode === 'pad' ? `w-52 min-w-52 py-2 pr-3 text-left font-normal text-text-muted ${ROW_HEAD_TOUCH}` : `w-40 min-w-40 py-2 pr-3 text-left font-normal text-text-muted ${ROW_HEAD_TOUCH}`}>
         {head}
@@ -167,7 +167,7 @@ function SymbolTable({ result }: { result: BacktestConditionResult }) {
         </thead>
         <tbody>
           {rows.map((x) => (
-            <tr key={x.symbol} className={`border-b border-border/30${desk ? ' h-10' : ''}`}>
+            <tr key={x.symbol} className={desk ? 'border-b border-border/30 h-10' : 'border-b border-border/30'}>
               <td className="py-1.5">
                 <StockName symbol={x.symbol} name={x.name} size="sm" />
                 <span className="block text-text-muted">{x.sector ?? '분야 미확인'}</span>
