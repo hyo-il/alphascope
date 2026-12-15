@@ -32,6 +32,7 @@ const pct = (v: number | null | undefined) => (v == null ? '—' : `${formatSign
 const pp = (v: number | null | undefined) => (v == null ? '—' : `${formatSigned(v, 2)}%p`);
 const tone = (v: number | null | undefined) => changeColor(v);
 const mddTone = (v: number | null | undefined) => (shownSign(v) < 0 ? 'text-bearish' : '');
+/** Profit Factor 1 미만 빨강 — 부호 없는 숫자라 빨강 뜻 표시 `data-tone="down"`(손해 쪽)을 함께 단다(design:check 빨강 규칙 · v2.93.2) */
 const pfTone = (v: number | null | undefined) => (v == null ? '' : v >= 1 ? 'text-bullish' : 'text-bearish');
 const when = (iso: string) => formatDateTime(iso);
 /** 가장 나쁜 종목 — 이름은 줄바꿈될 수 있지만 숫자는 이름 끝에 붙어 다닌다(숫자만 다음 줄로 떨어지지 않게) */
@@ -306,7 +307,7 @@ export default function CustomResult({
       head="Profit Factor (번 돈 ÷ 잃은 돈)"
       help={PF_HELP}
       cells={cs.map((c) =>
-        c.summary.profitFactor != null ? <span className={pfTone(c.summary.profitFactor)}>{c.summary.profitFactor.toFixed(2)}</span> : c.summary.profitFactorNote ? `— (${c.summary.profitFactorNote})` : '—',
+        c.summary.profitFactor != null ? <span className={pfTone(c.summary.profitFactor)} data-tone={c.summary.profitFactor < 1 ? 'down' : undefined}>{c.summary.profitFactor.toFixed(2)}</span> : c.summary.profitFactorNote ? `— (${c.summary.profitFactorNote})` : '—',
       )}
       hold="—"
       mode={mode}

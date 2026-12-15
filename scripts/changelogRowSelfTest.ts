@@ -114,14 +114,21 @@ try {
       const badges = await page.getByText('지금 버전', { exact: true }).count();
       const badgeInFirst = await page.locator('[data-measure-skip] > section').first().getByText('지금 버전', { exact: true }).count();
       check(`[v2.93.0-6] ${w}px 모든 버전 보임(${sections} / ${CHANGELOG.length}) · [이전 버전 더 보기] 0 · 「지금 버전」 딱지 하나(맨 앞 줄)`, sections === CHANGELOG.length && more === 0 && badges === 1 && badgeInFirst === 1, JSON.stringify({ sections, more, badges, badgeInFirst }));
-      const fb = page.getByRole('button', { name: new RegExp(first.version.replace(/\./g, '\\.')) }).first();
-      const f0 = await fb.getAttribute('aria-expanded');
-      const firstShown = first.changes.length ? await page.getByText(first.changes[0], { exact: true }).isVisible().catch(() => false) : true;
-      await fb.click();
-      const f1 = await fb.getAttribute('aria-expanded');
-      await fb.click();
-      const f2 = await fb.getAttribute('aria-expanded');
-      check(`[v2.93.0-6] ${w}px 맨 앞(${first.version}) 처음부터 펼침 · 바뀐 것 보임 · 누르면 접힘 · 다시 누르면 펼침`, f0 === 'true' && firstShown && f1 === 'false' && f2 === 'true', JSON.stringify({ f0, firstShown, f1, f2 }));
+      const fb = page.getByRole('button', { name: new RegExp(first.version.replace(/\./g, '\\.')) });
+      if (!first.description && first.changes.length === 0) {
+        // 맨 앞이 「보이는 변화 없음」 한 줄짜리(v2.92.6 — 단추 없음)면 펼칠 것이 없다 — 단추 0 · 제목 글 보임 · 「지금 버전」 딱지는 위에서 봄
+        const nBtn = await fb.count();
+        const titleShown = await page.getByText(first.title, { exact: true }).first().isVisible().catch(() => false);
+        check(`[v2.93.0-6] ${w}px 맨 앞(${first.version})은 한 줄짜리 — 단추 0 · 「보이는 변화 없음 — …」 글 보임`, nBtn === 0 && titleShown, JSON.stringify({ nBtn, titleShown }));
+      } else {
+        const f0 = await fb.first().getAttribute('aria-expanded');
+        const firstShown = first.changes.length ? await page.getByText(first.changes[0], { exact: true }).isVisible().catch(() => false) : true;
+        await fb.first().click();
+        const f1 = await fb.first().getAttribute('aria-expanded');
+        await fb.first().click();
+        const f2 = await fb.first().getAttribute('aria-expanded');
+        check(`[v2.93.0-6] ${w}px 맨 앞(${first.version}) 처음부터 펼침 · 바뀐 것 보임 · 누르면 접힘 · 다시 누르면 펼침`, f0 === 'true' && firstShown && f1 === 'false' && f2 === 'true', JSON.stringify({ f0, firstShown, f1, f2 }));
+      }
       const d = CHANGELOG.slice(1).find((e) => e.changes.length > 0)!; // 바뀐 것 목록이 있는 첫 지난 버전
       const row = page.getByRole('button', { name: new RegExp(d.version.replace(/\./g, '\\.')) }).first();
       const rowText = (await row.innerText()).replace(/\s+/g, ' ');

@@ -12,7 +12,7 @@
  * 4. 시험 서버 환경(`scripts/lib/testServerEnv.ts`)이 진짜 토스 주소 · 진짜 공용 토큰 자리를 가리키지 않음 · 서버를 띄우는 시험은 모두 그 스위치를 펼침
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
-import { TEST_SERVER_SWITCHES, TEST_TOSS_ENV } from './lib/testServerEnv';
+import { TEST_SERVER_SWITCHES, testTossEnv } from './lib/testServerEnv';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -139,7 +139,7 @@ getDb().prepare(`DELETE FROM auth_sessions`).run();
 /** 시험 서버 env — 스위치는 그대로 · 토스 칸만 이 시험이 정한다(셈 서버) */
 function serverEnv(port: number, toss: Record<string, string | undefined>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, API_PORT: String(port), INDICATORS_PORT: process.env.INDICATORS_PORT ?? '5002', ...TEST_SERVER_SWITCHES };
-  for (const k of Object.keys(TEST_TOSS_ENV)) delete env[k];
+  for (const k of Object.keys(testTossEnv({}))) delete env[k];
   for (const [k, v] of Object.entries(toss)) if (v !== undefined) env[k] = v;
   return env;
 }
@@ -289,7 +289,7 @@ console.log('━━━ 4. 시험 서버 환경 — 진짜 토스 주소 · 진�
       return '';
     }
   };
-  const s = TEST_SERVER_SWITCHES as Record<string, string>;
+  const s = { ...TEST_SERVER_SWITCHES } as Record<string, string>;
   check('가짜 토스 없이 — 모의(TOSS_TOKEN_SOURCE 빈 값) · 주소 127.0.0.1 · 진짜 공용 자리 아님 · 없는 자리 · 키 빈 값',
     s.TOSS_TOKEN_SOURCE === '' && host(s.TOSS_BASE_URL) === '127.0.0.1' && !realHost.test(host(s.TOSS_BASE_URL)) && path.resolve(s.TOSS_COMMON_DIR) !== REAL_COMMON && !fs.existsSync(s.TOSS_COMMON_DIR) && s.TOSS_CLIENT_ID === '' && s.TOSS_CLIENT_SECRET === '',
     JSON.stringify({ src: s.TOSS_TOKEN_SOURCE, base: s.TOSS_BASE_URL, dir: s.TOSS_COMMON_DIR }));
