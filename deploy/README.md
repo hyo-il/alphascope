@@ -20,6 +20,7 @@ export ORACLE_HOST=<사용자@주소>
 바로가기가 하는 일(코드 `npm run deploy` = `scripts/deployRemote.ts`): `ssh -i $ORACLE_SSH_KEY $ORACLE_HOST '~/projects/alphascope/scripts/deploy.sh'` — 지금까지 손으로 치던 한 줄과 같습니다. 접속 정보는 셸 환경 변수로만 받고 파일에 적지 않습니다. 시험 `npm run deployremote:test`.
 
 받기 → 설치 → 빌드 → 화면을 `/var/www/alphascope` 로 복사 + nginx 다시 읽기 → pm2 `alphascope-api` · `alphascope-indicators` 재시작 → API·화면 확인 순서로 돕니다.
+설치는 `package-lock.json` 과 `node -v` 가 지난 배포(`~/projects/alphascope/install-stamp`)와 같으면 건너뛰고 지난 설치를 그대로 씁니다(다르면 다시 설치 · Node 가 바뀌면 네이티브 꾸러미도 다시 만듦 · 지난 설치로 빌드가 실패하면 한 번 다시 설치). 끝 줄 「완료: … · N초(설치 · 빌드) · 다시 설치함 / 지난 설치 씀」 을 보면 됩니다.
 토스 토큰 관리 `toss-token` 은 그 코드(`tossToken/`)가 바뀐 배포에서만 다시 켭니다(아래 「토스 토큰 관리」).
 빌드가 실패하면 복사하지 않으므로 예전 화면이 그대로 남습니다. 화면만 바뀌어도 이 배포가 필요합니다.
 `~/projects/alphascope/scripts/deploy.sh` 는 저장소 `deploy/deploy.sh` 의 **복사본**입니다(오라클 자리는 모두 `deploy/paths.sh` 한 곳 — v2.61.3). 받은 코드에서 배포 스크립트가 바뀌었으면 끝에 「배포 스크립트가 바뀌었습니다」 가 나옵니다(돌고 있는 스크립트는 덮어쓰지 않습니다) — 그때 아래 한 줄로 바꿉니다.

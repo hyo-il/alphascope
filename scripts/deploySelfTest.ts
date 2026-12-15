@@ -21,6 +21,8 @@
  * 13. ecosystem.config.cjs — 다른 자리에 두어도 cwd · venv 경로가 그 자리를 따라감
  * 14. backup-db.sh — 서버가 연 WAL DB 에서도 온전한 사본(실제 SQLite) · integrity_check · 실패하면 사본 지움 · 성공했을 때만 30일 넘은 것 지움
  * 16. 토스 토큰 관리(v2.92.4) — toss-token 은 tossToken/ 이 바뀐 배포에서만 restart · pm2 에 없으면 켜지 않음 · 공용 자리가 있을 때만 안내문(README.md 600) 복사
+ * 17. 배포 다시 설치 줄이기(v2.93.1 · 공통 구조 12절) — lock · Node 같음 → 「지난 설치 씀」(npm install 0) · 다름 → 「다시 설치함」(Node 가 다르면 npm rebuild) ·
+ *     가져온 설치로 빌드 실패 → 다시 설치 한 번 + 다시 빌드 · 그래도 실패면 멈춤(복사 · 재시작 0) · 끝 줄에 초 · 기록은 빌드 성공 뒤에만
  * (9 · 15 는 비워 둠 — 한 번 쓰고 끝난 스크립트의 시험이었다 · 137차에 스크립트와 함께 지움)
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -30,6 +32,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import BetterSqlite from 'better-sqlite3';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -164,6 +167,15 @@ fi
 exit 0
 `;
 
+/** npm — 적고 끝(0) · FAKE_BUILD_FAIL=first 면 처음 `npm run build` 한 번만 실패 · always 면 늘 실패 */
+const FAKE_NPM = `#!/bin/bash
+echo "npm $*" >> "$FAKE_LOG"
+if [ "$1 $2" = "run build" ] && [ -n "\${FAKE_BUILD_FAIL:-}" ]; then
+  if [ "$FAKE_BUILD_FAIL" = "always" ] || [ ! -f "$FAKE_LOG.build" ]; then touch "$FAKE_LOG.build"; echo "시험용 빌드 실패" >&2; exit 1; fi
+fi
+exit 0
+`;
+
 /** 가짜 명령을 bin 폴더에 쓴다 */
 function writeFakes(bin: string): void {
   const fakes: Record<string, string> = {
@@ -172,7 +184,7 @@ function writeFakes(bin: string): void {
     curl: FAKE_CURL,
     sudo: FAKE_SUDO,
     nginx: FAKE_NGINX,
-    npm: fakeLogOnly('npm'),
+    npm: FAKE_NPM,
     rsync: fakeLogOnly('rsync'),
     sleep: fakeLogOnly('sleep'),
     systemctl: fakeLogOnly('systemctl'),
@@ -197,10 +209,21 @@ interface RunResult {
   homeDeployBefore: string;
   /** 공용 자리 README.md(배포가 복사) — 없으면 null */
   commonReadme: { same: boolean; mode: number } | null;
+  /** 배포가 끝난 뒤 설치 기록(install-stamp) — 없으면 null */
+  stamp: string | null;
 }
 
 /** deploy.sh 를 임시 HOME 에서 돌린다 */
-function runDeploy(opts: { existing: string[]; homeDeploy: 'same' | 'old'; from?: 'app' | 'scripts'; changed?: string[]; commonToss?: boolean }): RunResult {
+function runDeploy(opts: {
+  existing: string[];
+  homeDeploy: 'same' | 'old';
+  from?: 'app' | 'scripts';
+  changed?: string[];
+  commonToss?: boolean;
+  /** 설치 상태 — lock 내용 · node_modules 있음 · 지난 설치 기록(install-stamp) 한 줄 */
+  install?: { lock?: string; nodeModules?: boolean; stamp?: string };
+  buildFail?: 'first' | 'always';
+}): RunResult {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'alphascope-deploytest-'));
   try {
     const bin = path.join(tmp, 'bin');
@@ -210,6 +233,10 @@ function runDeploy(opts: { existing: string[]; homeDeploy: 'same' | 'old'; from?
     fs.mkdirSync(path.join(projIn(tmp), 'scripts'));
     fs.cpSync(DEPLOY_DIR, path.join(app, 'deploy'), { recursive: true });
     fs.mkdirSync(path.join(app, 'docs'));
+    if (opts.install?.lock != null) fs.writeFileSync(path.join(app, 'package-lock.json'), opts.install.lock);
+    if (opts.install?.nodeModules) fs.mkdirSync(path.join(app, 'node_modules'));
+    const stampPath = path.join(projIn(tmp), 'install-stamp');
+    if (opts.install?.stamp != null) fs.writeFileSync(stampPath, `${opts.install.stamp}\n`);
     fs.copyFileSync(path.join(root, 'docs', '토스토큰공유.md'), path.join(app, 'docs', '토스토큰공유.md'));
     const commonToss = path.join(tmp, 'projects', '_common', 'toss');
     if (opts.commonToss) fs.mkdirSync(commonToss, { recursive: true, mode: 0o700 });
@@ -231,6 +258,7 @@ function runDeploy(opts: { existing: string[]; homeDeploy: 'same' | 'old'; from?
         FAKE_LOG: logPath,
         FAKE_PM2_EXISTING: opts.existing.join(' '),
         ...(opts.changed ? { FAKE_CHANGED: opts.changed.join('\n') } : {}),
+        ...(opts.buildFail ? { FAKE_BUILD_FAIL: opts.buildFail } : {}),
         LANG: 'en_US.UTF-8',
       },
       timeout: 30_000,
@@ -244,6 +272,7 @@ function runDeploy(opts: { existing: string[]; homeDeploy: 'same' | 'old'; from?
       commonReadme: fs.existsSync(path.join(commonToss, 'README.md'))
         ? { same: fs.readFileSync(path.join(commonToss, 'README.md'), 'utf8') === fs.readFileSync(path.join(root, 'docs', '토스토큰공유.md'), 'utf8'), mode: fs.statSync(path.join(commonToss, 'README.md')).mode & 0o777 }
         : null,
+      stamp: fs.existsSync(stampPath) ? fs.readFileSync(stampPath, 'utf8').trim() : null,
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -1051,6 +1080,47 @@ console.log('━━━ 16. 토스 토큰 관리(toss-token) — tossToken/ 이 �
   check('paths.sh COMMON_TOSS_DIR = ~/projects/_common/toss', paths.stdout.trim() === '/h/projects/_common/toss', paths.stdout);
   const r = spawnSync('/bin/bash', ['-n', path.join(DEPLOY_DIR, 'check-toss-token.sh')], { encoding: 'utf8' });
   check('bash -n deploy/check-toss-token.sh 통과', r.status === 0, r.stderr);
+}
+
+console.log('━━━ 17. 배포 다시 설치 줄이기 — lock · Node 같음 → 지난 설치 씀 · 다름 → 다시 설치함 · 빌드 실패 → 다시 설치 한 번');
+{
+  const LOCK = '{"name":"alphascope","lockfileVersion":3}\n';
+  const hash = createHash('sha256').update(LOCK).digest('hex');
+  const node = process.version;
+  const stamp = `${hash} ${node}`;
+  const installs = (r: RunResult) => r.log.filter((l) => /^npm (install|ci|rebuild)\b/.test(l));
+  const builds = (r: RunResult) => r.log.filter((l) => l === 'npm run build').length;
+  const endLine = (r: RunResult) => r.out.split('\n').find((l) => l.startsWith('완료: ')) ?? '';
+  const SECS = /^완료: \S+ → \S+ · \d+초\(설치 \d+초 · 빌드 \d+초\) · /;
+
+  const same = runDeploy({ existing: APPS, homeDeploy: 'same', install: { lock: LOCK, nodeModules: true, stamp } });
+  check('[3] lock · Node 같음 → 설치 0 · 빌드 1 · 성공', same.code === 0 && installs(same).length === 0 && builds(same) === 1, `${installs(same).join(' | ')}\n${same.out}`);
+  check('[3] 같음 → 끝 줄에 초 · 「지난 설치 씀」', SECS.test(endLine(same)) && endLine(same).endsWith('· 지난 설치 씀'), endLine(same));
+  check('[3] 같음 → 기록 그대로', same.stamp === stamp, String(same.stamp));
+
+  const lockChanged = runDeploy({ existing: APPS, homeDeploy: 'same', install: { lock: LOCK, nodeModules: true, stamp: `${'0'.repeat(64)} ${node}` } });
+  check('[3] lock 다름 → npm install 한 번(Node 같아 rebuild 0) · 「다시 설치함」 · 기록 새로', lockChanged.code === 0 && installs(lockChanged).join(',') === 'npm install --no-audit --no-fund' && SECS.test(endLine(lockChanged)) && endLine(lockChanged).endsWith('· 다시 설치함') && lockChanged.stamp === stamp, `${installs(lockChanged).join(' | ')} / ${endLine(lockChanged)} / ${lockChanged.stamp}`);
+
+  const nodeChanged = runDeploy({ existing: APPS, homeDeploy: 'same', install: { lock: LOCK, nodeModules: true, stamp: `${hash} v0.0.1` } });
+  check('[3] Node 다름 → npm install + npm rebuild(네이티브 꾸러미) · 「다시 설치함」 · 알림 줄', nodeChanged.code === 0 && installs(nodeChanged).join(',') === 'npm install --no-audit --no-fund,npm rebuild' && endLine(nodeChanged).endsWith('· 다시 설치함') && /Node 버전이 지난 설치와 달라\(v0\.0\.1 → /.test(nodeChanged.out), `${installs(nodeChanged).join(' | ')} / ${endLine(nodeChanged)}`);
+
+  const noModules = runDeploy({ existing: APPS, homeDeploy: 'same', install: { lock: LOCK, nodeModules: false, stamp } });
+  check('[3] 기록은 같아도 node_modules 없음 → 다시 설치함', noModules.code === 0 && installs(noModules).length >= 1 && endLine(noModules).endsWith('· 다시 설치함'), endLine(noModules));
+
+  const first = runDeploy({ existing: APPS, homeDeploy: 'same', install: { lock: LOCK, nodeModules: true } });
+  check('[3] 처음 배포(기록 없음) → 다시 설치함 · 기록을 남김', first.code === 0 && installs(first).length >= 1 && endLine(first).endsWith('· 다시 설치함') && first.stamp === stamp, `${endLine(first)} / ${first.stamp}`);
+
+  const broken = runDeploy({ existing: APPS, homeDeploy: 'same', install: { lock: LOCK, nodeModules: true, stamp }, buildFail: 'first' });
+  check('[3] 가져온 설치로 빌드 실패 → 다시 설치 한 번 · 다시 빌드 · 성공 · 끝 줄에 까닭', broken.code === 0 && installs(broken).length === 1 && builds(broken) === 2 && endLine(broken).endsWith('· 다시 설치함(지난 설치로 빌드 실패)') && broken.stamp === stamp, `${installs(broken).join(' | ')} / 빌드 ${builds(broken)} / ${endLine(broken)}`);
+
+  const dead = runDeploy({ existing: APPS, homeDeploy: 'same', install: { lock: LOCK, nodeModules: true, stamp: `${'0'.repeat(64)} ${node}` }, buildFail: 'always' });
+  check('[3] 다시 설치한 빌드가 실패 → 그 자리에서 멈춤(빌드 1번 · 화면 복사 · pm2 재시작 0) · 기록 안 바뀜', dead.code !== 0 && builds(dead) === 1 && !dead.log.some((l) => /^rsync /.test(l)) && pm2Changes(dead).length === 0 && dead.stamp === `${'0'.repeat(64)} ${node}`, `코드 ${dead.code} / 빌드 ${builds(dead)} / ${dead.stamp}`);
+  const deadReused = runDeploy({ existing: APPS, homeDeploy: 'same', install: { lock: LOCK, nodeModules: true, stamp }, buildFail: 'always' });
+  check('[3] 가져온 설치 · 다시 설치 모두 빌드 실패 → 멈춤(다시 설치 1번 · 빌드 2번 · 재시작 0 · pm2 「모두」 0)', deadReused.code !== 0 && installs(deadReused).length === 1 && builds(deadReused) === 2 && pm2Changes(deadReused).length === 0 && !pm2Calls(deadReused).some((l) => /\ball\b/.test(l)), `코드 ${deadReused.code} / ${installs(deadReused).join(' | ')} / 빌드 ${builds(deadReused)}`);
+  for (const [name, r] of [['같음', same], ['다름', lockChanged], ['빌드 실패', broken]] as const)
+    check(`[3] ${name} — pm2 는 AlphaScope 두 이름만 · 「모두」 0 · 다른 이름 0`, pm2Changes(r).join(',') === APPS.map((n) => `pm2 restart ${n}`).join(',') && !pm2Calls(r).some((l) => /\ball\b/.test(l) || l.includes(OTHER)), pm2Changes(r).join(' | '));
+  const paths = spawnSync('/bin/bash', ['-c', `. "${path.join(DEPLOY_DIR, 'paths.sh')}"; echo "$INSTALL_STAMP"`], { encoding: 'utf8', env: { HOME: '/h', PATH: '/usr/bin:/bin' } });
+  check('[3] 기록 자리는 paths.sh 한 곳 — ~/projects/alphascope/install-stamp(앱 자리 옆)', paths.stdout.trim() === '/h/projects/alphascope/install-stamp' && !/install-stamp/.test(fs.readFileSync(path.join(DEPLOY_DIR, 'deploy.sh'), 'utf8')), paths.stdout);
 }
 
 console.log(`\n결과: 통과 ${pass} · 실패 ${fail}`);

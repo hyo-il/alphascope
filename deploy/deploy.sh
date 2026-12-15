@@ -14,6 +14,7 @@ PUBLIC_URL="https://$SERVER_NAME:$PUBLIC_PORT"
 # deploy/ecosystem.config.cjs 의 name 과 같아야 한다(npm run deploy:test 가 확인).
 PM2_APPS="alphascope-api alphascope-indicators"
 cd "$APP_DIR"
+START_SEC=$(date +%s)
 
 echo "━━━ 1/6 지금 버전"
 OLD=$(git rev-parse --short HEAD)
@@ -33,16 +34,53 @@ SCRIPT_CHANGED=0
 if ! cmp -s "$APP_DIR/deploy/deploy.sh" "$SCRIPTS_DIR/deploy.sh"; then SCRIPT_CHANGED=1; fi
 
 echo "━━━ 3/6 설치"
-npm install --no-audit --no-fund
+# 배포 다시 설치 줄이기(공통 구조 12절 · v2.93.1): package-lock.json 해시와 node -v 가 지난 배포(INSTALL_STAMP)와 같고
+# node_modules 가 있으면 지난 설치를 그대로 쓴다. 다르면(처음 배포 포함) 다시 설치 — Node 가 바뀌었으면 네이티브 꾸러미(better-sqlite3 등)도 다시 만든다.
+# 기록은 빌드가 끝난 뒤에만 쓴다(빌드가 실패한 설치를 「지난 설치」 로 남기지 않음).
+lock_hash() {
+  if [ ! -f package-lock.json ]; then echo "없음"
+  elif command -v sha256sum >/dev/null 2>&1; then sha256sum package-lock.json | cut -d' ' -f1
+  else shasum -a 256 package-lock.json | cut -d' ' -f1; fi
+}
+NODE_VER=$(node -v)
+WANT_STAMP="$(lock_hash) $NODE_VER"
+HAVE_STAMP=$(cat "$INSTALL_STAMP" 2>/dev/null || true)
+do_install() {
+  npm install --no-audit --no-fund
+  if [ "${HAVE_STAMP##* }" != "$NODE_VER" ]; then
+    echo "  Node 버전이 지난 설치와 달라(${HAVE_STAMP##* } → $NODE_VER) 네이티브 꾸러미를 다시 만듭니다."
+    npm rebuild
+  fi
+}
+INSTALL_T0=$(date +%s)
+if [ -d node_modules ] && [ -n "$HAVE_STAMP" ] && [ "$HAVE_STAMP" = "$WANT_STAMP" ]; then
+  INSTALL_MODE="지난 설치 씀"
+  echo "  package-lock.json · Node($NODE_VER) 가 지난 배포와 같아 지난 설치를 그대로 씁니다."
+else
+  INSTALL_MODE="다시 설치함"
+  do_install
+fi
 if [ "$OLD" != "$NEW" ] && git diff --name-only "$OLD" "$NEW" | grep -q '^python/requirements.txt$'; then
   echo "  파이썬 패키지 목록이 바뀌어 다시 설치합니다."
   # pip 실행 파일 대신 python -m pip — 폴더를 옮긴 venv 는 bin/pip 의 첫 줄(옛 경로)이 깨질 수 있다(python 자체는 그대로 돈다)
   python/.venv/bin/python -m pip install -r python/requirements.txt
 fi
 
+INSTALL_SEC=$(( $(date +%s) - INSTALL_T0 ))
+
 echo "━━━ 4/6 빌드"
 # 빌드가 실패하면 set -e 로 여기서 멈춘다 — 아래 복사가 일어나지 않으므로 지금 보이는 (옛) 화면이 그대로 남는다.
-npm run build
+# 지난 설치를 가져와 쓴 빌드가 실패하면 설치가 깨졌을 수 있다 — 한 번만 다시 설치하고 다시 빌드(그래도 실패면 멈춤).
+BUILD_T0=$(date +%s)
+if ! npm run build; then
+  if [ "$INSTALL_MODE" != "지난 설치 씀" ]; then exit 1; fi
+  echo "  지난 설치로 빌드가 실패해 다시 설치하고 한 번 더 빌드합니다."
+  INSTALL_MODE="다시 설치함(지난 설치로 빌드 실패)"
+  do_install
+  npm run build
+fi
+BUILD_SEC=$(( $(date +%s) - BUILD_T0 ))
+echo "$WANT_STAMP" > "$INSTALL_STAMP"
 
 echo "━━━ 5/6 화면 복사 (dist → $WEB_DIR)"
 # --delete: 이번 빌드에 없는 옛 파일(이름에 해시가 붙은 js·css)을 지운다.
@@ -108,4 +146,4 @@ bash "$APP_DIR/deploy/check-https.sh" --short || true
 if [ "$SCRIPT_CHANGED" = "1" ]; then
   echo "  ⚠️ 배포 스크립트가 바뀌었습니다 — cp $APP_DIR/deploy/deploy.sh $SCRIPTS_DIR/deploy.sh"
 fi
-echo "완료: $OLD → $NEW"
+echo "완료: $OLD → $NEW · $(( $(date +%s) - START_SEC ))초(설치 ${INSTALL_SEC}초 · 빌드 ${BUILD_SEC}초) · $INSTALL_MODE"
