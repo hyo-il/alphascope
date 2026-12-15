@@ -250,7 +250,7 @@ out('━━━ 2. file 모드 발급 0 — token.json 의 토큰으로 요청 ·
   now = T0 + 30 * MIN - REREAD_MARGIN_MS;
   const g3 = await src.get();
   check(`가짜 시계 — 만료 5분+1ms 앞은 메모리 · 정확히 5분 앞부터 다시 읽어 새 seq`, g1 === a.accessToken && g2 === a.accessToken && g3 === b.accessToken);
-  check('발급 요청 0(가짜 토스 /oauth2/token)', tokenPosts === posts0, `${tokenPosts - posts0}`);
+  check('발급 요청 0(가짜 토스 발급 POST)', tokenPosts === posts0, `${tokenPosts - posts0}`);
   check('키가 없어도 모의 모드 아님(isMockMode false)', isMockMode() === false && !process.env.TOSS_CLIENT_ID);
   // 토스가 t2 만 받게 되면(다른 곳이 갈아 끼움) — 401 → 파일이 이미 seq 2 → 다시 받기 요청 없이 그것으로 다시 보내 성공
   cfg.valid = t2.accessToken;
