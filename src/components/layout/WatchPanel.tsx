@@ -180,7 +180,8 @@ export default function WatchPanel({
             data-tip={id === 'watch' ? '관심 목록' : id === 'recent' ? '최근 조회' : '모의투자 계좌'}
             /* 글자 탭 (디자인 규칙 2) — 아이콘 없이, 고른 탭만 흰 글자 + 밑줄. 파란 밑줄을 쓰지 않는다 */
             // 옆 판(폰 · 패드)은 손가락 누르는 칸 44(테마 6절) — 1280 이상 오른쪽 패널은 그대로
-            className={`flex flex-1 items-center justify-center border-b-2 ${inSheet ? 'h-11' : 'py-2.5'} text-xs transition-colors ${
+            // 위 여백을 밑줄(2px)보다 1px 더 — 글이 탭 칸 가운데(공통 0절 가운데 맞춤 · 높이 그대로 · v2.93.1)
+            className={`flex flex-1 items-center justify-center border-b-2 ${inSheet ? 'h-11 pt-0.5' : 'pt-2.75 pb-2.25'} text-xs transition-colors ${
               tab === id
                 ? 'border-text-primary font-medium text-text-primary'
                 : 'border-transparent text-text-secondary hover:text-text-primary'
