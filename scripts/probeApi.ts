@@ -9,6 +9,7 @@ import { getAccessToken } from '../src/services/toss/auth';
  *   npm run probe -- /api/v1/candles symbol=AAPL interval=1m count=3
  *
  * 응답 필드명이 바뀌었거나 새 엔드포인트를 붙일 때 스키마를 확인하는 용도다.
+ * 토큰은 공용 토큰 파일에서 읽기만 한다(`TOSS_TOKEN_SOURCE=file` — 오라클에서만 · 맥은 앱이 발급하지 않아 쓰지 못함 · v2.93.2).
  */
 
 const BASE = process.env.TOSS_BASE_URL ?? 'https://openapi.tossinvest.com';

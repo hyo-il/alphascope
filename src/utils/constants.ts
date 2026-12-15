@@ -1,6 +1,5 @@
 /** 토스증권 Open API Rate Limit (그룹별 초당 허용 요청 수) */
 export const RATE_LIMITS = {
-  AUTH: { perSecond: 5 },
   MARKET_DATA: { perSecond: 15 }, // prices, orderbook, trades, price-limits
   MARKET_DATA_CHART: { perSecond: 20 }, // candles
   STOCK: { perSecond: 5 }, // stocks, warnings
@@ -16,9 +15,6 @@ export const RATE_LIMITS = {
 } as const;
 
 export type RateLimitGroup = keyof typeof RATE_LIMITS;
-
-/** OAuth 토큰을 만료 몇 ms 전에 미리 갱신할지 */
-export const TOKEN_REFRESH_MARGIN_MS = 10 * 60 * 1000; // 10분
 
 /** API 재시도 정책 (지수 백오프) */
 export const RETRY = {

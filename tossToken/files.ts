@@ -18,7 +18,7 @@ export const REQUEST_FILE = 'refresh.request';
 export const STATUS_FILE = 'status.json';
 export const KEY_FILE = 'key.env';
 
-/** 만료가 이만큼 남으면 갱신한다(10분) — AlphaScope `TOKEN_REFRESH_MARGIN_MS` 와 같은 값 */
+/** 만료가 이만큼 남으면 갱신한다(10분) */
 export const REFRESH_MARGIN_MS = 10 * 60 * 1000;
 
 export interface SharedToken {

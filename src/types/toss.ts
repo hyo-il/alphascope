@@ -124,9 +124,3 @@ export interface ExchangeRate {
   sparkline?: number[];
 }
 
-export interface TossTokenResponse {
-  access_token: string;
-  token_type: string;
-  /** 초 단위 만료 시간 */
-  expires_in: number;
-}

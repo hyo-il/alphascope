@@ -3,7 +3,7 @@
  *
  * `lib/fakeToss`(토스 실제 모드 길이 필요한 시험을 가짜 토스로 · v2.93.2 — 예전 「토스 키가 없으면 멈춤」 도구를 대신함)를 확인한다:
  * 1. import 하면 환경이 가짜 토스를 가리킨다 — `TOSS_TOKEN_SOURCE=file` · 기준 주소 `127.0.0.1` · 공용 자리 = 임시 폴더(토큰 파일 600) · 토스 키 두 칸 빈 값
- * 2. 가짜 토스가 시세에 답하고(토큰 맞을 때만) · 발급 주소는 없고(404 · 셈) · 진짜 토스 주소로 나가는 fetch 는 막고 센다
+ * 2. 가짜 토스가 시세에 답하고(토큰 맞을 때만) · API 밖 주소(발급 등)는 없고(404 · 셈) · 진짜 토스 주소로 나가는 fetch 는 막고 센다
  * 3. 넣은 시험 6개는 `requireCopyDb` 바로 다음 줄에 이 import 가 있고, 뺀 시험에는 없다(목록 = 결정 기록 · 이유는 `docs/rules/workflow.md`)
  * 4. 옛 도구(키 없으면 멈춤) 이름이 `scripts` 에 0
  */
@@ -45,8 +45,8 @@ const cBody = (await candles.json()) as { result?: { candles?: unknown[] } };
 check('일봉 — 50개', candles.status === 200 && cBody.result?.candles?.length === 50);
 const noAuth = await fetch(`${fake.FAKE_TOSS_BASE_URL}/api/v1/prices?symbols=AAPL`);
 check('토큰 없이 → 401', noAuth.status === 401);
-const issue = await fetch(`${fake.FAKE_TOSS_BASE_URL}/oauth2/token`, { method: 'POST' });
-check('발급 주소 → 404 · 따로 셈(1)', issue.status === 404 && fake.fakeTossStats.issueRequests === 1);
+const issue = await fetch(`${fake.FAKE_TOSS_BASE_URL}/token`, { method: 'POST' });
+check('API 밖 주소(발급 시도) → 404 · 따로 셈(1)', issue.status === 404 && fake.fakeTossStats.issueRequests === 1);
 fake.fakeTossStats.issueRequests = 0;
 let blocked = false;
 try {

@@ -16,7 +16,7 @@
  * - 시장 기준(SPY · KODEX 200 `069500`)은 만든 봉이 내려간다 — 200일선 아래(v2.93.1 까지 실제 시세로 돈 시험과 같은 모양 · 시장 필터 시험).
  * - 시세 = 가격 날 봉 종가 · 순위 `basePrice` = 그 앞 영업일 봉 종가 · 상·하한가 = 기준가 ±30%(호가 단위) · 달력 = 같은 쉬는 날 판단.
  *
- * ⚠️ 발급 주소(`/oauth2/token`)는 만들지 않는다(오면 404 · 따로 세어 끝 줄에). 막는 시험(`tossguard:test`)이 이 수를 본다.
+ * ⚠️ 발급 주소는 만들지 않는다 — 토스 API(`/api/v1/`) 밖으로 온 요청(발급 주소 등)은 404 · 따로 세어 끝 줄에(늘 0 이어야 함).
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -36,7 +36,7 @@ interface Bar { timestamp: number; open: number; high: number; low: number; clos
 export interface FakeTossStats {
   /** 가짜 토스가 받은 요청(주소 · 질의 없이) */
   requests: string[];
-  /** 발급 주소(`/oauth2/token`)로 온 요청 수 — 늘 0 이어야 한다 */
+  /** 토스 API(`/api/v1/`) 밖으로 온 요청 수(발급 주소 등) — 늘 0 이어야 한다 */
   issueRequests: number;
   /** 막은 진짜 토스 요청 수 — 늘 0 이어야 한다 */
   realBlocked: number;
@@ -404,7 +404,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(body));
   };
-  if (url.pathname === '/oauth2/token') {
+  if (!url.pathname.startsWith('/api/v1/')) {
     fakeTossStats.issueRequests += 1;
     return send(404, { error: '가짜 토스는 토큰을 발급하지 않습니다' });
   }

@@ -25,9 +25,9 @@ async function step<T>(label: string, fn: () => Promise<T>): Promise<T | null> {
 async function main() {
   console.log(`\nAlphaScope Step 1 스모크 테스트 — ${SYMBOL}\n`);
 
-  const token = await step('OAuth 토큰 발급', () => getAccessToken());
+  const token = await step('공용 토큰 읽기(TOSS_TOKEN_SOURCE=file — 앱은 발급하지 않음)', () => getAccessToken());
   if (!token) {
-    console.error('\n토큰 발급이 실패해 이후 단계를 건너뜁니다. .env 의 토스 API 키를 확인하세요.\n');
+    console.error('\n공용 토큰을 읽지 못해 이후 단계를 건너뜁니다. TOSS_TOKEN_SOURCE=file 과 토큰 관리 프로세스(toss-token)를 확인하세요(맥은 모의 모드라 쓰지 않음).\n');
     process.exit(1);
   }
   // 토큰 값은 로그에 남기지 않는다 (길이만 확인).

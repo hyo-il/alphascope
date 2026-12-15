@@ -1,25 +1,26 @@
 import type { BaseTimeframe, Candle, Orderbook, Price } from '../src/types/toss';
-import { tossTokenSource } from '../src/services/toss/tokenSource';
+import { mockReason, tossTokenSource } from '../src/services/toss/tokenSource';
 
 /**
- * 토스 API 키가 아직 없을 때 UI를 검증하기 위한 모의 데이터.
+ * 모의 데이터 — 토스를 부르지 않는 모드(맥 개발 · 시험)의 가짜 시세.
  *
- * ⚠️ 실제 시세가 아니다. .env 에 유효한 TOSS_CLIENT_ID / TOSS_CLIENT_SECRET 을 넣으면
- * 자동으로 비활성화되고 실 API 를 호출한다. 응답에는 항상 mock: true 가 붙어
- * 화면 상단에 경고 배너가 뜬다.
+ * ⚠️ 실제 시세가 아니다. 응답에는 항상 mock: true 가 붙어 화면 상단에 경고 배너가 뜬다.
  */
 
+let mockLogged = false;
 /**
- * 자격증명이 비어 있거나 .env.example 의 플레이스홀더 그대로인가?
- * 읽기 전용 모드(`TOSS_TOKEN_SOURCE=file` · 틀린 값 포함)는 키가 없어도 모의가 아니다 — 키는 토큰 관리 프로세스만 들고,
- * 공용 토큰이 없으면 「연결 실패」 로 보인다(모의 시세로 바꾸지 않는다).
+ * 모의 데이터 모드인가 — `TOSS_TOKEN_SOURCE=file`(오라클 · 공용 토큰 읽기만)이 아니면 늘 모의다(v2.93.2 · 판단 한 곳 `tokenSource.ts`).
+ * 토스 키가 있어도 모의다 — 앱은 토스 토큰을 발급하지 않는다(맥이 발급해 오라클 공용 토큰을 끊은 일 · `docs/토스토큰공유.md`).
+ * `file` 이면 공용 토큰이 없어도 모의가 아니다 — 「연결 실패」 로 보인다(모의 시세로 바꾸지 않는다).
+ * 처음 모의로 판단할 때 로그 한 줄(까닭 종류만 · 키 · 값 없음).
  */
 export function isMockMode(): boolean {
-  if (tossTokenSource() !== 'issue') return false;
-  const id = process.env.TOSS_CLIENT_ID;
-  const secret = process.env.TOSS_CLIENT_SECRET;
-  if (!id || !secret) return true;
-  return id.startsWith('your_') || secret.startsWith('your_');
+  if (tossTokenSource() === 'file') return false;
+  if (!mockLogged) {
+    mockLogged = true;
+    console.log(`[toss] 맥 · 시험은 토스 발급을 하지 않습니다 — 가짜 시세(${mockReason()})`);
+  }
+  return true;
 }
 
 /** 심볼로부터 재현 가능한 시드를 만든다 (새로고침해도 같은 차트가 나오도록) */

@@ -22,9 +22,9 @@ function backoffDelay(attempt: number): number {
 /**
  * 인증 + Rate Limit + 재시도(지수 백오프)를 모두 처리하는 토스 API GET 요청.
  * - 429: Retry-After 헤더를 우선 존중
- * - 401: 토큰 무효화 후 1회 재발급 재시도
+ * - 401: 토큰 무효화 후 공용 토큰을 다시 읽어 재시도(앱은 발급하지 않는다 · `auth.ts`)
  * - 5xx / 네트워크 오류: 지수 백오프 재시도
- * - 토큰 발급 4xx(IP 미등록·잘못된 키): 즉시 실패 — 다시 보내도 같은 답이다
+ * - 토큰을 쓰지 못함(`TossAuthError` 4xx · 0 — 공용 토큰 없음 · 발급하지 않는 모드): 즉시 실패 — 다시 해도 같은 답이다
  */
 export async function tossGet<T>(
   path: string,
@@ -62,7 +62,7 @@ export async function tossGet<T>(
 
       if (res.status === 401) {
         invalidateToken();
-        lastError = new TossApiError('인증 실패 — 토큰 재발급 후 재시도', 401, body);
+        lastError = new TossApiError('인증 실패 — 공용 토큰 다시 읽은 뒤 재시도', 401, body);
         continue;
       }
 
@@ -93,7 +93,7 @@ export async function tossGet<T>(
         throw e;
       }
       /*
-       * 토큰 발급이 4xx 로 막힌 경우(403 IP 미등록, 400 잘못된 키)는 재시도가 무의미하다.
+       * 토큰을 쓰지 못한 경우(4xx · 0 — 공용 토큰 없음 · 401 뒤 새 토큰 안 옴 · 발급하지 않는 모드)는 재시도가 무의미하다.
        * 5xx 만 토스 쪽 일시 장애일 수 있어 백오프 재시도로 넘긴다.
        */
       if (e instanceof TossAuthError && e.status < 500) {

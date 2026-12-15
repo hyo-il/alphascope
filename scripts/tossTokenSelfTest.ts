@@ -98,7 +98,7 @@ const dir1 = freshDir();
   await m.tick(T0);
   const t = readToken(dir1);
   check('처음 tick — 토큰 없음 → 발급 1번 · seq 1 · 만료 = 발급 + 3600초', calls === 1 && t?.seq === 1 && t.issuedAt === T0 && t.expiresAt === T0 + 3600 * SEC, `calls=${calls} seq=${t?.seq}`);
-  check('발급 요청 꼴 = AlphaScope auth.ts 와 같음(POST /oauth2/token · form-urlencoded · client_credentials · 키 두 칸)', badForm === 0);
+  check('발급 요청 꼴 = 토스 명세(POST /oauth2/token · form-urlencoded · client_credentials · 키 두 칸)', badForm === 0);
   const before = calls;
   const reader = createTokenReader(dir1);
   const got = [reader.get(T0 + 1 * SEC), reader.get(T0 + 50 * 60 * SEC), reader.get(T0 + 59 * 60 * SEC)];

@@ -1,7 +1,7 @@
 /**
  * 읽는 쪽 본보기 — 공용 토큰을 **읽기만** 하는 쪽(AlphaScope 읽기 전용 모드 · AssetNote)이 이대로 만든다(`docs/토스토큰공유.md`).
  *
- * - 발급하지 않는다(키 파일을 읽지 않는다 · 토스 `/oauth2/token` 을 부르지 않는다).
+ * - 발급하지 않는다(키 파일을 읽지 않는다 · 토스 발급 주소를 부르지 않는다 — 발급은 `issue.ts` 한 곳).
  * - `token.json` 을 지우거나 고치지 않는다. 쓰는 것은 `refresh.request` 하나뿐(401 뒤 다시 읽어도 같은 seq 일 때).
  */
 import path from 'node:path';

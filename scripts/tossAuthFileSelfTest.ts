@@ -4,10 +4,10 @@
  * 진짜 토스 0 — 가짜 토스 서버(127.0.0.1 빈 포트 · 키당 토큰 하나만 받음) · 가짜 공용 자리(임시 폴더) · 가짜 시계로만 돈다. `.env` 를 읽지 않는다.
  * 토큰 · 키 값은 찍지 않는다(가짜 값도 「(가림)」).
  *
- * 1. issue 모드 그대로 — 스위치 없음 · `issue` 일 때 가짜 토스가 받은 요청 순서 · 횟수가 c91862e 의 auth · httpClient 와 같음
+ * 1. file 이 아니면 발급 0(v2.93.2 — 앱 발급 코드 지움) — 스위치 없음 · 빈 값 · 옛 값 `issue` · 틀린 값에서 키가 있어도 가짜 토스 요청 0 · 바로 실패 · 모의 모드
  * 2. file 모드 발급 0 — token.json 의 토큰으로 요청 · 만료 5분 안쪽이면 다시 읽음 · 그 밖에는 디스크를 다시 읽지 않음
  * 3. 401 흐름 — 같은 seq → refresh.request 1개 → 새 seq 면 다시 시도해 성공 · 안 오면 상한 뒤 실패 · 공용 파일 지우기 0
- * 4. 파일 없음 · 깨짐 · 만료 · 틀린 스위치 값 — 「연결 실패」 길 · 모의 모드로 바뀌지 않음 · 로그에 값 0
+ * 4. 파일 없음 · 깨짐 · 만료 — 「연결 실패」 길 · 모의 모드로 바뀌지 않음 · 로그에 값 0(틀린 스위치 값은 모의 — 1절)
  * 5. 함께 켜기 — 가짜 관리 프로세스 + file 모드를 1시간(가짜 시계) 돌려도 발급은 관리 프로세스만 · 401 되풀이 0
  *    (가짜 토스는 마지막 발급 토큰만 받는다 — 관리 프로세스가 만료 10분 전에 갈면 읽는 쪽은 5분 전까지 옛 토큰을 들고 있어 갱신마다 401 한 번 → 파일의 새 seq 로 바로 다시 보내 성공)
  * 6. 앱 코드 범위 — 매매 · 계좌 · 시세 파일 그 차수(c91862e..57d0703) 0줄 · 시험 출력에 토큰 · 키 값 0
@@ -95,9 +95,10 @@ const server = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => (body += c));
   req.on('end', () => {
-    if (req.method === 'POST' && req.url === '/oauth2/token') {
+    // 발급 — 토큰 관리 프로세스(issue.ts)만 POST 한다(앱은 POST 0 · 주소 글자는 issue.ts 한 곳)
+    if (req.method === 'POST') {
       tokenPosts++;
-      reqLog.push('POST /oauth2/token');
+      reqLog.push('POST 발급');
       if (cfg.token !== 'ok') {
         res.writeHead(cfg.token, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'fake' }));
         return;
@@ -154,32 +155,23 @@ const filesIn = (dir: string) => fs.readdirSync(dir).filter((f) => !f.endsWith('
 /** 찍을 로그를 모은다(시험이 끝나면 값이 없는지 본다) */
 const authLogs: string[] = [];
 
-// ───────── 1. issue 모드 그대로 ─────────
-out(`━━━ 1. issue 모드 그대로 — 가짜 토스가 받은 요청 순서 · 횟수가 ${BASE_COMMIT} 과 같음(스위치 없음 · issue)`);
+// ───────── 1. file 이 아니면 발급 0 ─────────
+out('━━━ 1. file 이 아니면 발급 0 — 스위치 없음 · 빈 값 · issue · 틀린 값에서 키가 있어도 가짜 토스 요청 0 · 바로 실패 · 모의 모드');
 {
-  const files = ['src/services/toss/auth.ts', 'src/services/toss/httpClient.ts', 'src/services/toss/rateLimiter.ts', 'src/utils/constants.ts', 'src/types/toss.ts'];
-  const oldRoot = path.join(tmpRoot, 'old');
-  for (const f of files) {
-    const r = spawnSync('git', ['show', `${BASE_COMMIT}:${f}`], { cwd: root, encoding: 'utf8' });
-    fs.mkdirSync(path.dirname(path.join(oldRoot, f)), { recursive: true });
-    fs.writeFileSync(path.join(oldRoot, f), r.stdout);
-  }
-  // 옛 파일들이 이 다섯 안에서만 import 하는지(빠진 파일이 없어야 옛 동작 그대로)
-  const closed = files.every((f) => [...fs.readFileSync(path.join(oldRoot, f), 'utf8').matchAll(/from '(\.[^']+)'/g)].every((m) => files.includes(path.relative(oldRoot, path.resolve(path.dirname(path.join(oldRoot, f)), m[1])) + '.ts')));
-  check(`${BASE_COMMIT} 의 토스 호출 파일 5개를 그대로 꺼냄(서로만 import)`, closed);
-
   const scenario = path.join(tmpRoot, 'scenario.mts'); // .mts — 임시 폴더엔 package.json 이 없어 맨 위 await 를 쓰려면 ESM 이름
   fs.writeFileSync(scenario, `
 const [root, stepsJson] = process.argv.slice(2);
 const { tossGet } = await import(root + '/src/services/toss/httpClient.ts');
+const { isMockMode } = await import(root + '/server/mockData.ts');
+console.log('mock ' + isMockMode());
 for (const p of JSON.parse(stepsJson)) {
   try { await tossGet(p, {}, 'MARKET_DATA'); console.log('ok ' + p); }
   catch (e) { console.log('err ' + p + ' ' + e.name + ' ' + (e.status ?? '')); }
 }
 process.exit(0);
 `);
-  const commonForIssue = path.join(tmpRoot, 'issue-common');
-  const runScenario = (treeRoot: string, steps: string[], source: string | undefined) =>
+  const commonForMock = path.join(tmpRoot, 'mock-common');
+  const runScenario = (steps: string[], source: string | undefined) =>
     new Promise<{ code: number | null; stdout: string }>((resolve) => {
       const env: NodeJS.ProcessEnv = {
         PATH: process.env.PATH,
@@ -187,42 +179,31 @@ process.exit(0);
         TOSS_CLIENT_ID: FAKE_ID,
         TOSS_CLIENT_SECRET: FAKE_SECRET,
         TOSS_BASE_URL: BASE_URL,
-        TOSS_COMMON_DIR: commonForIssue,
+        TOSS_COMMON_DIR: commonForMock,
         ...(source === undefined ? {} : { TOSS_TOKEN_SOURCE: source }),
       };
-      const p = spawn(tsx, [scenario, treeRoot, JSON.stringify(steps)], { cwd: tmpRoot, env });
+      const p = spawn(tsx, [scenario, root, JSON.stringify(steps)], { cwd: tmpRoot, env });
       let stdout = '';
       p.stdout.on('data', (c) => (stdout += c));
       p.stderr.on('data', (c) => (stdout += c));
       p.on('close', (code) => resolve({ code, stdout }));
     });
 
-  const cases: { name: string; cfg: Partial<ServerCfg>; steps: string[] }[] = [
-    { name: '첫 발급 · 401 한 번 → 다시 발급 · 이어서 같은 토큰', cfg: { fail401Once: new Set(['/b']) }, steps: ['/a', '/b', '/c'] },
-    { name: '만료 10분 안(수명 300초) — 부를 때마다 발급', cfg: { expiresIn: 300 }, steps: ['/a', '/b'] },
-    { name: '발급 403 — 한 번만 묻고 바로 실패', cfg: { token: 403 }, steps: ['/a'] },
-    { name: 'GET 이 늘 401 — 4번 다시 발급 · 다시 보냄 뒤 실패', cfg: { always401: true }, steps: ['/a'] },
-  ];
-  for (const c of cases) {
-    const runs: { tag: string; log: string[]; stdout: string; code: number | null }[] = [];
-    for (const [tag, tree, source] of [['옛', oldRoot, undefined], ['지금 · 스위치 없음', root, undefined], ['지금 · issue', root, 'issue']] as const) {
-      resetCfg({ ...c.cfg, fail401Once: new Set(c.cfg.fail401Once ?? []) });
-      reqLog = [];
-      const before = issued.length;
-      const r = await runScenario(tree, c.steps, source);
-      // 토큰 이름은 이 실행 안의 차례로(tok#1 = 이 실행의 첫 발급)
-      const log = reqLog.map((l) => l.replace(/tok#(\d+)/, (_, n) => `tok#${Number(n) - before}`));
-      runs.push({ tag, log, stdout: r.stdout, code: r.code });
-    }
-    const [old, ...now] = runs;
-    check(`${c.name} — 옛 = 지금(스위치 없음 · issue) · 요청 ${old.log.length}개`, old.code === 0 && old.log.length > 0 && now.every((n) => n.code === 0 && n.log.join('|') === old.log.join('|') && n.stdout.trim() === old.stdout.trim()),
-      runs.map((r) => `${r.tag}: ${r.log.join(' , ')} / ${r.stdout.trim().replace(/\n/g, ' ; ').slice(0, 300)}`).join(' ‖ '));
-    printed.push(...runs.map((r) => r.stdout));
+  for (const [tag, source] of [['스위치 없음', undefined], ['빈 값', ''], ['옛 값 issue', 'issue'], ['틀린 값 flie', 'flie'], ['대문자 File', 'File']] as const) {
+    resetCfg();
+    reqLog = [];
+    const posts0 = tokenPosts;
+    const r = await runScenario(['/a', '/b'], source);
+    const lines = r.stdout.trim().split('\n');
+    check(`${tag} — 모의 모드 · 가짜 토스 요청 0 · 부르면 바로 TossAuthError(0)`,
+      r.code === 0 && lines.includes('mock true') && reqLog.length === 0 && tokenPosts === posts0 && lines.filter((l) => /^err \/[ab] TossAuthError 0$/.test(l)).length === 2,
+      `${reqLog.join(' , ')} / ${r.stdout.trim().replace(/\n/g, ' ; ').slice(0, 300)}`);
+    printed.push(r.stdout);
   }
-  check('issue 모드는 공용 자리를 만들거나 읽지 않음(TOSS_COMMON_DIR 폴더 없음)', !fs.existsSync(commonForIssue));
-  check('스위치 판단 — 없음 · 빈 값 · issue = issue · file = file · 그 밖 = invalid',
-    tossTokenSource({}) === 'issue' && tossTokenSource({ TOSS_TOKEN_SOURCE: '' }) === 'issue' && tossTokenSource({ TOSS_TOKEN_SOURCE: 'issue' }) === 'issue'
-    && tossTokenSource({ TOSS_TOKEN_SOURCE: 'file' }) === 'file' && tossTokenSource({ TOSS_TOKEN_SOURCE: 'File' }) === 'invalid' && tossTokenSource({ TOSS_TOKEN_SOURCE: 'flie' }) === 'invalid');
+  check('모의 모드는 공용 자리를 만들거나 읽지 않음(TOSS_COMMON_DIR 폴더 없음)', !fs.existsSync(commonForMock));
+  check('스위치 판단 — file = file · 그 밖(없음 · 빈 값 · issue · File · flie) = mock',
+    tossTokenSource({ TOSS_TOKEN_SOURCE: 'file' }) === 'file' && tossTokenSource({ TOSS_TOKEN_SOURCE: ' file ' }) === 'file'
+    && [undefined, '', 'issue', 'File', 'flie'].every((v) => tossTokenSource(v === undefined ? {} : { TOSS_TOKEN_SOURCE: v }) === 'mock'));
 }
 
 // ───────── 여기부터 이 프로세스는 file 모드 · 키 없음(오라클이 키 세 줄을 지운 뒤와 같게) ─────────
@@ -399,7 +380,7 @@ out('━━━ 4. 파일 없음 · 깨짐 · 만료 · 틀린 스위치 값 — 
 
   process.env.TOSS_TOKEN_SOURCE = 'flie';
   const e3 = await getAccessToken().then(() => null, (x: unknown) => x);
-  check('틀린 스위치 값(flie) — 발급하지 않고 실패 · 모의 아님', e3 instanceof TossAuthError && /TOSS_TOKEN_SOURCE/.test((e3 as Error).message) && isMockMode() === false);
+  check('틀린 스위치 값(flie) — 발급하지 않고 바로 실패 · 모의 모드(가짜 시세)', e3 instanceof TossAuthError && e3.status === 0 && isMockMode() === true);
   process.env.TOSS_TOKEN_SOURCE = 'file';
   check('4절 동안 발급 요청 0', tokenPosts === posts0, `${tokenPosts - posts0}`);
 }
@@ -470,7 +451,7 @@ out(`━━━ 6. 앱 코드 범위 — ${chasuLabel(root, CHASU)} 매매 · 계
   check(`git diff ${chasuLabel(root, CHASU)} -- ${all.join(' ')} 0줄(그 차수 범위만)`, d.status === 0 && d.stdout === '' && u.length === 0 && globs.length > 0, `${d.stdout.split('\n').length}줄 · 새 ${u.join(', ')}`);
   const values = [FAKE_ID, FAKE_SECRET, ...issued, ...handMade];
   const hay = [...printed, ...authLogs].join('\n');
-  check(`가짜 값 ${values.length}개(키 2 · 발급 토큰 ${issued.length} · 손 토큰 ${handMade.length})가 시험 출력 · 인증 로그 어디에도 없음`, values.every((v) => !hay.includes(v)) && issued.length >= 5 && handMade.length >= 5);
+  check(`가짜 값 ${values.length}개(키 2 · 발급 토큰 ${issued.length} · 손 토큰 ${handMade.length})가 시험 출력 · 인증 로그 어디에도 없음`, values.every((v) => !hay.includes(v)) && issued.length >= 1 && handMade.length >= 5); // 발급 토큰은 5절 관리 프로세스 몫만(앱은 발급하지 않음 · v2.93.2)
   check('인증 로그는 이유 종류 · seq 만(토큰 머리글 · 응답 칸 이름 없음)', !/Bearer|access_token|client_secret/i.test(hay) && authLogs.length > 0);
 }
 

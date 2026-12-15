@@ -20,7 +20,6 @@
     "smoke": "tsx scripts/smokeTest.ts",
     "probe": "tsx scripts/probeApi.ts",
     "probe:history": "tsx scripts/probeHistory.ts",
-    "auth:failfast": "tsx scripts/authFailFast.ts",
     "autotrade:test": "tsx scripts/autoTradingSelfTest.ts",
     "auth:set-password": "tsx scripts/setPassword.ts",
     "diagnose": "tsx scripts/diagnose.ts",
