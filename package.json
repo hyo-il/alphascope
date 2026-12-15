@@ -87,6 +87,7 @@
     "scenelist:test": "tsx scripts/sceneListSelfTest.ts",
     "designrules:test": "tsx scripts/designRulesSelfTest.ts",
     "centeralign:test": "tsx scripts/centerAlignSelfTest.ts",
+    "dragreorder:test": "tsx scripts/dragReorderSelfTest.ts",
     "zerotone:test": "tsx scripts/zeroToneSelfTest.ts",
     "popupscroll:test": "tsx scripts/popupScrollUiSelfTest.ts"
   },

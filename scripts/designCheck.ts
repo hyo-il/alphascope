@@ -78,6 +78,23 @@ async function pickMarket(page: Page, market: 'us' | 'kr') {
  * v2.72.2 — 장면 뒤 정리: 「저장하지 않고 닫을까요?」 가 떠 있으면 [저장하지 않고 닫기], 창이 남아 있으면 Esc(최대 6번).
  * 측정(판정)과 상관없다 — 다음 장면의 주소 바꾸기가 확인 창에 막히지 않게.
  */
+/**
+ * 끄는 중 장면(v2.93.1 · `useDragReorder`) — 첫 줄 · 카드를 실제 마우스로 잡아 둘째 자리로 옮기고 **놓지 않는다**(빈 칸 · 떠 있는 사본이 찍힌다).
+ * 줄이 둘 미만이면 아무것도 하지 않는다. 장면을 찍은 뒤 Esc 가 끌기를 그만둔다(순서 그대로).
+ */
+async function holdDrag(page: Page, selector: string) {
+  const items = page.locator(selector);
+  if ((await items.count()) < 2) return;
+  const a = (await items.nth(0).boundingBox())!;
+  const b = (await items.nth(1).boundingBox())!;
+  await page.mouse.move(a.x + 40, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 46, a.y + a.height / 2 + 6, { steps: 2 });
+  // 빈 칸과 떠 있는 사본이 함께 보이게 놓을 자리 가운데보다 조금 아래(줄 높이의 0.4)에 멈춘다
+  await page.mouse.move(b.x + 40, b.y + b.height * 0.9, { steps: 10 });
+  await page.waitForTimeout(400);
+}
+
 export async function closeLeftovers(page: Page) {
   // 늦춘 저장(막는 로딩)이 끝날 때까지 — 막는 동안은 Esc · 주소 바꾸기가 듣지 않는다
   await page.waitForFunction(() => document.querySelector('[data-testid="blocking-loader"]') == null, null, { timeout: 10_000 }).catch(() => {});
@@ -299,7 +316,7 @@ export function targets(): Target[] {
         await page.waitForTimeout(400);
       },
     },
-    // 계좌 모아보기 목록 보기(서버 저장 값을 목록으로 바꿔 두고 재고, 끝나면 카드로 되돌린다) · 목록에서 끄는 중(첫 줄을 둘째 줄 아래 반으로 — 놓지 않는다)
+    // 계좌 모아보기 목록 보기(서버 저장 값을 목록으로 바꿔 두고 재고, 끝나면 카드로 되돌린다) · 목록에서 끄는 중(첫 줄을 둘째 줄 자리로 — 놓지 않는다 · 실제 마우스)
     ...(['account-목록', 'account-목록-끄는중'] as const).map((name) => ({
       name,
       hash: '#/portfolio/paper',
@@ -308,51 +325,20 @@ export function targets(): Target[] {
       open: async (page: Page) => {
         // 폰은 목록 보기도 카드(v2.88.0 — 끌기 없음 · ↑↓ 만)
         // 계좌가 하나면 끌 수 있는 줄이 없다(줄 자체는 role=button)
-        await page.waitForSelector('tr[draggable=true], tr[role="button"], [data-card-list] [data-card]', { timeout: 8000 });
-        if (name !== 'account-목록-끄는중' || !(await page.locator('tr[draggable=true]').count())) return;
-        await page.evaluate(() => {
-          const rows = [...document.querySelectorAll('tr[draggable=true]')] as HTMLElement[];
-          if (rows.length < 2) return;
-          const dt = new DataTransfer();
-          rows[0].dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
-          (window as unknown as { __dt: DataTransfer }).__dt = dt;
-        });
-        await page.waitForTimeout(200);
-        await page.evaluate(() => {
-          const rows = [...document.querySelectorAll('tr[draggable=true]')] as HTMLElement[];
-          const dt = (window as unknown as { __dt: DataTransfer }).__dt;
-          if (rows.length < 2 || !dt) return;
-          const r = rows[1].getBoundingClientRect();
-          rows[1].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 40, clientY: r.bottom - 4 }));
-        });
-        await page.waitForTimeout(400);
+        await page.waitForSelector('tr[data-reorder-item], tr[role="button"], [data-card-list] [data-card]', { timeout: 8000 });
+        if (name !== 'account-목록-끄는중') return;
+        await holdDrag(page, 'tr[data-reorder-item]');
       },
     })),
-    // 계좌 모아보기 카드 끄는 중(첫 카드를 둘째 카드 앞으로 끄는 순간 — 놓지 않는다)
+    // 계좌 모아보기 카드 끄는 중(첫 카드를 둘째 카드 자리로 끄는 순간 — 놓지 않는다 · 실제 마우스)
     {
       name: 'account-순서-끄는중',
       hash: '#/portfolio/paper',
       // 앞 대상이 목록 보기를 쟀어도 카드로 다시 그린다(홈을 거쳐 보기를 새로 받는다)
       before: (page: Page) => setAccountsView(page, 'card'),
       open: async (page: Page) => {
-        await page.waitForSelector('article[draggable=true]', { timeout: 8000 });
-        await page.evaluate(() => {
-          const cards = [...document.querySelectorAll('article[draggable=true]')] as HTMLElement[];
-          if (cards.length < 2) return;
-          const dt = new DataTransfer();
-          cards[0].dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
-          (window as unknown as { __dt: DataTransfer }).__dt = dt;
-        });
-        // 끌기 시작 상태가 그려진 뒤에 놓을 자리를 지난다(같은 틱이면 화면이 아직 끄는 중을 모른다)
-        await page.waitForTimeout(200);
-        await page.evaluate(() => {
-          const cards = [...document.querySelectorAll('article[draggable=true]')] as HTMLElement[];
-          const dt = (window as unknown as { __dt: DataTransfer }).__dt;
-          if (cards.length < 2 || !dt) return;
-          const r = cards[1].getBoundingClientRect();
-          cards[1].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.right - 10, clientY: r.top + 10 }));
-        });
-        await page.waitForTimeout(400);
+        await page.waitForSelector('article[data-reorder-item]', { timeout: 8000 });
+        await holdDrag(page, 'article[data-reorder-item]');
       },
     },
     // 매수 판단 [실행] 중(서버 응답을 늦춘다) · 완료 알림

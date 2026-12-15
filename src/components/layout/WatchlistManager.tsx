@@ -4,10 +4,10 @@ import Checkbox from '../ui/Checkbox';
 import Dialog, { useDialogEsc } from '../ui/Dialog';
 import { ICON_SM } from '../ui/icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { GripVertical, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import TrashIcon from '../common/TrashIcon';
 import IconButton from '../ui/IconButton';
-import { useFlipReorder } from '../../hooks/useFlipReorder';
+import { useDragReorder } from '../../hooks/useDragReorder';
 import SyncStatusLine from './SyncStatusLine';
 import type { useWatchlist } from '../../hooks/useWatchlist';
 import { DEFAULT_FOLDER_ID } from '../../types/watchlist';
@@ -67,17 +67,17 @@ export default function WatchlistManager({
   const [newFolder, setNewFolder] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const [dragFolder, setDragFolder] = useState<string | null>(null);
-  const [dragSymbol, setDragSymbol] = useState<string | null>(null);
-  const [dropIndex, setDropIndex] = useState<number | null>(null);
-  /** 종목을 끌고 있을 때 올라가 있는 그룹(또는 「폴더 없음」) — 놓기 전에 결과를 미리 보여 준다 */
-  const [dropFolderId, setDropFolderId] = useState<string | null>(null);
-
   /*
-    순서가 바뀔 때 행이 제자리로 미끄러져 오게 한다 — 순간이동하면 무엇이 어디로 갔는지
-    눈으로 좇을 수 없다. 목록 구성이 바뀔 때마다 다시 잰다.
+    끌어서 순서 바꾸기 — 앱 공통 훅 한 곳(`useDragReorder` · 공통 6절 모양). 줄 전체를 잡는다(아이콘 없음 · 잡는 손).
+    폴더: 놓은 칸이 새 순서(저장 함수 `reorderFolder` 그대로 — 놓은 칸에 있던 폴더 자리로).
   */
-  const flipFolder = useFlipReorder(movable.map((f) => f.id).join(','));
+  const folderDrag = useDragReorder({
+    ids: movable.map((f) => f.id),
+    onMove: (id, to) => {
+      const target = movable[to];
+      if (target) watch.reorderFolder(id, target.id);
+    },
+  });
   const moveRef = useRef<HTMLDivElement>(null);
 
   // 폴더가 바뀌면 선택·열려 있던 조작을 정리한다 — 다른 그룹 종목이 선택된 채로 남으면
@@ -129,7 +129,24 @@ export default function WatchlistManager({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbols, sort, quotes, names]);
 
-  const flipSymbol = useFlipReorder(sorted.join(','));
+  /*
+    종목: 정렬이 이름순 · 수익률순이면 끌 수 없다 — 정렬된 화면의 위치를 저장 순서로 옮기면 엉뚱한 자리에 꽂힌다.
+    왼쪽 폴더 줄(「폴더 없음」 포함 — `data-drop-target`) 위에 놓으면 그 폴더로 옮긴다(체크된 종목이 여럿이고 끄는 종목이 그 안이면 함께).
+    「폴더 없음」 안의 순서도 바꿀 수 있다(저장 형식상 기본 폴더 — 패널 맨 위의 순서다).
+  */
+  const symbolDrag = useDragReorder({
+    ids: sorted,
+    enabled: sort === 'manual',
+    onMove: (symbol, to) => {
+      if (folder) watch.moveSymbol(symbol, folder.id, to);
+    },
+    onDropTarget: (symbol, target) => {
+      const moving = checked.includes(symbol) ? checked : [symbol];
+      moving.forEach((s) => watch.moveSymbol(s, target === LOOSE ? DEFAULT_FOLDER_ID : target));
+      setChecked([]);
+    },
+  });
+  const dropFolderId = symbolDrag.overTarget;
 
   const allChecked = symbols.length > 0 && checked.length === symbols.length;
   const toggleAll = () => setChecked(allChecked ? [] : [...symbols]);
@@ -185,20 +202,7 @@ export default function WatchlistManager({
               */}
               <li className="border-b-2 border-border">
                 <div
-                  onDragOver={(e) => {
-                    if (dragSymbol) e.preventDefault();
-                  }}
-                  onDrop={(e) => {
-                    if (!dragSymbol) return;
-                    e.preventDefault();
-                    const moving = checked.includes(dragSymbol) ? checked : [dragSymbol];
-                    moving.forEach((symbol) => watch.moveSymbol(symbol, DEFAULT_FOLDER_ID));
-                    setChecked([]);
-                    setDragSymbol(null);
-                    setDropFolderId(null);
-                  }}
-                  onDragEnter={() => dragSymbol && setDropFolderId(LOOSE)}
-                  onDragLeave={() => setDropFolderId((prev) => (prev === LOOSE ? null : prev))}
+                  data-drop-target={LOOSE}
                   className={`border-l-2 transition-colors ${
                     isLoose ? 'border-transparent bg-bg-elevated' : 'border-transparent hover:bg-bg-tertiary/50'
                   } ${dropFolderId === LOOSE ? 'bg-accent/15 ring-1 ring-accent' : ''}`}
@@ -231,36 +235,10 @@ export default function WatchlistManager({
                 return (
                   <li
                     key={f.id}
-                    ref={flipFolder(f.id)}
-                    onDragOver={(e) => {
-                      // 그룹 순서 바꾸기 / 종목을 이 그룹으로 옮기기 — 둘 다 받는다.
-                      if (dragFolder || dragSymbol) e.preventDefault();
-                      if (dragSymbol) setDropFolderId(f.id);
-                    }}
-                    onDragLeave={() => {
-                      if (dragSymbol) setDropFolderId((prev) => (prev === f.id ? null : prev));
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      if (dragFolder) {
-                        watch.reorderFolder(dragFolder, f.id);
-                        setDragFolder(null);
-                        return;
-                      }
-                      if (!dragSymbol) return;
-                      // 체크된 종목이 여럿이면 함께 옮긴다 (끌던 종목이 그 안에 있을 때만).
-                      const moving = checked.includes(dragSymbol) ? checked : [dragSymbol];
-                      moving.forEach((symbol) => watch.moveSymbol(symbol, f.id));
-                      setChecked([]);
-                      setDragSymbol(null);
-                      setDropFolderId(null);
-                    }}
-                    className={`border-b border-border/70 transition-colors ${
-                      dragFolder === f.id
-                        ? // 끌고 있는 원래 자리는 점선 빈 칸으로 남긴다.
-                          'rounded border border-dashed border-accent/60 opacity-40'
-                        : ''
-                    } ${dropFolderId === f.id ? 'bg-accent/15 ring-1 ring-accent' : ''}`}
+                    {...folderDrag.item(f.id)}
+                    // 종목을 끌어 이 폴더 위에 놓으면 이 폴더로 옮긴다(종목 끌기의 받는 곳)
+                    data-drop-target={f.id}
+                    className={`border-b border-border/70 ${dropFolderId === f.id ? 'bg-accent/15 ring-1 ring-accent' : ''}`}
                   >
                     {renaming === f.id ? (
                       <Input size="sm"
@@ -281,37 +259,23 @@ export default function WatchlistManager({
                     ) : (
                       <div
                         /*
-                          ⚠️ **행 전체를 잡아 끈다** (2026-09-23 요청). 손잡이(⠿)만
-                          draggable 이면 10×14px 를 정확히 집어야 해서 "순서가 안 바뀐다" 로
-                          읽힌다. 짧은 클릭과 드래그는 브라우저가 이동 거리로 갈라 주므로
-                          그룹을 눌러 여는 동작은 그대로 살아 있다.
-                          손잡이는 "끌 수 있다" 는 **표시**로만 남긴다.
+                          ⚠️ **행 전체를 잡아 끈다**(2026-09-23 요청 · 끌기 아이콘 없음 — 공통 6절). 짧은 클릭은
+                          끌기로 보지 않으므로(4px 안) 그룹을 눌러 여는 동작은 그대로다. 마우스를 올리면 잡는 손.
                         */
-                        draggable
-                        onDragStart={() => setDragFolder(f.id)}
-                        onDragEnd={() => {
-                          setDragFolder(null);
-                          setDropFolderId(null);
-                        }}
-                        /* 드래그만 있으면 키보드로 순서를 못 바꾼다 — Alt + ↑/↓ 를 함께 둔다 */
+                        /* 끌기만 있으면 키보드로 순서를 못 바꾼다 — Alt + ↑/↓ 를 함께 둔다 */
                         tabIndex={0}
                         onKeyDown={(e) => {
                           if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
                           e.preventDefault();
                           watch.moveFolder(f.id, e.key === 'ArrowUp' ? -1 : 1);
                         }}
-                        className={`group flex h-12 cursor-grab items-center gap-1.5 border-l-2 pr-2 transition-colors active:cursor-grabbing ${
+                        className={`group flex h-12 cursor-grab items-center gap-1.5 border-l-2 pl-3 pr-2 transition-colors active:cursor-grabbing ${
                           active
                             ? // 고른 그룹 = 밝은 바탕 + 흰 글자(파란 세로줄 없음 — 디자인 규칙 2)
                               'border-transparent bg-bg-elevated'
                             : 'border-transparent hover:bg-bg-tertiary/50'
                         }`}
                       >
-                        {/* 손잡이 — 마우스를 올리면 끄는 법과 키보드 대체를 알린다 */}
-                        <span className="pl-1 text-text-muted" data-tip="끌어서 순서 바꾸기 (Alt + ↑/↓ 로도 이동)">
-                          <GripVertical size={14} aria-hidden />
-                        </span>
-
                         <button
                           type="button"
                           onClick={() => setSelectedFolderId(f.id)}
@@ -523,9 +487,6 @@ export default function WatchlistManager({
             <div
               data-list
               className="min-h-0 flex-1 space-y-1 overflow-y-auto p-1"
-              onDragOver={(e) => {
-                if (dragSymbol && sort === 'manual' && symbols.length === 0) e.preventDefault();
-              }}
             >
               {symbols.length === 0 ? (
                 <p className="px-4 py-8 text-center text-xs text-text-muted">
@@ -539,106 +500,54 @@ export default function WatchlistManager({
                   const rate = quotes[symbol]?.changeRate ?? null;
 
                   return (
-                    <div key={symbol} ref={flipSymbol(symbol)} className="relative">
-                      {dropIndex === index && (
-                        <span className="absolute inset-x-2 -top-px z-10 h-0.5 bg-accent" />
-                      )}
+                    <div
+                      key={symbol}
+                      {...symbolDrag.item(symbol)}
+                      /*
+                        ⚠️ **행 전체를 잡아 끈다**(2026-09-23 요청 · 끌기 아이콘 없음 — 공통 6절) — 짧은 클릭은 끌기로 보지 않으므로
+                        체크 토글은 그대로 동작한다. 정렬이 이름순 · 수익률순이면 끌 수 없다(`symbolDrag` 위 주석).
+                      */
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+                        if (sort !== 'manual' || !folder) return;
+                        e.preventDefault();
+                        const to = index + (e.key === 'ArrowUp' ? -1 : 1);
+                        if (to < 0 || to >= symbols.length) return;
+                        watch.moveSymbol(symbol, folder.id, to);
+                      }}
+                      className={`flex h-14 items-center gap-3 border-b border-border/70 px-4 transition-colors hover:bg-bg-tertiary ${
+                        sort === 'manual' ? 'cursor-grab active:cursor-grabbing' : ''
+                      } ${isChecked ? 'bg-bg-tertiary/60' : ''}`}
+                    >
+                      <Checkbox
+                        checked={isChecked}
+                        onChange={() => toggleOne(symbol)}
+                        aria-label={`${symbol} 선택`}
+                        className="shrink-0"
+                      />
 
-                      <div
-                        /*
-                          ⚠️ **행 전체를 잡아 끈다** (2026-09-23 요청) — 손잡이만 draggable 이던
-                          때는 좁은 아이콘을 정확히 집어야 했다. 짧은 클릭은 브라우저가 드래그와
-                          갈라 주므로 체크 토글은 그대로 동작한다.
-                          정렬이 이름순·수익률순이면 끌 수 없다 — 정렬된 화면의 위치를 저장
-                          순서로 옮기면 엉뚱한 자리에 꽂힌다(기존 규칙).
-                          「폴더 없음」 안의 순서도 바꿀 수 있다(저장 형식상 기본 폴더 — 패널 맨 위의 순서다).
-                        */
-                        draggable={sort === 'manual'}
-                        onDragStart={() => setDragSymbol(symbol)}
-                        onDragEnd={() => {
-                          setDragSymbol(null);
-                          setDropIndex(null);
-                          setDropFolderId(null);
-                        }}
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-                          if (sort !== 'manual' || !folder) return;
-                          e.preventDefault();
-                          const to = index + (e.key === 'ArrowUp' ? -1 : 1);
-                          if (to < 0 || to >= symbols.length) return;
-                          watch.moveSymbol(symbol, folder.id, to);
-                        }}
-                        onDragOver={(e) => {
-                          if (!dragSymbol || sort !== 'manual') return;
-                          e.preventDefault();
-                          const box = e.currentTarget.getBoundingClientRect();
-                          setDropIndex(e.clientY - box.top > box.height / 2 ? index + 1 : index);
-                        }}
-                        onDrop={(e) => {
-                          if (!dragSymbol || !folder) return;
-                          e.preventDefault();
-                          watch.moveSymbol(dragSymbol, folder.id, dropIndex ?? index);
-                          setDragSymbol(null);
-                          setDropIndex(null);
-                        }}
-                        className={`flex h-14 items-center gap-3 border-b border-border/70 px-4 transition-colors hover:bg-bg-tertiary ${
-                          sort === 'manual' ? 'cursor-grab active:cursor-grabbing' : ''
-                        } ${isChecked ? 'bg-bg-tertiary/60' : ''} ${
-                          dragSymbol === symbol
-                            ? // 끌고 있는 원래 자리는 **점선 빈 칸**으로 남긴다 — 어디서 빠져나왔는지 보인다.
-                              'rounded border border-dashed border-accent/60 bg-transparent opacity-40'
-                            : ''
-                        }`}
+                      <button
+                        type="button"
+                        onClick={() => toggleOne(symbol)}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
                       >
-                        {/* 손잡이는 "끌 수 있다" 는 **표시**다 — 실제 드래그는 행 전체가 받는다 */}
-                        <span
-                          aria-hidden
-                          data-tip={
-                            sort !== 'manual'
-                              ? '직접 설정한 순일 때만 순서를 바꿀 수 있습니다'
-                              : '끌어서 순서 변경 · 폴더 위에 놓으면 이동'
-                          }
-                          className={`shrink-0 text-text-muted ${
-                            sort === 'manual' ? '' : 'cursor-not-allowed opacity-30'
-                          }`}
-                        >
-                          <GripVertical size={14} aria-hidden />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
+                          {names(symbol) || symbol}
                         </span>
-
-                        <Checkbox
-                          checked={isChecked}
-                          onChange={() => toggleOne(symbol)}
-                          aria-label={`${symbol} 선택`}
-                          className="shrink-0"
-                        />
-
-                        <button
-                          type="button"
-                          onClick={() => toggleOne(symbol)}
-                          className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                        >
-                          <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
-                            {names(symbol) || symbol}
-                          </span>
-                          {names(symbol) && (
-                            <span className="shrink-0 text-xs tabular-nums text-text-secondary">
-                              {symbol}
-                            </span>
-                          )}
-                        </button>
-
-                        {sort === 'change' && (
-                          <span
-                            className={`w-16 shrink-0 text-right text-xs tabular-nums ${changeColor(rate, 2, { none: 'text-text-muted' })}`}
-                          >
-                            {rate == null ? '—' : formatPercent(rate)}
+                        {names(symbol) && (
+                          <span className="shrink-0 text-xs tabular-nums text-text-secondary">
+                            {symbol}
                           </span>
                         )}
-                      </div>
+                      </button>
 
-                      {index === sorted.length - 1 && dropIndex === sorted.length && (
-                        <span className="absolute inset-x-2 -bottom-px z-10 h-0.5 bg-accent" />
+                      {sort === 'change' && (
+                        <span
+                          className={`w-16 shrink-0 text-right text-xs tabular-nums ${changeColor(rate, 2, { none: 'text-text-muted' })}`}
+                        >
+                          {rate == null ? '—' : formatPercent(rate)}
+                        </span>
                       )}
                     </div>
                   );

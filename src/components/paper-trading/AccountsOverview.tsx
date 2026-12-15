@@ -1,11 +1,11 @@
 import { CARD_GRID, LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
 import Button from '../ui/Button';
 import AutoTradeIcon from '../ui/AutoTradeIcon';
-import { useEffect, useMemo, useState, type DragEvent, type KeyboardEvent } from 'react';
-import { ArrowDown, ArrowUp, GripVertical, LoaderCircle } from 'lucide-react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { ArrowDown, ArrowUp, LoaderCircle } from 'lucide-react';
 import IconButton from '../ui/IconButton';
 import { ICON_SM } from '../ui/icon';
-import { useFlipReorder } from '../../hooks/useFlipReorder';
+import { useDragReorder } from '../../hooks/useDragReorder';
 import { Skeleton, SkeletonCards } from '../common/SkeletonLoader';
 import type { AccountsView } from '../../types/paper';
 import type { AccountOverviewItem, StrategyOverviewItem } from '../../hooks/usePaperOverview';
@@ -94,14 +94,12 @@ export default function AccountsOverview({
   /** 1280 이상 카드 보기 — 3칸 격자 · 카드에 현금 · 주식 두 줄(v2.90.0 · 테마 9-3 P6 · 값은 같은 응답 그대로) */
   const desk = layout === 'desk';
   /*
-   * 계좌 순서 바꾸기 (사용자 결정: 카드 보기 = 끌어 옮기기 · 목록 보기 = 끌어 옮기기 + ↑↓). 두 보기가 같은 함수(`moveAccount`)를 쓴다. 관심 목록 편집 창과 같은 끌기 방식·피드백
-   * (끄는 원래 자리 = 점선 · 놓을 자리 = 파란 줄 · FLIP 미끄러짐). 바꾸는 즉시 서버에 저장하고, 저장하는 동안은 화면에 새 순서를 먼저 보인다.
+   * 계좌 순서 바꾸기 (사용자 결정: 카드 보기 = 끌어 옮기기 · 목록 보기 = 끌어 옮기기 + ↑↓). 두 보기가 같은 함수(`moveAccount`)를 쓴다. 끌기 모양은
+   * 앱 공통 훅 한 곳(`useDragReorder` — 공통 6절: 다른 카드 · 줄이 비켜 주며 빈 칸 · 잡은 것이 떠서 따라옴). 바꾸는 즉시 서버에 저장하고, 저장하는 동안은 화면에 새 순서를 먼저 보인다.
    * 실패하면 원래 순서로 되돌리고 알린다. 순서의 출처는 서버(`listAccounts()` — sort_order) 하나다.
    */
   const [pendingOrder, setPendingOrder] = useState<number[] | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
-  const [dragId, setDragId] = useState<number | null>(null);
-  const [dropIndex, setDropIndex] = useState<number | null>(null);
   const shown = useMemo(() => {
     if (!accounts || !pendingOrder) return accounts;
     const byId = new Map(accounts.map((a) => [a.account.id, a]));
@@ -113,7 +111,6 @@ export default function AccountsOverview({
   useEffect(() => {
     if (pendingOrder && !savingOrder && accounts && accounts.map((a) => a.account.id).join(',') === pendingOrder.join(',')) setPendingOrder(null);
   }, [accounts, pendingOrder, savingOrder]);
-  const flip = useFlipReorder((shown ?? []).map((a) => a.account.id).join(','));
 
   const moveAccount = async (id: number, to: number) => {
     if (!shown || savingOrder) return;
@@ -135,78 +132,22 @@ export default function AccountsOverview({
       setSavingOrder(false);
     }
   };
+  /** 끌기 — 카드 · 목록 두 보기가 같이 쓴다(한 번에 하나만 그려진다). 놓은 칸이 새 순서(`moveAccount` 의 끼울 자리로 바꿔 넘김) */
+  const accountDrag = useDragReorder({
+    ids: (shown ?? []).map((a) => String(a.account.id)),
+    enabled: !savingOrder,
+    onMove: (key, to) => {
+      const id = Number(key);
+      const from = (shown ?? []).findIndex((a) => a.account.id === id);
+      void moveAccount(id, to > from ? to + 1 : to);
+    },
+  });
   const { rules } = useTradingRules();
   const ruleOf = (id: number | null) => (id != null ? (rules?.find((r) => r.id === id) ?? null) : null);
   const ruleName = (id: number | null) => (id == null ? '없음' : (ruleOf(id)?.name ?? '—'));
 
   const strategyOf = (accountId: number) =>
     strategies?.find((s) => s.strategy.accountId === accountId) ?? null;
-
-  /**
-   * 끌기 — 두 보기가 같이 쓴다. 짧은 클릭은 브라우저가 끌기와 갈라 주므로 열기는 그대로다.
-   * 놓을 자리(새 순서의 끼울 위치 0…N):
-   * - 카드 · 목록 같은 규칙 = **끄는 것보다 뒤(아래) 칸에 올리면 그 칸 뒤 · 앞(위) 칸이면 그 칸 앞**(칸 어디에 놓아도 — 한 줄 2장 카드의 다음 줄 카드도 같다).
-   *   반쪽(왼쪽/오른쪽 · 위/아래)으로 가르면, 바로 다음 칸의 앞 반에 놓으면 「그 칸 앞」 = 원래 자리라 순서가 바뀌지 않았다(목록 v2.52.0 · 카드 v2.52.3).
-   * - 목록은 마지막 줄 아래 빈 곳 = 맨 끝(`listEndDrop`).
-   * 놓는 순간의 자리는 drop 이 난 그 칸으로 다시 낸다(`slotOf`) — 마지막 dragover 의 상태(dropIndex)는 아직 그려지기 전이면 한 칸 앞 값일 수 있다.
-   */
-  const slotOf = (index: number): number | null => {
-    const from = (shown ?? []).findIndex((a) => a.account.id === dragId);
-    if (from < 0 || index === from) return null;
-    return index > from ? index + 1 : index;
-  };
-  const dragProps = (item: AccountOverviewItem, index: number, count: number) => ({
-    draggable: count > 1 && !savingOrder,
-    onDragStart: (e: DragEvent) => {
-      e.dataTransfer.effectAllowed = 'move';
-      setDragId(item.account.id);
-    },
-    onDragEnd: () => {
-      setDragId(null);
-      setDropIndex(null);
-    },
-    onDragOver: (e: DragEvent) => {
-      if (dragId == null) return;
-      e.preventDefault();
-      setDropIndex(slotOf(index));
-    },
-    onDrop: (e: DragEvent) => {
-      if (dragId == null) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const id = dragId;
-      const slot = slotOf(index);
-      setDragId(null);
-      setDropIndex(null);
-      if (slot != null) void moveAccount(id, slot);
-    },
-  });
-  /** 목록 보기 — 마지막 줄 **아래** 빈 곳에 놓으면 맨 끝(목록 위쪽 띠 · 여백은 아무 일 없음). 줄 위(`tr`)는 줄이 맡는다 */
-  const listEndDrop = (count: number) => {
-    const onEmpty = (e: DragEvent) => {
-      if (dragId == null || (e.target as Element).closest('tr')) return false;
-      const rows = (e.currentTarget as HTMLElement).querySelectorAll('tr[draggable]');
-      const last = rows[rows.length - 1];
-      return Boolean(last) && e.clientY > last.getBoundingClientRect().bottom;
-    };
-    const lastIsDragged = () => (shown ?? []).at(-1)?.account.id === dragId;
-    return {
-      onDragOver: (e: DragEvent) => {
-        if (!onEmpty(e)) return;
-        e.preventDefault();
-        setDropIndex(lastIsDragged() ? null : count);
-      },
-      onDrop: (e: DragEvent) => {
-        if (!onEmpty(e)) return;
-        e.preventDefault();
-        const id = dragId!;
-        const skip = lastIsDragged();
-        setDragId(null);
-        setDropIndex(null);
-        if (!skip) void moveAccount(id, count);
-      },
-    };
-  };
 
   /**
    * 카드 · 목록 줄을 키로 열기 — 두 보기가 같이 쓴다. **카드·줄 자신에 초점이 있을 때만** 연다.
@@ -353,15 +294,6 @@ export default function AccountsOverview({
     const many = list.length > 1;
     // 서버 스위치(AUTO_TRADING_ENABLED=false) 안내는 줄마다가 아니라 목록 위에 한 번만
     const serverOff = (strategies ?? []).some((s) => s.status?.serverEnabled === false);
-    // 놓을 자리 — 파란 가로 줄(줄 위 · 맨 아래 줄은 아래도). 표 줄에는 위치를 줄 수 없어 칸마다 안쪽 그림자로 긋는다
-    const dropLine = (index: number) =>
-      dragId == null
-        ? ''
-        : dropIndex === index
-          ? '[&>td]:shadow-[inset_0_2px_0_0_var(--color-accent)]'
-          : dropIndex === index + 1 && index === list.length - 1
-            ? '[&>td]:shadow-[inset_0_-2px_0_0_var(--color-accent)]'
-            : '';
     return (
       <>
         {serverOff && (
@@ -369,7 +301,7 @@ export default function AccountsOverview({
             <FeatureOff what={AUTO_TRADING_OFF_WHAT} />
           </p>
         )}
-        <ScrollTable pin={many ? 2 : 1} className="@container rounded-lg bg-bg-secondary">
+        <ScrollTable pin={1} className="@container rounded-lg bg-bg-secondary">
           <table className="w-full table-auto border-collapse text-xs">
             <tbody>
               {list.map((item, index) => {
@@ -384,25 +316,17 @@ export default function AccountsOverview({
                 return (
                   <tr
                     key={item.account.id}
-                    ref={flip(String(item.account.id))}
+                    {...accountDrag.item(String(item.account.id))}
                     role="button"
                     tabIndex={0}
                     aria-label={`${item.account.name} 계좌 열기`}
-                    {...dragProps(item, index, list.length)}
                     onClick={() => onOpen(item.account.id)}
                     onKeyDown={(e) => openOnKey(e, item.account.id)}
                     className={`border-b border-border/30 last:border-b-0 transition-colors hover:bg-bg-tertiary/40 ${LIST_TABLE_ROW} ${
                       many ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
-                    } ${dragId === item.account.id ? 'opacity-40' : ''} ${dropLine(index)}`}
+                    }`}
                   >
-                    {many && (
-                      <td className={`${TABLE_NUM_COL} pl-2 text-text-muted`}>
-                        <span aria-hidden data-tip="끌어서 순서 바꾸기 (↑↓ 버튼으로도)" className="flex">
-                          <GripVertical {...ICON_SM} />
-                        </span>
-                      </td>
-                    )}
-                    <td className={`${TABLE_NAME_COL} max-w-0 ${many ? 'pl-1' : 'pl-3'}`}>
+                    <td className={`${TABLE_NAME_COL} max-w-0 pl-3`}>
                       <div className="flex min-w-0 items-center gap-2">
                         <span data-tip-clip={item.account.name} className="min-w-16 truncate text-sm font-medium text-text-primary">
                           {item.account.name}
@@ -517,7 +441,7 @@ export default function AccountsOverview({
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4" {...(shownView === 'list' ? listEndDrop(shown?.length ?? 0) : {})}>
+    <div className="min-h-0 flex-1 overflow-y-auto p-4">
       {error && (
         <p className="mb-2 rounded-lg bg-warning/10 px-3 py-1.5 text-caption text-warning">
           최신 값을 받지 못했습니다 ({error}) — 아래는 마지막으로 받은 값입니다.
@@ -537,8 +461,7 @@ export default function AccountsOverview({
         phone ? renderPhoneList(shown ?? []) : renderList(shown ?? [])
       ) : (
       <div data-testid="accounts-grid" className={`grid gap-3 ${desk ? 'grid-cols-3' : CARD_GRID}`}>
-        {(shown ?? []).map((item, index, list) => {
-          const dragFrom = list.findIndex((a) => a.account.id === dragId);
+        {(shown ?? []).map((item, _index, list) => {
           const found = strategyOf(item.account.id);
           const strategy = found?.strategy;
           const status = found?.status;
@@ -550,12 +473,11 @@ export default function AccountsOverview({
           return (
             <article
               key={item.account.id}
-              ref={flip(String(item.account.id))}
+              {...accountDrag.item(String(item.account.id))}
               role="button"
               tabIndex={0}
               aria-label={desk ? `${item.account.name} 계좌 열기` : undefined}
-              // 카드 전체를 잡아 끈다(관심 목록 편집과 같은 방식). 놓을 자리 규칙은 목록과 같다(`slotOf`)
-              {...dragProps(item, index, list.length)}
+              // 카드 전체를 잡아 끈다(끌기 아이콘 없음 · 관심 목록 편집과 같은 훅)
               onClick={() => onOpen(item.account.id)}
               onKeyDown={(e) => openOnKey(e, item.account.id)}
               /*
@@ -565,19 +487,9 @@ export default function AccountsOverview({
               */
               className={`relative rounded-lg bg-bg-secondary p-3 text-left transition-colors hover:bg-bg-tertiary/40 ${BORDER[view.state]} ${
                 list.length > 1 ? 'cursor-grab active:cursor-grabbing' : ''
-              } ${dragId === item.account.id ? 'border-dashed !border-accent/60 opacity-40' : ''}`}
+              }`}
             >
-              {/* 놓을 자리 — 놓는 카드에 긋는다: 끄는 카드보다 앞 카드면 그 앞(왼쪽) · 뒤 카드면 그 뒤(오른쪽) 파란 세로 줄 */}
-              {dragId != null && dropIndex === index && index < dragFrom && <span aria-hidden className="absolute inset-y-1 -left-1.5 w-1 -translate-x-1/2 rounded bg-accent" />}
-              {dragId != null && dropIndex === index + 1 && index > dragFrom && (
-                <span aria-hidden className="absolute inset-y-1 -right-1.5 w-1 translate-x-1/2 rounded bg-accent" />
-              )}
               <header className="flex items-center gap-2">
-                {list.length > 1 && (
-                  <span /* 음수 여백(design:lint 허용 목록): 끌기 손잡이 아이콘의 빈 가장자리만큼 당겨 줄 왼쪽 끝에 맞춤 */ aria-hidden data-tip="끌어서 순서 바꾸기" className="-ml-1 shrink-0 text-text-muted">
-                    <GripVertical {...ICON_SM} />
-                  </span>
-                )}
                 <h3 className="min-w-0 truncate text-sm font-medium text-text-primary">
                   {item.account.name}
                 </h3>
