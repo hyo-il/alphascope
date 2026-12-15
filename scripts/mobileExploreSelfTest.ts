@@ -5,7 +5,7 @@
  * 지시서 「꼭 지킬 동작」 1 ~ 6 줄마다.
  *
  * 화면은 이 시험이 띄운 Vite(5203)에 열고, `/api` 는 모두 가짜 응답 — `scripts/fixtures/mobileExplore/api.json`(사본 DB 테스트 서버에서 한 번 기록한 응답 ·
- * 자산 · 실제 계좌 · 토스 계좌 · 모의 계좌 상세 주소 없음) · 오전판은 `scripts/fixtures/marketBrief/screenSample`(만든 값). 모르는 주소는 503(사용자 서버로 가지 않음) ·
+ * 실제 계좌 · 토스 계좌 · 모의 계좌 상세 주소 없음) · 오전판은 `scripts/fixtures/marketBrief/screenSample`(만든 값). 모르는 주소는 503(사용자 서버로 가지 않음) ·
  * 쓰기는 모두 503. 시계는 고정. 폰 · 패드는 `isMobile` · `hasTouch`(손가락 화면).
  * 누르는 칸 · 겹침은 `design:check` 18 · 19 와 같은 셈을 **그 화면 본문 · 열린 창 안**으로만 잰다(앱 틀 · 창 뒤 화면은 다른 차수 몫 · 빼고 잰 것은 줄 이름에).
  * 1 은 원래 코드 폴더에서 시험 서버(4108 · 사본 DB · `TEST_SERVER_SWITCHES`)를 띄웠다 끄고 `git status` · 관리 루트 `docs/analysis` 를 견준다.

@@ -14,7 +14,7 @@
  *    (`src` · `server` · `scripts` · `deploy` · `python` · `package.json` — 옛 정답 파일 `scripts/fixtures` 와
  *    `deploy/README.md` 의 「git 기록」 줄은 지난 일 기록이라 뺌) · 저장소 `docs/` 를 훑는 `deploy:test` 는 폴더가 없어도 건너뜀
  * 4. [137-6] `swing` 폴더(매수 판단 화면) · `scripts/designCheck.ts` 바뀐 줄 0(57b989f → v2.70.3 끝 — `chasuRange` 그 차수 범위만)
- * 5. [v2.92.4 테스트 끝 정리 ②] knip 으로 찾은 것 — 지운 `ASSET_CASH_REASON_LABEL` 쓰는 곳 0 · 파일 안에서만 쓰는 20개는 export 없이 그 파일에
+ * 5. [v2.92.4 테스트 끝 정리 ②] knip 으로 찾은 것 — 지운 `ASSET_CASH_REASON_LABEL` 쓰는 곳 0 · 파일 안에서만 쓰는 4개(v2.93.0 20 → 4)는 export 없이 그 파일에
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import fs from 'node:fs';
@@ -139,7 +139,8 @@ console.log('━━━ [137-2] 서버 · 공유 파일 export — 밖에서 안 
   const tsTexts = new Map([...texts].filter(([f]) => /\.(ts|tsx|mts)$/.test(f)));
   const files = [...new Set([...walk(path.join(root, 'server')).filter((f) => /\.ts$/.test(f)), ...serverSharedSrc().closure])];
   const { total, lonely } = lonelyExports(files, tsTexts, importedNames(tsTexts, root));
-  check(`서버 · 공유 파일 ${files.length}개의 export ${total}개 가운데 밖에서 쓰지 않는 것 0(그 파일을 가리키는 import · 이름공간 · 같은 파일의 다른 export 선언 안 어디에도 없음)`, files.length > 150 && total > 300 && lonely.length === 0, lonely.slice(0, 20).join(', '));
+  // v2.93.0 — 지운 화면의 서버 폴더가 빠져 파일 수 하한 150 → 120
+  check(`서버 · 공유 파일 ${files.length}개의 export ${total}개 가운데 밖에서 쓰지 않는 것 0(그 파일을 가리키는 import · 이름공간 · 같은 파일의 다른 export 선언 안 어디에도 없음)`, files.length > 120 && total > 300 && lonely.length === 0, lonely.slice(0, 20).join(', '));
   {
     // 가짜 파일 묶음(메모리 안) — 「같은 이름이 다른 파일에 글자로만 있고 import 는 없는」 export 를 잡아내는지
     const fake = new Map<string, string>([
@@ -197,14 +198,6 @@ console.log('━━━ [v2.92.4 테스트 끝 정리 ②] 지운 이름 쓰는 �
   /** 파일 안에서만 쓰는 이름 — knip 「쓰지 않는 export」 에서 export 를 뗀 것(파일 → 이름) */
   const LOCAL: Record<string, string[]> = {
     'server/db.ts': ['dbFilePath'],
-    'src/types/asset.ts': ['ASSET_CASH_KIND_LABEL', 'ASSET_CASH_SPEND_CATEGORIES', 'ASSET_CASH_BANK_FIX_EMPTY', 'ASSET_CASH_PLAIN_PRODUCT'],
-    'server/asset/cashMoves.ts': ['fixedWide', 'CashMaybeWritten'],
-    'server/asset/cashView.ts': ['CASH_SECTION_KEYS'],
-    'server/asset/cashKeys.ts': ['cashCount', 'cashLabel'],
-    'server/asset/cashSchedule.ts': ['flowItemKey'],
-    'server/asset/cashManual.ts': ['parseManual', 'ManualInput'],
-    'server/asset/savingPlan.ts': ['PLAN_ERROR_TEXT'],
-    'server/asset/purchase.ts': ['currentCycle', 'sheetDateAtOrAfter', 'purchaseAccountsOf'],
     'src/services/toss/httpClient.ts': ['TossApiError'],
     'server/buyJudge/recheck.ts': ['RECHECK_AT_MINUTES'],
     'src/services/toss/market.ts': ['fetchCandlePage'],
@@ -212,7 +205,8 @@ console.log('━━━ [v2.92.4 테스트 끝 정리 ②] 지운 이름 쓰는 �
   const exported = Object.entries(LOCAL).flatMap(([f, names]) => names.filter((n) => new RegExp(`^export\\s+(?:async\\s+)?(?:function|const|class|interface|type)\\s+${n}\\b`, 'm').test(read(f))).map((n) => `${f}:${n}`));
   const missing = Object.entries(LOCAL).flatMap(([f, names]) => names.filter((n) => !new RegExp(`\\b${n}\\b`).test(read(f))).map((n) => `${f}:${n}`));
   const count = Object.values(LOCAL).flat().length;
-  check(`파일 안에서만 쓰는 ${count}개는 export 없이 그 파일에 있음`, count === 20 && exported.length === 0 && missing.length === 0, [...exported, ...missing].join(', '));
+  // v2.93.0 — 지운 화면의 파일 9개(이름 16개)를 빼 20 → 4
+  check(`파일 안에서만 쓰는 ${count}개는 export 없이 그 파일에 있음`, count === 4 && exported.length === 0 && missing.length === 0, [...exported, ...missing].join(', '));
 }
 
 console.log(`\n결과: ${pass}개 통과 / ${fail}개 실패`);

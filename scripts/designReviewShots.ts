@@ -9,8 +9,8 @@
  * - 장면: ① `src/types/nav.ts` 의 모든 메뉴 · `PAGE_TABS` 화면 안 탭(손으로 적지 않음) ② 창 · 판 — `designCheck.ts` 의 장면(`targets`)을
  *   이름으로 골라 다시 쓴다(여는 코드 · 가짜 응답 그대로) ③ 계좌 모아보기 · 상세 · 자동매매 처음 켜기 단계는 147 · 149차 `padPhoneAudit.ts` 의 여는 코드를
  *   옮겨 왔다 ④ 차트 아래 탭 · 지표 고르기.
- * - 값: 사본 DB + 가짜 응답. 자산 관리(`/api/asset/**`) · 실제 계좌(`/api/holdings` · `/api/exchange-rate`) · Gemini 결과(`/api/gemini/analyses`)는
- *   **브라우저 맥락 전체에서** 가짜로 답한다(장면이 따로 준 가짜가 먼저) — 실제 시트 · 토스 실제 보유가 사진에 나오지 않는다 · 쓰기 요청은 503.
+ * - 값: 사본 DB + 가짜 응답. 실제 계좌(`/api/holdings` · `/api/exchange-rate`) · Gemini 결과(`/api/gemini/analyses`)는
+ *   **브라우저 맥락 전체에서** 가짜로 답한다(장면이 따로 준 가짜가 먼저) — 토스 실제 보유가 사진에 나오지 않는다.
  * - 찍는 법: 화면은 안쪽 스크롤 상자까지 늘려 **전체 높이**(`fullPage`) 한 장 · 창 · 판은 그 상태 한 장. 스켈레톤(`.skeleton`)이 사라질 때까지 기다리고,
  *   툴팁(`role="tooltip"`)과 초점 표시를 없앤 뒤 찍는다.
  * - 결과: `<OUT>/{1440,1280,1133,402}/<메뉴>-<탭 또는 창>.png`(네 크기 같은 이름) · `<OUT>/목록.md` · `<OUT>/result-<크기>.json`.
@@ -28,7 +28,6 @@ import { chromium, type BrowserContext, type Page } from 'playwright';
 import { NAV_GROUPS, PAGE_TABS } from '../src/types/nav';
 import { CHANGELOG } from '../src/data/changelog';
 import { closeLeftovers, targets, type Target } from './designCheck';
-import { assetHistorySample, assetSheetSample, assetStatusSample, assetSummarySample, cashViewSample } from './fixtures/asset/screenSample';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BASE = process.env.BASE ?? 'http://127.0.0.1:5180';
@@ -99,32 +98,6 @@ const FROM_DESIGN_CHECK: [string, string, string, string, Kind][] = [
   ['market-brief-오전판', '탐색-오늘시황-오전판', '탐색 › 오늘 시황', '가짜 오전판(만든 값)', 'page'],
   // 계좌 — 창(designCheck 가짜 응답)
   ['dialog-계좌복사', '계좌-계좌관리-계좌복사창', '계좌 › 계좌 관리', '계좌 복사 창', 'dialog'],
-  // 자산 관리(전부 가짜 응답)
-  ['asset-잠김', '자산-잠금화면', '계좌 › 자산 관리', '잠금 화면', 'page'],
-  ['asset-기록여러개-미지정', '자산-총자산', '계좌 › 자산 관리', '총 자산(기록 여러 개)', 'page'],
-  ['asset-자산현황-계좌카드', '자산-자산현황-계좌별', '계좌 › 자산 관리 › 자산 현황', '계좌별', 'page'],
-  ['asset-자산현황-종목별-전체', '자산-자산현황-종목별', '계좌 › 자산 관리 › 자산 현황', '종목별(전체)', 'page'],
-  ['asset-자산현황-현금펼침', '자산-자산현황-현금펼침', '계좌 › 자산 관리 › 자산 현황', '현금 줄 펼침', 'page'],
-  ['asset-일별변화-표', '자산-일별변화', '계좌 › 자산 관리', '일별 변화 표', 'page'],
-  ['asset-비율조정', '자산-비율조정', '계좌 › 자산 관리', '비율 조정', 'page'],
-  ['asset-이번달구매', '자산-이번달구매', '계좌 › 자산 관리', '이번 달 구매', 'page'],
-  ['asset-이번달구매-살종목', '자산-이번달구매-살종목', '계좌 › 자산 관리 › 이번 달 구매', '살 종목', 'page'],
-  ['asset-구매일팝업', '자산-구매일팝업', '계좌 › 자산 관리', '구매일 팝업', 'dialog'],
-  ['asset-매수창-국내', '자산-매수창', '계좌 › 자산 관리', '매수 창(국내)', 'dialog'],
-  ['asset-매도창-처음', '자산-매도창', '계좌 › 자산 관리', '매도 창', 'dialog'],
-  ['asset-새종목-입력창', '자산-새종목매수', '계좌 › 자산 관리', '새 종목 매수 창', 'dialog'],
-  ['asset-계산기-국내', '자산-평단계산기', '계좌 › 자산 관리', '평단 계산기', 'dialog'],
-  ['asset-분류창-처음', '자산-자산분류정하기', '계좌 › 자산 관리', '자산 분류 정하기 창', 'dialog'],
-  ['asset-입출금창-이체', '자산-입출금', '계좌 › 자산 관리', '입출금 창(이체)', 'dialog'],
-  ['asset-매매-기록창', '자산-매매기록', '계좌 › 자산 관리', '매매 기록 창', 'dialog'],
-  ['asset-설정창-메뉴-목표비율', '자산-설정창-목표비율', '계좌 › 자산 관리 › 설정 창', '목표 비율', 'dialog'],
-  ['asset-설정창-메뉴-코어위성', '자산-설정창-코어위성', '계좌 › 자산 관리 › 설정 창', '코어 · 위성', 'dialog'],
-  ['asset-설정창-메뉴-연금', '자산-설정창-연금', '계좌 › 자산 관리 › 설정 창', '연금', 'dialog'],
-  ['asset-설정창-메뉴-이번달구매', '자산-설정창-이번달구매', '계좌 › 자산 관리 › 설정 창', '이번 달 구매', 'dialog'],
-  ['asset-설정창-메뉴-자산분류색', '자산-설정창-자산분류색', '계좌 › 자산 관리 › 설정 창', '자산 분류 색', 'dialog'],
-  ['asset-설정창-메뉴-시트가격', '자산-설정창-시트가격', '계좌 › 자산 관리 › 설정 창', '시트 가격', 'dialog'],
-  ['asset-설정창-메뉴-잠금', '자산-설정창-잠금', '계좌 › 자산 관리 › 설정 창', '잠금', 'dialog'],
-  ['asset-설정창-현금자동반영', '자산-설정창-현금자동반영', '계좌 › 자산 관리 › 설정 창', '현금 자동 반영', 'dialog'],
   // 퀀트
   ['dialog-매매규칙-새규칙', '퀀트-매매규칙-새규칙창', '퀀트 › 매매 규칙', '새 규칙 창', 'dialog'],
   ['dialog-매매규칙-보기', '퀀트-매매규칙-조건보기창', '퀀트 › 매매 규칙', '조건 보기 창', 'dialog'],
@@ -408,23 +381,8 @@ function geminiSample(symbol: string) {
     promptVersion: 'v-예시',
   };
 }
-/** 자산 · 실제 계좌 · Gemini 가짜 응답 — 맥락 전체(`BrowserContext`) 또는 한 페이지(`Page` — `design:check` 기본 장면 `asset` · 기획서 그림)에 건다 */
+/** 실제 계좌 · Gemini 가짜 응답 — 맥락 전체(`BrowserContext`) 또는 한 페이지(`Page`)에 건다 */
 export async function fakeContext(ctx: Pick<BrowserContext, 'route'>) {
-  await ctx.route('**/api/asset/**', (r) => {
-    const req = r.request();
-    const url = req.url();
-    if (req.method() !== 'GET') {
-      if (url.includes('/api/asset/touch')) return r.fulfill({ json: { ok: true, lockMinutes: 30, remainingMs: 30 * 60_000 } });
-      return r.fulfill({ status: 503, json: { error: '사진 — 쓰지 않음', kind: 'disabled' } });
-    }
-    if (url.includes('/api/asset/status')) return r.fulfill({ json: assetStatusSample(true) });
-    if (url.includes('/api/asset/sheet')) return r.fulfill({ json: assetSheetSample() });
-    if (url.includes('/api/asset/summary')) return r.fulfill({ json: assetSummarySample() });
-    if (url.includes('/api/asset/history')) return r.fulfill({ json: assetHistorySample(20) });
-    if (/\/api\/asset\/cash(\?|$)/.test(url)) return r.fulfill({ json: cashViewSample() });
-    // 나머지 자산 주소도 테스트 서버(실제 시트)로 보내지 않는다
-    return r.fulfill({ status: 503, json: { error: '사진 — 가짜 응답 없음', kind: 'disabled' } });
-  });
   await ctx.route(/\/api\/(holdings|exchange-rate)(\?|$)/, (r) => r.fulfill({ json: FAKE_ACCOUNT[new URL(r.request().url()).pathname] }));
   await ctx.route(/\/api\/gemini\/analyses(\?|$)/, (r) => {
     const sym = new URL(r.request().url()).searchParams.get('symbol') ?? 'AAPL';
@@ -514,7 +472,7 @@ function writeList(scenes: Scene[], missing: string[]) {
     `# 전체 화면 사진 — ${CHANGELOG[0].version}`,
     '',
     `- 버전 ${CHANGELOG[0].version} · 날짜 ${kstDate} · 장면 ${scenes.length} · 사진 ${shots}(크기 ${ALL_SIZES.map((s) => `${s.w} ${scenes.filter((x) => by(x.file, s.w)?.ok).length}`).join(' · ')})`,
-    '- **값은 가짜**: 사본 DB(모의투자 계좌 · 규칙 · 기록) + 가짜 응답 — 자산 관리 전부 · 실제 계좌 보유 · Gemini 결과 · 오늘 시황 오전판은 만든 값(실제 시트 · 토스 보유 · 실제 금액 없음).',
+    '- **값은 가짜**: 사본 DB(모의투자 계좌 · 규칙 · 기록) + 가짜 응답 — 실제 계좌 보유 · Gemini 결과 · 오늘 시황 오전판은 만든 값(토스 보유 · 실제 금액 없음).',
     `- 크기: ${ALL_SIZES.map((s) => `${s.w} × ${s.h}`).join(' · ')}(1133 · 402 는 손가락 기기 — \`isMobile\` · \`hasTouch\`) · 폴더 \`{${ALL_SIZES.map((s) => s.w).join(',')}}/\` 에 같은 이름`,
     '- 찍는 법: 화면은 안쪽 스크롤까지 늘린 전체 높이 한 장(최대 8000px) · 창 · 판은 그 상태 한 장 · 로딩(스켈레톤)이 끝난 뒤 · 툴팁 · 초점 표시 없음 · 한국 시간 시계는 모든 사진 위쪽에 보임.',
     '- 만든 스크립트: `workspace/alphascope/scripts/designReviewShots.ts`(장면 = 메뉴 · 탭 자동 + designCheck 장면 + 계좌 단계).',

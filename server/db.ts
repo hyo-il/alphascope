@@ -72,9 +72,9 @@ function migrate(database: Database.Database): void {
  * 자산 관리 설정 줄 정리(v2.93.0 — 자산 관리는 AssetNote 앱으로 옮겨 지웠다 · 사용자 결정 2026-12-15).
  * `app_settings` 에서 키가 `asset.` 으로 시작하는 줄만 지운다(자산 비밀번호 포함 · 다른 키는 그대로 · 대소문자 그대로 견줌).
  * 서버가 켜질 때마다 돌지만 두 번째부터는 지울 줄이 없어 0 — 로그에는 지운 개수만 남긴다(키 · 값은 남기지 않음).
- * 자산 표(`asset_*`)는 정의만 코드에서 빠졌고 DB 에서 DROP 하지 않는다(`CLAUDE.md` 2-2).
+ * 자산 표(`asset_*`)는 정의만 코드에서 빠졌고 DB 에서 표를 지우지 않는다(`CLAUDE.md` 2-2).
  */
-export function removeAssetSettings(database: Database.Database): number {
+function removeAssetSettings(database: Database.Database): number {
   const n = database.prepare(`DELETE FROM app_settings WHERE substr(key, 1, 6) = 'asset.'`).run().changes;
   if (n > 0) console.log(`[db] 지운 자산 설정 줄 ${n}`);
   return n;

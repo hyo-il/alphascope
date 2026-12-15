@@ -1,7 +1,7 @@
 /**
  * 빨간 표시 규칙 · 바뀐 곳 시험(141차 · v2.71.2) — `npm run fieldreveal:test` · ⚠️ `DB_PATH=<사본>` 으로만 돈다(맨 첫 import · DB 는 쓰지 않는다).
  *
- * 141차 지시서 「꼭 지킬 동작」(시험 이름 앞의 [141-n]) 가운데 코드로 보는 것 — 화면 쪽(1 · 2 · 3)은 `uitidy:test` · `assetcashflowui:test` · `assettradeui:test`:
+ * 141차 지시서 「꼭 지킬 동작」(시험 이름 앞의 [141-n]) 가운데 코드로 보는 것 — 화면 쪽(1 · 2 · 3)은 `uitidy:test`(v2.93.0 에 지운 화면의 시험 둘은 빠짐):
  *   1(소스) 입력 칸 빨간 테두리는 공용 부품 두 곳(`ui/Input` · `ui/NumberField`)만 · 보이는 때 판단은 `ui/fieldReveal` 한 곳
  *   4 화면 코드 입력 칸에 맨 `border-danger` 를 넣으면 `design:lint` 실패(가짜 파일 · 끝나면 지움 · 커밋 안 함)
  *   5 서버 · 매매 · 주문 · 로그인 코드 바뀐 파일 0 · 서버가 함께 쓰는 `src/` 54개 바뀐 줄 0(업데이트 내역 더하기 제외) · `designCheck.ts` 판정 부분 0(141차 동안만)

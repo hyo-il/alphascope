@@ -523,7 +523,7 @@ try {
         check(`[150-11] ${name} — chasuRange 를 씀 · 차수 범위 ${c ? `${c.base}..${end ?? '작업 트리'}` : '(CHASU 못 찾음)'} 이 끝난 차수로 고정 · 범위 비교가 돎(직접 확인 · 다른 시험 로그 안 읽음 · 개수 · 실패 0 은 그 시험이 직접)`, uses && ok, `${uses ? '' : '옛 비교가 남음 · '}${JSON.stringify(c)}`);
         continue;
       }
-      // 151차: 지금 코드로 다시 돌린 개수라 뒤 차수가 확인을 더하면 늘어난다(asset:test 299 → 301) — 150차 정답 이상 · 실패 0 이면 맞음(줄어들면 실패)
+      // 151차: 지금 코드로 다시 돌린 개수라 뒤 차수가 확인을 더하면 늘어난다(예: 299 → 301) — 150차 정답 이상 · 실패 0 이면 맞음(줄어들면 실패)
       // v2.83.0: 1280 · 1440 그대로 확인은 desktop:test 로 옮겼다 — 옮긴 줄 수(`fixtures/desktop/legacyScenes.json` movedChecks)만큼 뺀 수 이상
       const minChecks = want.checks - (MOVED[name] ?? 0);
       const minPass = want.pass - (MOVED[name] ?? 0);

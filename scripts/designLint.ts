@@ -90,10 +90,6 @@ const RULES: { id: string; test: (line: string, file: string) => boolean; why: s
  * 빼면 그 요소가 움직인다(부모 안쪽 여백 · 스크롤 막대 자리 · 버튼 글자 끝을 맞추는 자리라 0 으로 같은 모양이 안 됨) — 까닭은 코드 그 줄 위 주석에도.
  */
 export const NEGATIVE_MARGIN_OK: { file: string; has: string; why: string }[] = [
-  { file: 'src/components/asset/AssetAccountTable.tsx', has: '-mx-1 min-h-0 flex-1 overflow-y-auto px-1', why: '스크롤 상자가 좌우 4px 밖으로 — 안쪽 여백 4px 와 짝(포커스 테두리가 잘리지 않게)' },
-  { file: 'src/components/asset/AssetAccountTable.tsx', has: '-mx-1 min-h-0 flex-1 space-y-1 overflow-y-auto px-1', why: '스크롤 목록 — 위와 같은 짝' },
-  { file: 'src/components/asset/AssetMonthlyBuy.tsx', has: '-mx-4', why: '창 안쪽 여백(16px)을 넘어 표를 창 폭 끝까지' },
-  { file: 'src/components/asset/AssetAverageCalculator.tsx', has: '-mt-2 mb-2', why: '스크롤 맨 위에 붙는 결과 띠 — 위 간격 8px 만큼 올려 띠 바탕이 그 틈을 덮음' },
   { file: 'src/components/layout/Settings.tsx', has: '-mr-2.5', why: '글자 버튼의 안쪽 여백만큼 밀어 글자 끝을 줄 오른쪽 끝에 맞춤' },
   { file: 'src/components/layout/Settings.tsx', has: '-ml-3', why: '글자 버튼의 안쪽 여백만큼 당겨 글자 시작을 위 글과 맞춤' },
   { file: 'src/components/diagnose/DiagnoseView.tsx', has: '-mt-1 mb-2', why: '카드 제목 바로 밑 안내 — 제목 줄 간격을 4px 줄여 제목에 붙임' },

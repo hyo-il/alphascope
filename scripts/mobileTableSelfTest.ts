@@ -4,9 +4,9 @@
  * 148차 옆으로 미는 표 시험(`npm run mobiletable:test` · v2.75.0) — 지시서 「꼭 지킬 동작」 1 ~ 12 줄마다.
  *
  * 화면은 이 시험이 띄운 Vite(5198)에 열고, `/api` 는 모두 가짜 응답 — `scripts/fixtures/mobileTable/api.json`
- * (사본 DB 테스트 서버에서 한 번 기록한 응답 · 실제 계좌 보유 · 로그인 기기 · 관심 목록 · 자산 관리는 만든 값) · 모르는 주소는 503(사용자 서버로 가지 않음).
+ * (사본 DB 테스트 서버에서 한 번 기록한 응답 · 실제 계좌 보유 · 로그인 기기 · 관심 목록은 만든 값) · 모르는 주소는 503(사용자 서버로 가지 않음).
  * 시계는 고정(`page.clock.setFixedTime`). 폰 · 패드는 `isMobile` · `hasTouch`(손가락 화면).
- * 1(1280 · 1440 아홉 화면 그대로 · 미는 표 상자 없음)은 v2.83.0 부터 `desktop:test`(`scripts/lib/desktopScenes.ts` 묶음 `table`)가 본다.
+ * 1(1280 · 1440 여덟 화면 그대로 · 미는 표 상자 없음)은 v2.83.0 부터 `desktop:test`(`scripts/lib/desktopScenes.ts` 묶음 `table`)가 본다.
  * 3 ~ 5 · 7 · 8 은 시험 틀(`scripts/fixtures/mobileTable/harness.js` — 앱과 같은 부품 · CSS)로도 잰다.
  * 손가락 밀기는 크롬 개발 도구(CDP `Input.synthesizeScrollGesture` · 손가락)로, 누름은 `Input.dispatchTouchEvent` 로 보낸다.
  */
@@ -187,10 +187,9 @@ const vite = await guard.step('Vite 띄우기', async () => {
 const browser = await guard.step('브라우저 띄우기', () => chromium.launch({ channel: 'chrome' }));
 
 try {
-  // ───────── 2 · 10 폰 7화면 — 표만 밀림 · 점검 7줄 ─────────
+  // ───────── 2 · 10 폰 6화면 — 표만 밀림 · 점검 6줄 ─────────
   {
     const SCREENS = [
-      { line: 1, name: '자산 관리 일별 표', hash: '#/asset', box: '[data-testid="asset-daily-scroll"]', last: '메모' },
       { line: 2, name: '실시간 순위', hash: '#/ranking', box: '[data-scroll-table]', last: '거래대금' },
       { line: 3, name: '실제 계좌 보유', hash: '#/portfolio/real', box: '[data-scroll-table]', last: '당일손익' },
       { line: 4, name: '매매 규칙 목록', hash: '#/rules', box: '[data-scroll-table]', last: '' },
@@ -229,11 +228,6 @@ try {
         continue;
       }
       // 10 — 점검 줄마다
-      if (s.line === 1) {
-        await scrollBox(page, s.box, 'end');
-        const r = await insideBox(page, s.box, s.last);
-        check('[148-10-1] 자산 관리 일별 표 — 끝까지 밀면 「등락률 · 무엇 때문에 · 메모」 까지 보임', r.ok && (await insideBox(page, s.box, '무엇 때문에')).ok, r.why);
-      }
       if (s.line === 2) {
         const name = await page.evaluate(() => {
           const th = [...document.querySelectorAll<HTMLElement>('[data-scroll-table] thead th')].find((x) => x.textContent?.trim() === '종목')!;
@@ -396,7 +390,8 @@ try {
     const FILES = execFileSync('git', ['grep', '-l', '<table', '--', 'src/components'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter((f) => f && !f.endsWith('ui/ScrollTable.tsx'));
     const bare = FILES.filter((f) => /overflow-x-auto/.test(fs.readFileSync(path.join(root, f), 'utf8')));
     // 하한 31 — v2.92.0 에 급등 탐지 · 거래정지 화면(표가 있던 파일 둘)을 지움(33 → 31)
-    check(`[148-11] 표가 있는 파일 ${FILES.length}개에 맨 overflow-x-auto 0`, FILES.length >= 31 && bare.length === 0, `파일 ${FILES.length}개 · ${bare.join(', ')}`);
+    // 하한 20 — v2.93.0 에 지운 화면(표가 있던 파일 11)을 지움(31 → 20)
+    check(`[148-11] 표가 있는 파일 ${FILES.length}개에 맨 overflow-x-auto 0`, FILES.length >= 20 && bare.length === 0, `파일 ${FILES.length}개 · ${bare.join(', ')}`);
     const lint = spawnSync('npx', ['tsx', 'scripts/designLint.ts'], { cwd: root, encoding: 'utf8' });
     check('[148-11] design:lint 통과(「맨 overflow-x-auto 표」 · 「미는 표 아님」 0)', lint.status === 0 && !/맨 overflow-x-auto 표|미는 표 아님/.test(lint.stdout), lint.stdout.split('\n').slice(-3).join(' '));
   }

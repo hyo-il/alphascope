@@ -15,12 +15,10 @@
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium, type BrowserContext, type Page } from 'playwright';
+import { chromium, type BrowserContext } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { DESKTOP_GROUPS, DESKTOP_SIZES, fixtureFile, sceneId, sceneReply, setCalendarSample, sizeKey, type DesktopGroup, type Helpers, type Reply, type Run } from './lib/desktopScenes';
-import { closeLeftovers, targets } from './designCheck';
-import { fakeContext } from './designReviewShots';
-import { calendarSample } from './fixtures/mobileSchedAsset/calendarSample';
+import { calendarSample } from './fixtures/mobileSched/calendarSample';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = 5181;
@@ -56,30 +54,8 @@ function check(name: string, ok: boolean, detail = '') {
   if (!ok || !QUIET) console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail && !ok ? ` — ${detail}` : ''}`);
 }
 
-const TARGETS = new Map(targets().map((t) => [t.name, t]));
 const helpers: Helpers = {
   step: (label, fn) => guard.step(label, fn),
-  async assetScene(page: Page, name: string) {
-    const t = TARGETS.get(name);
-    if (!t) throw new Error(`장면 없음: ${name}`);
-    await closeLeftovers(page);
-    await page.mouse.move(0, 0);
-    if ((await page.evaluate(() => location.hash)) !== '#/home') {
-      await page.evaluate(() => (location.hash = '#/home'));
-      await page.waitForTimeout(500);
-    }
-    if (t.before) await t.before(page);
-    await page.evaluate((h) => (location.hash = h), t.hash);
-    await page.waitForTimeout(2200);
-    if (t.open) await guard.step(`장면 ${name}`, () => t.open!(page));
-    await page.waitForTimeout(400);
-  },
-  async assetLeave(page: Page, name: string) {
-    const t = TARGETS.get(name)!;
-    await page.keyboard.press('Escape').catch(() => {});
-    if (t.after) await t.after(page).catch(() => {});
-    await closeLeftovers(page);
-  },
 };
 
 const NO_SCROLLBAR = '*::-webkit-scrollbar { width: 0 !important; height: 0 !important; } * { scrollbar-width: none !important; }';
@@ -99,9 +75,7 @@ async function openRun(ctxOf: () => Promise<BrowserContext>, g: DesktopGroup, ru
     if (reply) return r.fulfill({ status: reply.status ?? 200, json: reply.json ?? {} }).catch(() => {});
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } }).catch(() => {});
   });
-  if (g.assetContext) await fakeContext(ctx);
   const page = await ctx.newPage();
-  if (g.assetContext) page.setDefaultTimeout(8000);
   if (g.fixed) await page.clock.setFixedTime(new Date(g.fixed));
   await guard.step(`페이지 열기(${sizeKey(size)} ${g.id} ${run.hash})`, () => page.goto(`${WEB}/${run.hash}`));
   await page.waitForTimeout(g.settle);

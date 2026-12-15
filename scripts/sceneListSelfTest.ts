@@ -23,7 +23,7 @@ function check(name: string, ok: boolean, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? ` — ${detail}` : ''}`);
 }
 
-const PLAN = ['home', 'heatmap', 'ranking', 'market-brief', 'chart', 'compare', 'calendar', 'rules', 'swing', 'backtest', 'records', 'portfolio', 'asset', 'settings-account', 'settings-app', 'settings-changelog'];
+const PLAN = ['home', 'heatmap', 'ranking', 'market-brief', 'chart', 'compare', 'calendar', 'rules', 'swing', 'backtest', 'records', 'portfolio', 'settings-account', 'settings-app', 'settings-changelog'];
 check('기본 장면 = 메뉴 화면 id 16개(기획요약 3절 장면 이름)', JSON.stringify([...planScenes()].sort()) === JSON.stringify([...PLAN].sort()), planScenes().join(','));
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'as-scenes-'));
@@ -33,11 +33,11 @@ try {
     fs.writeFileSync(path.join(dir, name), body);
     return path.join(dir, name);
   };
-  // 옛 폴더 v2.92.9 — 장면 셋(home · chart · asset) · 그림 하나(asset)는 목록에만 있고 파일 없음
+  // 옛 폴더 v2.92.9 — 장면 셋(home · chart · surge) · 그림 하나(surge)는 목록에만 있고 파일 없음
   const oldDir = path.join(root, 'v2.92.9');
   png(oldDir, sceneFile('home'), '옛 home');
   png(oldDir, sceneFile('chart'), '옛 chart');
-  fs.writeFileSync(path.join(oldDir, SCENE_LIST_FILE), JSON.stringify({ home: sceneFile('home'), chart: sceneFile('chart'), asset: sceneFile('asset') }));
+  fs.writeFileSync(path.join(oldDir, SCENE_LIST_FILE), JSON.stringify({ home: sceneFile('home'), chart: sceneFile('chart'), surge: sceneFile('surge') }));
   // 새 폴더 v2.92.10 — 이번에 home 만 찍음
   const newDir = path.join(root, 'v2.92.10');
   const shot = png(path.join(newDir, '1440'), 'home.png', '새 home');
@@ -46,7 +46,7 @@ try {
   check('버전 차례는 숫자(v2.92.10 > v2.92.9) · 버전 꼴 아닌 폴더 빼고', (fs.mkdirSync(path.join(root, '기타'), { recursive: true }), JSON.stringify(versionDirs(root)) === JSON.stringify(['v2.92.10', 'v2.92.9'])), versionDirs(root).join(','));
   const got = mergeOlder(root, 'v2.92.10', 'copy');
   const merged = readSceneList(newDir);
-  check('mergeOlder(copy) — 새 폴더에 없는 chart 만 가져옴(home 은 새 그림 그대로 · 파일 없는 asset 은 건너뜀) · 옛 폴더 그대로', got.join(',') === 'chart' && JSON.stringify(merged) === JSON.stringify({ chart: 'scene-chart.png', home: 'scene-home.png' }) && fs.readFileSync(path.join(newDir, 'scene-home.png'), 'utf8') === '새 home' && fs.existsSync(path.join(oldDir, sceneFile('chart'))), `${got} · ${JSON.stringify(merged)}`);
+  check('mergeOlder(copy) — 새 폴더에 없는 chart 만 가져옴(home 은 새 그림 그대로 · 파일 없는 surge 는 건너뜀) · 옛 폴더 그대로', got.join(',') === 'chart' && JSON.stringify(merged) === JSON.stringify({ chart: 'scene-chart.png', home: 'scene-home.png' }) && fs.readFileSync(path.join(newDir, 'scene-home.png'), 'utf8') === '새 home' && fs.existsSync(path.join(oldDir, sceneFile('chart'))), `${got} · ${JSON.stringify(merged)}`);
   // 정리 — 옛 폴더에 새 장면 하나 더(compare) 두고 prune
   png(oldDir, sceneFile('compare'), '옛 compare');
   fs.writeFileSync(path.join(oldDir, SCENE_LIST_FILE), JSON.stringify({ home: sceneFile('home'), chart: sceneFile('chart'), compare: sceneFile('compare') }));

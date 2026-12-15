@@ -6,7 +6,7 @@
  * 2. [154-2] `--quick` 은 브라우저 시험을 하나도 부르지 않는다 — 가짜 시험 목록(임시 폴더)으로 실제로 돌려 부른 표시 파일을 센다 ·
  *    결과표 · `last.json` 에 「브라우저」 칸
  * 3. [154-3] `--plan`: 5분 넘는 시험은 혼자 묶음 · 묶음마다 합이 그 분 안(가짜 시간) · 시험마다 한 번
- * 4. [154-4] `--changed`: 자산 화면 파일 하나 → 자산 브라우저 시험만(차트 · 매수 판단 시험 없음) · `src/components/ui/` 파일 → 쓰는 화면 시험(v2.83.0) ·
+ * 4. [154-4] `--changed`: 증시 일정 화면 파일 하나 → 일정을 여는 브라우저 시험만(차트 · 매수 판단 시험 없음) · `src/components/ui/` 파일 → 쓰는 화면 시험(v2.83.0) ·
  *    package.json `scripts` 줄만 바뀐 것은 전부가 아님
  * 5. [154-7] 관리 루트 `CLAUDE.md` 150줄 · 15,360바이트 안(CLAUDE.md 2-6 · v2.92.8) · 2-4 새 규칙 줄
  * 6. [154-8] 154차 커밋(메시지 「154차」) · 작업 트리의 앱 코드(`src` · `server` · `python`) 바뀐 줄 0
@@ -150,12 +150,13 @@ const split = splitTests(root, names);
 // ── [154-4] --changed ──
 {
   const bt = Object.fromEntries(split.browser.map((n) => [n, split.files[n]]));
-  const assetFile = 'src/components/asset/AssetMonthlyPlan.tsx';
-  const r = selectChanged(root, [assetFile], bt);
+  // v2.93.0 — 본보기 화면을 지운 화면에서 증시 일정으로
+  const calendarFile = 'src/components/calendar/CalendarView.tsx';
+  const r = selectChanged(root, [calendarFile], bt);
   const picked = r.picks.map((p) => p.test);
-  const hasAsset = (n: string) => /#\/asset(?![\w-])|AssetMonthlyPlan/.test(fs.readFileSync(bt[n], 'utf8'));
-  check(`[154-4] 자산 화면 파일 → 전부 아님 · 고른 ${picked.length}개 모두 자산 화면을 엶(#/asset)`, r.full.length === 0 && picked.length > 0 && picked.every(hasAsset), JSON.stringify(r));
-  check('[154-4] 자산 브라우저 시험(asset*ui · assetlock · assetplan · assetplanbuy · assetpurchase)은 모두 고름', split.browser.filter((n) => /^asset/.test(n)).every((n) => picked.includes(n)), split.browser.filter((n) => /^asset/.test(n) && !picked.includes(n)).join(', '));
+  const hasCalendar = (n: string) => /#\/calendar(?![\w-])|CalendarView/.test(fs.readFileSync(bt[n], 'utf8'));
+  check(`[154-4] 증시 일정 화면 파일 → 전부 아님 · 고른 ${picked.length}개 모두 일정 화면을 엶(#/calendar)`, r.full.length === 0 && picked.length > 0 && picked.every(hasCalendar), JSON.stringify(r));
+  check('[154-4] 폰 일정 브라우저 시험(mobilesched)은 고름', picked.includes('mobilesched:test'), picked.join(', '));
   const notWanted = ['chartview:test', 'mobilebuyjudge:test', 'mobileaccount:test', 'autotradenotes:test'];
   check(`[154-4] 차트 · 매수 판단 · 계좌 시험은 고르지 않음(${notWanted.join(' · ')})`, notWanted.every((n) => !picked.includes(n)), picked.join(', '));
   // v2.83.0 — 공용 부품도 「전부」 가 아니라 그 부품을 쓰는 화면 시험(사용자 결정 1) · 자세한 확인은 아래 [v2.83.0-E2]
@@ -164,7 +165,7 @@ const split = splitTests(root, names);
   const trade = selectChanged(root, ['server/autoTrading/sizing.ts', 'server/db.ts'], bt);
   check('[154-4] 매매 판단 · 서버 공통 파일 → 「전부」 안내', trade.full.length === 2);
   const swing = selectChanged(root, ['src/components/swing/BuyJudgeView.tsx'], bt);
-  check('[154-4] 매수 판단 화면 파일 → mobilebuyjudge 고름 · 자산 전용 시험(assetplanbuy) 안 고름', swing.picks.some((p) => p.test === 'mobilebuyjudge:test') && !swing.picks.some((p) => p.test === 'assetplanbuy:test'));
+  check('[154-4] 매수 판단 화면 파일 → mobilebuyjudge 고름 · 일정 전용 시험(mobilesched) 안 고름', swing.picks.some((p) => p.test === 'mobilebuyjudge:test') && !swing.picks.some((p) => p.test === 'mobilesched:test'));
   const pkg = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
   const obj = JSON.parse(pkg) as { scripts: Record<string, string>; dependencies: Record<string, string> };
   const onlyScripts = JSON.stringify({ ...obj, scripts: { ...obj.scripts, 'new:test': 'tsx scripts/x.ts' } });
@@ -301,12 +302,12 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
     return !g || !sizes.has(l.size) || !g.runs.some((r) => r.steps.some((st) => st.name === l.name));
   });
   const tests = [...new Set(legacy.map((l) => l.test))].sort();
-  check(`[v2.83.0-E1] 빠짐 0 — 옛 시험 ${tests.length}개(${tests.join(' · ')})의 1280 · 1440 장면 ${legacy.length}개 ⊂ desktopScenes.ts`, legacy.length === 102 && missing.length === 0, missing.map((m) => `${m.test} ${m.size} ${m.name}`).join(' | '));
+  check(`[v2.83.0-E1] 빠짐 0 — 옛 시험 ${tests.length}개(${tests.join(' · ')})의 1280 · 1440 장면 ${legacy.length}개 ⊂ desktopScenes.ts`, legacy.length === 62 && missing.length === 0, missing.map((m) => `${m.test} ${m.size} ${m.name}`).join(' | '));
   const scenes = allScenes();
   const noFile = scenes.flatMap((sc) => DESKTOP_SIZES.filter((sz) => !fs.existsSync(fixtureFile(sz, sc.group, sc.name))).map((sz) => `${sizeKey(sz)} ${sc.id}`));
   check(`[v2.83.0-E1] 장면 ${scenes.length}개 × 두 크기 정답 파일 있음 · 장면 이름 겹침 0`, noFile.length === 0 && new Set(scenes.map((x) => x.id)).size === scenes.length, noFile.join(' | '));
   check('[v2.83.0-E1] desktopScenes.ts 는 Playwright 를 쓰지 않음(브라우저 없는 시험이 읽음) · desktop:test 는 브라우저 시험', !usesBrowser(root, path.join(root, 'scripts/lib/desktopScenes.ts')) && split.browser.includes('desktop:test'));
-  const oldFixtures = ['mobileAccount', 'mobileBuyJudge', 'mobileChart', 'mobileFrame', 'mobileSchedAsset', 'mobileTable', 'mobileTouch'].filter((d) => fs.existsSync(path.join(root, 'scripts/fixtures', d, 'desk.json')));
+  const oldFixtures = ['mobileAccount', 'mobileBuyJudge', 'mobileChart', 'mobileFrame', 'mobileSched', 'mobileTable', 'mobileTouch'].filter((d) => fs.existsSync(path.join(root, 'scripts/fixtures', d, 'desk.json')));
   const oldCode = Object.entries(split.files).filter(([n, f]) => /^mobile/.test(n) && /deskSnapshot|desk\.json/.test(fs.readFileSync(f, 'utf8'))).map(([n]) => n);
   check('[v2.83.0-E1] 옛 시험의 desk.json 0개 · 1280 비교 코드(deskSnapshot) 0곳', oldFixtures.length === 0 && oldCode.length === 0, [...oldFixtures, ...oldCode].join(' '));
 }

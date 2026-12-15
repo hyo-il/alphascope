@@ -32,9 +32,6 @@ export type PageLike = any; // eslint-disable-line @typescript-eslint/no-explici
 export interface Helpers {
   /** 시간 감시 단계(`browserStepGuard`) */
   step<T>(label: string, fn: () => Promise<T>): Promise<T>;
-  /** `designCheck` 자산 장면 하나 열기 · 닫기(홈을 거쳐 before → 주소 → open / Esc · after · 남은 창 닫기) */
-  assetScene(page: PageLike, name: string): Promise<void>;
-  assetLeave(page: PageLike, name: string): Promise<void>;
 }
 export type Reply = { status?: number; json?: unknown } | undefined;
 /** 가짜 응답 — undefined 면 503 「시험 — 없음」(사용자 서버로 가지 않음) */
@@ -63,8 +60,6 @@ export interface DesktopGroup {
   /** 고정 시계(없으면 실제 시계) */
   fixed?: string;
   api: Api;
-  /** 자산 가짜 맥락(`designReviewShots.fakeContext`)을 더함 · 장면 여는 코드의 기본 기다림 8초 */
-  assetContext?: boolean;
   /** 페이지 열고 기다림 → 스크롤 막대 감춤 → 기다림 → 장면마다 act → 기다림 → 재기 */
   settle: number;
   afterStyle: number;
@@ -253,7 +248,7 @@ const changelogSnap = (page: PageLike): Promise<string[]> =>
 /** 증시 일정 견본(158차 — 7일 · 다른 달) */
 type CalendarSample = (u: string) => unknown;
 let calendarSample: CalendarSample | null = null;
-/** `fixtures/mobileSchedAsset/calendarSample.ts` 는 시험이 불러 넣는다(이 파일을 가볍게 — 장면 이름만 읽는 시험이 있다) */
+/** `fixtures/mobileSched/calendarSample.ts` 는 시험이 불러 넣는다(이 파일을 가볍게 — 장면 이름만 읽는 시험이 있다) */
 export function setCalendarSample(f: CalendarSample) {
   calendarSample = f;
 }
@@ -279,8 +274,6 @@ const loadFonts = (page: PageLike, h: Helpers, text: string, weights: number[] =
       { t: text, ws: weights },
     ),
   );
-/** 자산 기록 차트(`AssetHistoryChart`) 축 · 마지막 값 글자 — 원 · 억 · 숫자 · 날짜(보통 · 굵게) */
-const ASSET_CHART_TEXT = '₩0123456789.,-억만원일월';
 /** 표 묶음(148차) — 페이지 열고 기다림(`settle` · `afterStyle`) · 장면 하나짜리 열기 */
 const TABLE_SETTLE = 300;
 const TABLE_AFTER_STYLE = 4500;
@@ -295,31 +288,9 @@ const harness = (page: PageLike, fn: 'mountDialog' | 'unmount' | 'mountParts', o
     { url: HARNESS, fn, opts },
   );
 
-/** 158차 자산 장면(`designCheck` 이름) */
-const ASSET_SCENES = [
-  'asset-기록여러개-미지정',
-  'asset-일별변화-표',
-  'asset-자산현황-계좌카드',
-  'asset-자산현황-종목별-전체',
-  'asset-비율조정',
-  'asset-이번달구매',
-  'asset-이번달구매-살종목',
-  'asset-설정창-메뉴-목표비율',
-  'asset-설정창-메뉴-코어위성',
-  'asset-설정창-메뉴-연금',
-  'asset-설정창-메뉴-이번달구매',
-  'asset-설정창-메뉴-자산분류색',
-  'asset-설정창-메뉴-시트가격',
-  'asset-설정창-메뉴-잠금',
-  'asset-설정창-현금자동반영',
-  'asset-매수창-국내',
-  'asset-매도창-처음',
-  'asset-새종목-입력창',
-];
-
 // ───────── 장면 목록 ─────────
 /** 옛 주소 → 홈 장면(frame 묶음 · 장면 id = `<묶음>/<장면>`) */
-const LEGACY_HOME_SCENES = new Set(['frame/옛 주소 → 홈 1', 'frame/옛 주소 → 홈 2']);
+const LEGACY_HOME_SCENES = new Set(['frame/옛 주소 → 홈 1', 'frame/옛 주소 → 홈 2', 'frame/옛 주소 → 홈 3', 'frame/옛 주소 → 홈 4']);
 export const DESKTOP_GROUPS: DesktopGroup[] = [
   {
     id: 'frame',
@@ -333,7 +304,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     checks: async (page, _size, id) => {
       const mode = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--layout-mode').trim());
       const out = [{ label: '화면 모양 desk', ok: mode === 'desk', detail: mode }];
-      // v2.92.0 — 지운 실험실 화면의 옛 주소(탭 조각 포함)는 고른 홈 화면으로(`LEGACY_ROUTES` goHome · 홈 설정 응답이 없으면 종목 탐색 #/home)
+      // v2.92.0 · v2.93.0 — 지운 화면(실험실 둘 · 자산 관리)의 옛 주소(탭 조각 포함)는 고른 홈 화면으로(`LEGACY_ROUTES` goHome · 홈 설정 응답이 없으면 종목 탐색 #/home)
       if (LEGACY_HOME_SCENES.has(id)) {
         const hash = await page.evaluate(() => location.hash);
         out.push({ label: `옛 주소 → 홈(주소 ${hash})`, ok: hash === '#/home', detail: hash });
@@ -356,10 +327,11 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
       },
       { hash: '#/swing', steps: [{ name: '매수 판단' }] },
       { hash: '#/market-brief', steps: [{ name: '오늘 시황' }] },
-      { hash: '#/asset', steps: [{ name: '자산 관리' }] },
-      // v2.92.0 — 지운 실험실 화면의 옛 주소 둘(위 checks 가 주소 #/home 을 본다 · 모양 = 종목 탐색)
+      // v2.92.0 · v2.93.0 — 지운 화면의 옛 주소 넷(실험실 둘 · 자산 관리 둘 — 위 checks 가 주소 #/home 을 본다 · 모양 = 종목 탐색)
       { hash: '#/surge/list', steps: [{ name: '옛 주소 → 홈 1' }] },
       { hash: '#/ushalts', steps: [{ name: '옛 주소 → 홈 2' }] },
+      { hash: '#/asset', steps: [{ name: '옛 주소 → 홈 3' }] },
+      { hash: '#/asset/rebalance', steps: [{ name: '옛 주소 → 홈 4' }] },
     ],
   },
   {
@@ -424,21 +396,6 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     runs: [
       tableRun('계좌 관리 모의', '#/portfolio/paper'),
       tableRun('계좌 관리 실제', '#/portfolio/real'),
-      {
-        // 자산 기록 차트는 가격 축 폭을 처음 그릴 때 한 번 잰다(캔버스) — 글꼴 조각이 덜 왔으면 축이 4px 넓게 남아 표 칸이 흔들렸다(896 ↔ 892).
-        // 홈에서 차트 글자의 조각을 다 받은 뒤 자산 관리를 연다(바로 열었을 때와 같은 기다림)
-        hash: '#/home',
-        steps: [
-          {
-            name: '자산 관리',
-            act: async (page, h) => {
-              await loadFonts(page, h, ASSET_CHART_TEXT, [400, 700]);
-              await page.evaluate(() => (location.hash = '#/asset'));
-              await page.waitForTimeout(TABLE_SETTLE + TABLE_AFTER_STYLE);
-            },
-          },
-        ],
-      },
       tableRun('실시간 순위', '#/ranking'),
       tableRun('매매 규칙', '#/rules'),
       tableRun('매수 판단', '#/swing'),
@@ -589,10 +546,9 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
     ],
   },
   {
-    id: 'schedasset',
-    from: { test: 'mobileschedasset:test', check: '[158-1]' },
+    id: 'sched',
+    from: { test: 'mobilesched:test', check: '[158-1]' },
     fixed: '2026-11-27T05:00:00.000Z',
-    assetContext: true,
     api: (u, method) => {
       if (u.startsWith('/api/auth/me')) return { json: { ok: true } };
           if (u.startsWith('/api/calendar?')) {
@@ -620,11 +576,6 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
             },
             leave: (page) => page.keyboard.press('Escape'),
           },
-          ...ASSET_SCENES.map((name) => ({
-            name,
-            act: (page: PageLike, h: Helpers) => h.assetScene(page, name),
-            leave: (page: PageLike, h: Helpers) => h.assetLeave(page, name),
-          })),
         ],
       },
     ],

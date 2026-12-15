@@ -22,7 +22,6 @@ import path from 'node:path';
 import { chromium, type Browser, type Locator, type Page } from 'playwright';
 import { CONTROL_H, ICON_BUTTON_BOX, SEGMENT_H } from '../src/components/ui/tokens';
 import { defaultRuleBody, EMPTY_USAGE } from '../src/types/tradingRule';
-import { assetHistorySample, assetSheetSample, assetStatusSample, assetSummarySample, assetTradesSample } from './fixtures/asset/screenSample';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { serverSharedSrc } from './lib/serverSharedSrc';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
@@ -73,7 +72,7 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
     fs.rmSync(path.dirname(fakeScreen), { recursive: true, force: true });
   }
   check('[130-1] [130-3] 시험용 가짜 파일 지움', !fs.existsSync(dir) && !fs.existsSync(path.dirname(fakeScreen)));
-  // 허용 목록 — 이름 붙은 목록 · 지금 있는 곳만(시험 찾기 1 · 음수 여백 12 — 14줄) · 음수 여백 자리마다 그 줄(또는 위 세 줄 안) 주석
+  // 허용 목록 — 이름 붙은 목록 · 지금 있는 곳만(시험 찾기 1 · 음수 여백 8 — v2.93.0 지운 화면의 4곳을 뺌) · 음수 여백 자리마다 그 줄(또는 위 세 줄 안) 주석
   const lintSrc = code('scripts/designLint.ts');
   const findOk = (lintSrc.match(/export const SCRIPT_FIND_OK[\s\S]*?\n\];/)?.[0].match(/\{ file: '/g) ?? []).length;
   const negBlock = lintSrc.match(/export const NEGATIVE_MARGIN_OK[\s\S]*?\n\];/)?.[0] ?? '';
@@ -82,7 +81,7 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
     const lines = code(r.file).split('\n');
     return lines.some((l, i) => l.includes(r.has) && !/음수 여백/.test(lines.slice(Math.max(0, i - 3), i + 1).join('\n')));
   });
-  check(`[130-1] [130-3] 허용 목록 — 시험 찾기 ${findOk}곳 · 음수 여백 ${negRows.length}곳 · 음수 여백 자리마다 까닭 주석`, findOk === 1 && negRows.length === 12 && noNote.length === 0, noNote.map((r) => `${r.file} ${r.has}`).join(', '));
+  check(`[130-1] [130-3] 허용 목록 — 시험 찾기 ${findOk}곳 · 음수 여백 ${negRows.length}곳 · 음수 여백 자리마다 까닭 주석`, findOk === 1 && negRows.length === 8 && noNote.length === 0, noNote.map((r) => `${r.file} ${r.has}`).join(', '));
 }
 
 // ── [130-2] 조작 부품 높이 — 이름 하나(CONTROL_H) ──
@@ -217,9 +216,8 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
   // 「조건 보기」 2곳 — 아이콘만(md) · 툴팁 「조건 보기」
   const cond = [`${C}rules/RuleSelect.tsx`, `${C}rules/RulesView.tsx`].map((f) => ({ f, icon: /<IconButton size="md" icon=\{Eye\} label="조건 보기"/.test(code(f)), text: />\s*조건 보기\s*</.test(code(f)) }));
   check('[130-5] 「조건 보기」 2곳 아이콘만(IconButton md · 툴팁 「조건 보기」 · 글자 0)', cond.every((c) => c.icon && !c.text), JSON.stringify(cond));
-  // 글자 그대로 — [목표 비율 바꾸기] · 규칙 [복사] · 자물쇠 · 꼬리표 아이콘
-  check('[130-5] [목표 비율 바꾸기] · 규칙 [복사] 글자 그대로', /icon=\{Pencil\}[^>]*>\s*목표 비율 바꾸기\s*</.test(code(`${C}asset/AssetRebalanceView.tsx`)) && /icon=\{Copy\}[\s\S]{0,160}?>\s*\{busyId === rule\.id \? '복사 중…' : '복사'\}/.test(code(`${C}rules/RulesView.tsx`)));
-  check('[130-5] 자물쇠(잠그기) · 꼬리표(자산 분류 정하기) 아이콘 그대로', /icon=\{Lock\} label="잠그기"/.test(code(`${C}asset/AssetDashboard.tsx`)) && /icon=\{Tags\} label="자산 분류 정하기"/.test(code(`${C}asset/AssetSheetValues.tsx`)));
+  // 글자 그대로 — 규칙 [복사]
+  check('[130-5] 규칙 [복사] 글자 그대로', /icon=\{Copy\}[\s\S]{0,160}?>\s*\{busyId === rule\.id \? '복사 중…' : '복사'\}/.test(code(`${C}rules/RulesView.tsx`)));
   check('[130-5] 옛 관심 별 부품(StarIcon 기본 내보내기) 지움(A-11) — 별은 IconButton 의 아이콘(starIconOf)', !/export default/.test(code(`${C}ui/StarIcon.tsx`)) && /export const starIconOf/.test(code(`${C}ui/StarIcon.tsx`)));
   check('[130-2] ListRemoveButton 에 따로 적은 높이 숫자 0(IconButton sm)', !/\bh-(?:6|7|8)\b/.test(code(`${C}ui/ListRemoveButton.tsx`)) && /<IconButton\s+size="sm"/.test(code(`${C}ui/ListRemoveButton.tsx`)));
 }
@@ -260,7 +258,6 @@ const center = async (l: Locator) => {
 
 async function open(browser: Browser, size: { width: number; height: number }, hash: string, ready: (p: Page) => Locator) {
   const ctx = await browser.newContext({ viewport: size });
-  await ctx.addInitScript(() => localStorage.setItem('alphascope.asset.tab', 'status'));
   await ctx.addInitScript('window.__name = (f) => f');
   await ctx.addInitScript(TIMING);
   const page = await ctx.newPage();
@@ -271,12 +268,6 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     if (url.includes('/api/auth/me')) return r.fulfill({ json: { ok: true } });
     if (/\/api\/rules(\?|$)/.test(url)) return r.fulfill({ json: { rules: [RULE] } });
     if (/\/api\/buy-judge(\?|$)/.test(url)) return r.fulfill({ json: JUDGE });
-    if (url.includes('/api/asset/status')) return r.fulfill({ json: assetStatusSample(true) });
-    if (url.includes('/api/asset/touch')) return r.fulfill({ json: { ok: true, lockMinutes: 30, remainingMs: 30 * 60_000 } });
-    if (url.includes('/api/asset/sheet')) return r.fulfill({ json: assetSheetSample() });
-    if (url.includes('/api/asset/summary')) return r.fulfill({ json: assetSummarySample({ purchaseDone: true }) });
-    if (url.includes('/api/asset/history')) return r.fulfill({ json: assetHistorySample(5) });
-    if (url.includes('/api/asset/trades')) return r.fulfill({ json: assetTradesSample(20, 20) });
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${hash})`, () => page.goto(`${WEB}/${hash}`));
@@ -314,9 +305,8 @@ const browser = await guard.step('브라우저 띄우기', () => chromium.launch
 try {
   for (const size of SIZES) {
     const w = size.width;
-    // [130-2] 대표 3줄 — 아이콘 버튼과 글자 버튼(· 묶음 버튼 · 드롭박스)이 같이 있는 줄
+    // [130-2] 대표 2줄(v2.93.0 — 지운 화면의 줄 하나 뺌) — 아이콘 버튼과 글자 버튼(· 묶음 버튼 · 드롭박스)이 같이 있는 줄
     const rows: { name: string; hash: string; anchor: (p: Page) => Locator; row: (p: Page, a: Locator) => Locator }[] = [
-      { name: '자산 현황 도구 줄', hash: '#/asset', anchor: (p) => p.getByRole('button', { name: '자산 분류 정하기', exact: true }), row: (_p, a) => a.locator('xpath=..') },
       // 고르기 줄(RuleSelect: 드롭박스 · 조건 보기) + [실행] 을 품은 줄 = 조건 보기에서 세 단계 위
       { name: '매수 판단 도구 줄', hash: '#/swing', anchor: (p) => p.getByRole('button', { name: '조건 보기', exact: true }), row: (_p, a) => a.locator('xpath=../../..') },
       { name: '매매 규칙 표 줄', hash: '#/rules', anchor: (p) => p.getByRole('button', { name: '조건 보기', exact: true }), row: (p) => p.getByRole('row').filter({ has: p.getByRole('button', { name: '조건 보기', exact: true }) }) },

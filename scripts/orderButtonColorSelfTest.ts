@@ -1,25 +1,22 @@
 /**
  * 매수 · 매도 버튼 색 시험(118-1차 · v2.66.1) — `npm run ordercolor:test` · ⚠️ `DB_PATH=<사본>` 으로만 돈다(맨 첫 import · DB 는 쓰지 않는다).
  *
- * 118-1차 지시서 「꼭 지킬 동작」 1 ~ 4 를 확인한다(시험 이름 앞의 [색-n]). 소스 검사 + Vite + Playwright, `/api` 는 모두 `page.route` 가짜(만든 값) — 구글 · 토스 · 서버 호출 0 · 주문 0.
+ * 118-1차 지시서 「꼭 지킬 동작」 1 · 2 · 4 를 확인한다(시험 이름 앞의 [색-n] — 3 은 그 화면을 v2.93.0 에 지워 빠짐). 소스 검사 + Vite + Playwright, `/api` 는 모두 `page.route` 가짜(만든 값) — 구글 · 토스 · 서버 호출 0 · 주문 0.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type Browser, type Locator, type Page } from 'playwright';
-import { assetHistorySample, assetSheetSample, assetStatusSample, assetSummarySample, assetTradesSample } from './fixtures/asset/screenSample';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = 5189;
 const WEB = `http://127.0.0.1:${PORT}`;
-const WHITE = 'rgb(255, 255, 255)';
-/** 155차(v2.81.0) — 매수 초록 · 매도 빨강 바탕 위 글 = --color-bg-primary · 자산 창 [저장] = 주 단추(--color-accent-button) */
+/** 155차(v2.81.0) — 매수 초록 · 매도 빨강 바탕 위 글 = --color-bg-primary */
 const BG_PRIMARY = 'rgb(20, 20, 20)';
 const BULLISH = 'rgb(51, 196, 99)';
 const BEARISH = 'rgb(255, 91, 91)';
-const PRIMARY = 'rgb(27, 100, 218)';
 
 const guard = createBrowserStepGuard();
 let pass = 0;
@@ -62,14 +59,14 @@ const allSrc = sources('src');
 const defined = (needle: string) => allSrc.filter((s) => s.text.includes(needle)).map((s) => s.file);
 check('[색-4] 빠른 주문 매수 색 글자(bg-bullish text-bg-primary)는 tokens.ts 한 곳', defined('bg-bullish text-bg-primary').join() === 'src/components/ui/tokens.ts', defined('bg-bullish text-bg-primary').join());
 check('[색-4] 빠른 주문 매도 색 글자(bg-bearish text-bg-primary)는 tokens.ts 한 곳(확인 창 위험 단추 Button danger 는 따로)', defined('bg-bearish text-bg-primary').every((f) => f === 'src/components/ui/tokens.ts' || f === 'src/components/ui/Button.tsx') && defined('bg-bearish text-bg-primary').includes('src/components/ui/tokens.ts'), defined('bg-bearish text-bg-primary').join());
-const orderFiles = [panel, read('src/components/asset/AssetSheetValues.tsx'), read('src/components/asset/AssetTradeDialog.tsx')].join('\n');
+const orderFiles = panel;
 check('[색-4] 주문 버튼에 bg-bearish/15 · bg-accent/15 글자 0곳', !orderFiles.includes('bg-bearish/15') && !orderFiles.includes('bg-accent/15'));
 const button = read('src/components/ui/Button.tsx');
 check('[색-4] 공용 Button 의 buy · sell 이 같은 정의를 씀', button.includes('buy: ORDER_BUY_COLOR') && button.includes('sell: ORDER_SELL_COLOR'));
 
 
-const playwrightTests = ['scripts/orderButtonColorSelfTest.ts', 'scripts/assetTradeUiSelfTest.ts', 'scripts/assetLockSelfTest.ts'].map(read);
-check('[121-8] Playwright 시험 셋 모두 브라우저 띄우기 · 닫기를 공용 시간 제한(browserStepGuard) 안에서', playwrightTests.every((t) => t.includes("guard.step('브라우저 띄우기'") && t.includes("guard.step('브라우저 닫기'") && t.includes('guard.mark(name)')));
+const playwrightTests = ['scripts/orderButtonColorSelfTest.ts'].map(read);
+check('[121-8] Playwright 시험(이 시험)이 브라우저 띄우기 · 닫기를 공용 시간 제한(browserStepGuard) 안에서', playwrightTests.every((t) => t.includes("guard.step('브라우저 띄우기'") && t.includes("guard.step('브라우저 닫기'") && t.includes('guard.mark(name)')));
 
 // ── 화면 ──
 const look = (l: Locator) => l.evaluate((el) => {
@@ -79,7 +76,6 @@ const look = (l: Locator) => l.evaluate((el) => {
 
 async function newPage(browser: Browser, viewport = { width: 1440, height: 900 }, touch = false) {
   const ctx = await browser.newContext(touch ? { viewport, isMobile: true, hasTouch: true } : { viewport });
-  await ctx.addInitScript(() => localStorage.setItem('alphascope.asset.tab', 'status'));
   const page = await ctx.newPage();
   await page.route(/\/api\//, (r) => (r.request().url().includes('/api/auth/me') ? r.fulfill({ json: { ok: true } }) : r.fulfill({ status: 503, json: { error: '시험 — 없음' } })));
   return { page, ctx };
@@ -124,19 +120,6 @@ async function waitEnabled(l: Locator) {
   }
 }
 
-async function openAsset(browser: Browser) {
-  const { page, ctx } = await newPage(browser);
-  await page.route('**/api/asset/status', (r) => r.fulfill({ json: assetStatusSample(true) }));
-  await page.route('**/api/asset/touch', (r) => r.fulfill({ json: { ok: true, lockMinutes: 30, remainingMs: 30 * 60_000 } }));
-  await page.route('**/api/asset/sheet', (r) => r.fulfill({ json: assetSheetSample() }));
-  await page.route('**/api/asset/summary**', (r) => r.fulfill({ json: assetSummarySample({ purchaseDone: true, writeEnabled: true }) }));
-  await page.route('**/api/asset/history**', (r) => r.fulfill({ json: assetHistorySample(5) }));
-  await page.route('**/api/asset/trades**', (r) => r.fulfill({ json: assetTradesSample(50, 50) }));
-  await guard.step('페이지 열기(#/asset)', () => page.goto(`${WEB}/#/asset`));
-  await guard.step('자산 화면 기다리기', () => page.locator('[data-account-cards]').waitFor({ timeout: 30_000 }));
-  return { page, ctx };
-}
-
 const { createServer } = await import('vite');
 const vite = await guard.step('Vite 띄우기', async () => {
   const v = await createServer({ root, configFile: path.join(root, 'vite.config.ts'), logLevel: 'error', server: { host: '127.0.0.1', port: PORT, strictPort: true, hmr: false } });
@@ -174,54 +157,6 @@ try {
   }
   check('[색-1] 꺼진 단추만 옅음(opacity 0.4)', offButtons.every((s) => s.disabled && s.opacity === '0.4'), JSON.stringify(offButtons.map((s) => s.opacity)));
   await off.ctx.close();
-
-  // ── 자산 현황 ──
-  const asset = await openAsset(browser);
-  const firstBuy = asset.page.locator('[data-trade-buy]').first();
-  const firstSell = asset.page.locator('[data-trade-sell]').first();
-  await firstBuy.scrollIntoViewIfNeeded();
-  await asset.page.waitForTimeout(300);
-  const buy = await look(firstBuy);
-  const sell = await look(firstSell);
-  check('[색-3] 자산 [매수] 배경 = 빠른 주문 매수 배경', buy.bg === limitBuy.bg, `${buy.bg} / ${limitBuy.bg}`);
-  check('[색-3] 자산 [매도] 배경 = 빠른 주문 매도 배경', sell.bg === limitSell.bg, `${sell.bg} / ${limitSell.bg}`);
-  check('[색-3] 자산 [매수] [매도] bg-primary 글자 · 크기 sm(28px)', buy.color === BG_PRIMARY && sell.color === BG_PRIMARY && buy.height === 28 && sell.height === 28, JSON.stringify([buy, sell]));
-
-  // 공용 secondary 배경(bg-bg-tertiary) — 128차부터 [매수 · 매도 기록] 은 아이콘 버튼이라 견줄 글자 버튼 대신 토큰 색을 잰다
-  const secondary = {
-    bg: await asset.page.evaluate(() => {
-      const el = document.createElement('span');
-      el.className = 'bg-bg-tertiary';
-      document.body.append(el);
-      const c = getComputedStyle(el).backgroundColor;
-      el.remove();
-      return c;
-    }),
-  };
-  const newBuy = await look(asset.page.locator('[data-trade-new]'));
-  check('[색-3] [새 종목 매수] 는 회색(공용 secondary 배경)', newBuy.bg === secondary.bg && newBuy.bg !== buy.bg && newBuy.bg !== sell.bg, `${newBuy.bg} / ${secondary.bg}`);
-
-  const saveLook = async (locator: Locator) => {
-    await locator.click();
-    await asset.page.locator('[data-trade-dialog]').waitFor({ timeout: 5000 });
-    await asset.page.waitForTimeout(300);
-    const before = await look(asset.page.locator('[data-trade-save]'));
-    await asset.page.locator('[data-trade-qty]').fill('1');
-    await asset.page.locator('[data-trade-price]').fill('100');
-    await asset.page.waitForTimeout(300);
-    const after = await look(asset.page.locator('[data-trade-save]'));
-    await asset.page.locator('[data-trade-cancel]').click();
-    // 145차 — 넣은 값이 있으면 [취소] 가 묻는다(공용 확인 창)
-    await asset.page.getByRole('dialog', { name: '저장하지 않고 닫을까요?' }).getByRole('button', { name: '저장하지 않고 닫기' }).click();
-    await asset.page.locator('[data-trade-dialog]').waitFor({ state: 'detached', timeout: 5000 });
-    return { before, after };
-  };
-  const buySave = await saveLook(firstBuy);
-  check('[색-3] 매수 창 [저장] = 주 단추 색(진한 파랑 · 155차 R1) · 흰 글자', buySave.after.bg === PRIMARY && buySave.after.color === WHITE && buySave.after.opacity === '1', JSON.stringify(buySave.after));
-  check('[색-3] 매수 창 [저장] 은 꺼졌을 때만 옅음', buySave.before.opacity === '0.4');
-  const sellSave = await saveLook(firstSell);
-  check('[색-3] 매도 창 [저장] = 주 단추 색(진한 파랑 · 155차 R1) · 흰 글자', sellSave.after.bg === PRIMARY && sellSave.after.color === WHITE && sellSave.after.opacity === '1', JSON.stringify(sellSave.after));
-  await asset.ctx.close();
 } finally {
   await guard.step('브라우저 닫기', () => browser.close());
   await guard.step('Vite 닫기', () => vite.close());

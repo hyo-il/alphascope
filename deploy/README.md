@@ -67,7 +67,7 @@ cd ~/projects/alphascope/app && git pull --ff-only origin main && bash deploy/ap
 
 **③ 오라클 웹 콘솔** — 보안 목록(Default Security List)의 수신 규칙에서 **TCP 443 한 줄만 지웁니다**. 80(인증서 확인) · 8080(AlphaScope) · 8081(다른 프로젝트) · 22(ssh)는 그대로 둡니다.
 
-**④ 확인** — `https://161.33.153.189:8080` 자물쇠 · 로그인 · 차트 · 계좌 · 자산 관리 / `http://161.33.153.189:8080` 과 맥 아이콘이 https 8080 으로 열림 / `https://161.33.153.189` 는 열리지 않음 / `check-https.sh` 「결과: 괜찮음」.
+**④ 확인** — `https://161.33.153.189:8080` 자물쇠 · 로그인 · 차트 · 계좌 / `http://161.33.153.189:8080` 과 맥 아이콘이 https 8080 으로 열림 / `https://161.33.153.189` 는 열리지 않음 / `check-https.sh` 「결과: 괜찮음」.
 
 **⑤ 되돌리기**(그 뒤 문제가 보일 때 — 서버 안에서. 103차(2026-11-06) 적용 때 만든 백업은 `…-20261106-120406` 두 개이고, v2.61.3 폴더 정리 뒤에는 `~/projects/alphascope/backups/nginx/` 에 있습니다 — `ls ~/projects/alphascope/backups/nginx` 로 확인):
 
@@ -303,28 +303,7 @@ cd ~/projects/alphascope/app && npm run auth:set-password
 - `GEMINI_BRIEF_MODEL`(기본 비움 = `GEMINI_MODEL`) — 오늘 시황만 다른 Gemini 모델로. 브리핑 1번 = Gemini 1번(실패하면 1번만 다시 · 429 면 다시 하지 않음).
 - 자동 한 번에 RSS 8곳(대체 소스는 첫 후보가 안 되면 다음 후보) · 미국 재무부 1~2번 · 지표 엔진(yfinance 지수 13종 + 60일 안 실적 종목의 전망치 — 종목당 4번, 엔진이 6시간 캐시).
 
-### 자산 관리 시트 가격 스위치 (v2.65.0)
-
-- `ASSET_PRICE_WRITE_ENABLED`(**기본 꺼짐** — 값이 정확히 `true` 일 때만 켬) — 설정 창 「시트 가격」 의 [시트 가격을 토스로 바꾸기] · [되돌리기] 와, 토스로 바꾼 뒤 장이 열린 동안 10초마다 바뀐 가격 · 환율만 시트 「티커」 에 쓰는 일. `ASSET_SYNC_ENABLED` 도 켜져 있어야 한다.
-- **오라클에서만 켠다**(맥 사용자 서버가 같은 시트에 함께 쓰면 겹친다). 오라클에 **접속한 상태에서** 한 줄(이미 있으면 그 줄만 `true` 로 고치고, 없으면 끝에 더함 → AlphaScope 두 이름만 다시 켬):
-
-```bash
-F=~/projects/alphascope/app/.env; if grep -q '^ASSET_PRICE_WRITE_ENABLED=' "$F"; then sed -i 's/^ASSET_PRICE_WRITE_ENABLED=.*/ASSET_PRICE_WRITE_ENABLED=true/' "$F"; else [ -n "$(tail -c1 "$F")" ] && echo >> "$F"; echo 'ASSET_PRICE_WRITE_ENABLED=true' >> "$F"; fi; grep -c '^ASSET_PRICE_WRITE_ENABLED=true$' "$F"; pm2 restart alphascope-api && pm2 restart alphascope-indicators
-```
-
-- 확인: `pm2 logs alphascope-api --lines 50 --nostream | grep '시트 가격'` 에 「시트 가격 쓰기를 하지 않습니다」 가 **없어야** 한다(꺼져 있으면 서버가 켜질 때 이 줄을 남긴다). 끄려면 그 줄을 `false` 로 고치고 같은 두 이름을 다시 켠다(시트는 그때 모양 그대로 — 먼저 [되돌리기] 를 누른다).
-- 부담: 토스 시세 10초에 1번 · 환율 60초에 1번 · 구글 쓰기 10초에 1번 이하(바뀐 칸이 없거나 두 시장이 닫히면 0) · 쓰기 전 줄 코드 확인 읽기 1번.
-
 ## 점검 도구
-
-- 자산 시트 점검(`asset:check-sheet`) — 읽기만(쓰기 0) · `--sheet` 가 없으면 `.env` 의 `ASSET_SHEET_ID`. 마지막 줄이 「✅ 연결해도 됩니다」 인지 본다(「❌」 이면 그 위의 칸을 고치고 다시). 시트 ID 는 구글 시트 주소 `https://docs.google.com/spreadsheets/d/<여기>/edit` 의 `<여기>` 부분이다. 시트는 오라클에만 연결돼 있어 **오라클에 접속한 상태에서** 친다:
-
-```bash
-cd ~/projects/alphascope/app && npm run -s asset:check-sheet
-```
-
-  - 끝의 8번 「적립식 투자」 탭 모양(v2.78.0 · 다음 차수 계좌 · 종목별 구매 목록 준비 — 읽기 3번 · 칸 주소 · 개수 · 칸 지도만, 금액 · 비율 · 이름은 나오지 않음)은 연결 판단에 넣지 않는 알림이다. 필요하면 8번 줄만 Claude 에게 붙여 준다.
-  - 연결한 시트 ID 를 바꾸면 서버가 켜질 때 한 번 정리한다(하루 기록 · 옛 시트 백업을 보관표로 — 로그 「[asset] 시트가 바뀜」). 바꾸기 전에 「시트 가격」 [되돌리기] 를 먼저 누른다.
 
 ### 오늘 시황 소스 점검 (`marketbrief:sources`)
 
