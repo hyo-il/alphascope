@@ -369,7 +369,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
               await page.waitForTimeout(300);
               await page.mouse.move(0, 0);
               await page.hover('[data-testid="btn-sm"]');
-              await page.waitForTimeout(600);
+              await page.waitForTimeout(900); // 툴팁 0.5초 뒤 열림 + 여유(v2.93.0)
             },
             snap: shapeSnap('[role="tooltip"]'),
           },

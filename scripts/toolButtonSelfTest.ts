@@ -9,7 +9,7 @@
  *   4 `deploy:test` 는 저장소 `docs/` 가 없어도 멈추지 않고 「건너뜀」 을 적음(소스 확인) · docs 를 뺀 임시 사본에서 돌림 — v2.92.4 부터 `deploy.sh` 가
  *     `docs/토스토큰공유.md` 를 설치하므로 사본에는 `deploy.sh` 가 쓰는 docs 파일만 남긴다(목록은 `deploy.sh` 에서 읽음 · 원래 확인 줄 그대로)
  *   5 아이콘 버튼(`IconButton`) · 「조건 보기」 아이콘만 · 글자 그대로 둘 곳
- *   6 접힌 왼쪽 메뉴 — 펼침 메뉴가 열린 동안 그 대메뉴 툴팁 없음 · 닫히면 0.3초 뒤 뜸 · 넓은 메뉴 그대로
+ *   6 접힌 왼쪽 메뉴 — 펼침 메뉴가 열린 동안 그 대메뉴 툴팁 없음 · 닫히면 0.5초 뒤 뜸 · 넓은 메뉴 그대로
  *   7 서버 · 매매 · 주문 · 로그인 코드 · 서버가 함께 쓰는 src · designCheck 판정 부분 바뀐 줄 0(130차 v2.69.2 동안만)
  * 화면은 Vite + Playwright, `/api` 는 모두 `page.route` 가짜(만든 값) — 구글 · 토스 · 서버 호출 0.
  * **요소는 역할 + 이름(`getByRole`) 또는 `data-testid` 로 찾는다**(툴팁 글 · 클래스 · 순서로 찾지 않는다 — 130차 규칙).
@@ -333,7 +333,7 @@ try {
       const c = await center(btn);
       await page.mouse.move(c.x, c.y);
       await page.waitForTimeout(600);
-      check(`[130-5] ${w}px ${hash} — 마우스를 올리면 0.3초 뒤 툴팁 「조건 보기」`, (await tipText(page)) === '조건 보기');
+      check(`[130-5] ${w}px ${hash} — 마우스를 올리면 0.5초 뒤 툴팁 「조건 보기」`, (await tipText(page)) === '조건 보기');
       await btn.click();
       const dialog = page.getByRole('dialog');
       const opened = await dialog.waitFor({ timeout: 5000 }).then(() => true, () => false);
@@ -342,7 +342,7 @@ try {
       await ctx.close();
     }
 
-    // [130-6] 접힌 왼쪽 메뉴 — 펼침 메뉴가 열린 동안 그 대메뉴 툴팁 없음 · 닫히면 0.3초 뒤 뜸 · 펼침 없는 대메뉴 · 넓은 메뉴 그대로
+    // [130-6] 접힌 왼쪽 메뉴 — 펼침 메뉴가 열린 동안 그 대메뉴 툴팁 없음 · 닫히면 0.5초 뒤 뜸 · 펼침 없는 대메뉴 · 넓은 메뉴 그대로
     {
       const { page, ctx, errors } = await open(browser, size, '#/rules', (p) => p.getByRole('button', { name: '메뉴 접기', exact: true }));
       await page.getByRole('button', { name: '메뉴 접기', exact: true }).click();
@@ -365,8 +365,8 @@ try {
       await page.waitForTimeout(800);
       const at = await shownAt(page);
       const delay = at ? Math.round(at - t0) : -1;
-      check(`[130-6] ${w}px — 펼침 메뉴가 닫히면 0.3초 뒤(${delay}ms) 그 대메뉴 툴팁 「퀀트」 · 표시 떨어짐`, !(await sub.isVisible()) && (await tipText(page)) === '퀀트' && delay >= 280 && delay <= 600 && (await quant.getAttribute('data-tip-off')) == null, JSON.stringify({ delay, tip: await tipText(page) }));
-      // 펼침이 없는 대메뉴(「일정」 — 소메뉴 하나)는 전처럼 0.3초 뒤 툴팁
+      check(`[130-6] ${w}px — 펼침 메뉴가 닫히면 0.5초 뒤(${delay}ms) 그 대메뉴 툴팁 「퀀트」 · 표시 떨어짐`, !(await sub.isVisible()) && (await tipText(page)) === '퀀트' && delay >= 480 && delay <= 800 && (await quant.getAttribute('data-tip-off')) == null, JSON.stringify({ delay, tip: await tipText(page) }));
+      // 펼침이 없는 대메뉴(「일정」 — 소메뉴 하나)는 전처럼 0.5초 뒤 툴팁
       await page.mouse.move(2, 2);
       await page.waitForTimeout(400);
       await resetTiming(page);

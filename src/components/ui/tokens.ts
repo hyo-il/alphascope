@@ -166,7 +166,7 @@ export const CARD_GRID = 'grid-cols-[repeat(auto-fill,minmax(max(18rem,calc((100
 
 /**
  * 툴팁 (v2.69.0 — `ui/Tooltip` · `ui/InfoTip` 이 함께 쓴다 · 사용자 결정 2026-11-10). 시간 · 크기 · 상자 모양은 여기 한 곳.
- * - 마우스를 올리고 `TOOLTIP_OPEN_MS` 뒤 열림 · 대상과 상자 둘 다에서 벗어나고 `TOOLTIP_CLOSE_MS` 뒤 닫힘.
+ * - 마우스를 올리고 `TOOLTIP_OPEN_MS`(0.5초 — v2.93.0 · 공통 부품 1절) 뒤 열림 · 다른 대상으로 옮기면 다시 그만큼 · 키보드 초점은 바로 · 대상과 상자 둘 다에서 벗어나고 `TOOLTIP_CLOSE_MS` 뒤 닫힘.
  * - 자리: 대상 바로 아래 `TOOLTIP_GAP` · 화면 끝에서 `TOOLTIP_EDGE` 안쪽 · 폭은 글 길이만큼(최대 `TOOLTIP_MAX_W` · 화면 폭 − 2 × `TOOLTIP_EDGE`).
  * - 상자: 떠 있는 바탕(`bg-elevated`) · 1px 테두리 · 둥글기 8px · 그림자 · 글자 14px(`text-xs`) · 줄 높이 1.625 · 안쪽 여백 가로 10px · 세로 6px · 줄바꿈 지킴.
  */
@@ -176,7 +176,7 @@ export const CARD_GRID = 'grid-cols-[repeat(auto-fill,minmax(max(18rem,calc((100
  */
 export const TOOLTIP_LONG_PRESS_MS = 500;
 export const TOOLTIP_TOUCH_MOVE_PX = 10;
-export const TOOLTIP_OPEN_MS = 300;
+export const TOOLTIP_OPEN_MS = 500;
 export const TOOLTIP_CLOSE_MS = 200;
 export const TOOLTIP_MAX_W = 320;
 export const TOOLTIP_GAP = 4;

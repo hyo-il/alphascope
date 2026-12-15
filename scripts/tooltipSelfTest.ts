@@ -68,22 +68,26 @@ const make = () => {
 };
 
 // ── [128-1] 여닫기 ──
-check('[128-1] 시간 숫자 — 열림 300ms · 닫힘 200ms · 최대 폭 320 · 간격 4 · 화면 끝 8(디자인 정의 한 곳 tokens.ts)', TOOLTIP_OPEN_MS === 300 && TOOLTIP_CLOSE_MS === 200 && TOOLTIP_MAX_W === 320 && TOOLTIP_GAP === 4 && TOOLTIP_EDGE === 8);
+check('[128-1] 시간 숫자 — 열림 500ms(v2.93.0 · 공통 부품 1절) · 닫힘 200ms · 최대 폭 320 · 간격 4 · 화면 끝 8(디자인 정의 한 곳 tokens.ts)', TOOLTIP_OPEN_MS === 500 && TOOLTIP_CLOSE_MS === 200 && TOOLTIP_MAX_W === 320 && TOOLTIP_GAP === 4 && TOOLTIP_EDGE === 8);
 {
   const { ctl, advance } = make();
   ctl.hoverIn('a');
-  advance(299);
+  advance(450);
   ctl.hoverOut('a');
   advance(1000);
-  check('[128-1] 0.3초 전에 지나가기만 = 안 열림', ctl.current() === null);
+  check('[v2.93.0-5] 0.5초 전(0.45초)에 지나가기만 = 안 열림', ctl.current() === null);
 }
 {
   const { ctl, advance } = make();
   ctl.hoverIn('a');
-  advance(299);
+  advance(450);
+  const at450 = ctl.current();
+  advance(49);
   const before = ctl.current();
   advance(1);
-  check('[128-1] 올리고 0.3초 뒤 열림(299ms 에는 아직)', before === null && ctl.current() === 'a');
+  const at500 = ctl.current();
+  advance(50);
+  check('[v2.93.0-5] 올리고 0.5초 뒤 열림(0.45초 · 499ms 에는 아직 · 0.55초엔 열림)', at450 === null && before === null && at500 === 'a' && ctl.current() === 'a');
   ctl.hoverOut('a');
   advance(199);
   const still = ctl.current();
@@ -93,7 +97,7 @@ check('[128-1] 시간 숫자 — 열림 300ms · 닫힘 200ms · 최대 폭 320 
 {
   const { ctl, advance } = make();
   ctl.hoverIn('a');
-  advance(300);
+  advance(500);
   ctl.hoverOut('a');
   advance(100);
   ctl.boxIn();
@@ -125,7 +129,7 @@ for (const [name, act] of [
 ] as const) {
   const { ctl, advance } = make();
   ctl.hoverIn('a');
-  advance(300);
+  advance(500);
   const opened = ctl.current();
   act(ctl);
   // 대상 위에 마우스가 그대로 있어도 다시 열리지 않는다(고정 안 함)
@@ -138,33 +142,37 @@ for (const [name, act] of [
   advance(100);
   ctl.press();
   advance(1000);
-  check('[128-1] 0.3초 전에 누르면 열릴 예정도 지움', ctl.current() === null);
+  check('[128-1] 0.5초 전에 누르면 열릴 예정도 지움', ctl.current() === null);
 }
 {
   const { ctl, advance } = make();
   ctl.focusIn('a');
-  advance(299);
+  advance(499);
   ctl.scroll();
   const kept = ctl.current();
   advance(1);
   ctl.scroll();
-  check('[128-1] 키보드 초점으로 연 뒤 0.3초 안의 스크롤은 무시 · 그 뒤 스크롤엔 닫힘', kept === 'a' && ctl.current() === null);
+  check('[128-1] 키보드 초점으로 연 뒤 0.5초 안의 스크롤은 무시 · 그 뒤 스크롤엔 닫힘', kept === 'a' && ctl.current() === null);
 }
 {
   const { ctl, advance } = make();
   ctl.hoverIn('a');
-  advance(300);
+  advance(500);
   ctl.hoverOut('a');
   ctl.hoverIn('b');
   const switched = ctl.current();
+  advance(450);
+  const at450 = ctl.current();
+  advance(50);
+  const at500 = ctl.current();
   advance(1000);
-  check('[128-1] 열린 채 다른 대상으로 옮기면 기다리지 않고 바로 바뀜(앞의 닫힘 예약도 지움)', switched === 'b' && ctl.current() === 'b');
+  check('[v2.93.0-5] 열린 채 다른 대상으로 옮기면 앞의 것은 바로 닫힘 · 새것은 다시 0.5초 뒤(0.45초엔 아직 · 앞의 닫힘 예약도 지움)', switched === null && at450 === null && at500 === 'b' && ctl.current() === 'b');
 }
 {
   const { ctl, advance } = make();
   // 툴팁(a) 이 열린 채 [ⓘ](i) 를 키보드로 · 밖에서 열면 툴팁이 닫힘 — 같은 판단 하나라 늘 하나만
   ctl.hoverIn('tip');
-  advance(300);
+  advance(500);
   ctl.focusIn('info');
   const one = ctl.current();
   ctl.show('tip');
@@ -241,13 +249,12 @@ const VP = { w: 1280, h: 1080 };
   const sites: [string, RegExp][] = [
     ['src/components/ranking/RankingView.tsx', /data-tip-side="right"/],
     ['src/components/swing/BuyJudgeTable.tsx', /<ListRemoveButton [^\n]*tipSide="right"/],
-    ['src/components/asset/AssetAccountTable.tsx', /<ListRemoveButton [^\n]*label="목록에서 삭제" tipSide="right"/],
     ['src/components/common/SymbolTable.tsx', /<ListRemoveButton [^\n]*tipSide="right"/],
     ['src/components/paper-trading/AccountsOverview.tsx', /label="위로" data-tip-side="right"[\s\S]*label="아래로" data-tip-side="right"/],
     ['src/components/ui/ListRemoveButton.tsx', /data-tip-side=\{tipSide\}/],
   ];
   const miss = sites.filter(([f, re]) => !re.test(code(f))).map(([f]) => f);
-  check(`[131-2] 옆 툴팁을 단 곳 ${sites.length - 1}파일(실시간 순위 별 · 매수 판단 · 종목 표 · 자산 계좌 표 · 계좌 ↑↓) + ListRemoveButton 선택 옵션`, miss.length === 0, miss.join(', '));
+  check(`[131-2] 옆 툴팁을 단 곳 ${sites.length - 1}파일(실시간 순위 별 · 매수 판단 · 종목 표 · 계좌 ↑↓) + ListRemoveButton 선택 옵션`, miss.length === 0, miss.join(', '));
 }
 check('[128-2] 최대 폭 = 320 · 화면 − 16 가운데 작은 것', tipMaxWidth(1280) === 320 && tipMaxWidth(300) === 284 && tipMaxWidth(10) === 0);
 check(
@@ -326,18 +333,19 @@ check(
     check(`[129-1] 앱 화면 코드에 툴팁용 title= 0곳(형 정보 · ${attrs.length}곳 중)`, native.length === 0, native.map((a) => `${a.file}:${a.line}`).join(', '));
     // 툴팁 아닌 부품 속성 95곳 그대로 — 파일 · 요소 · 값이 문서 「바꾸지 않음」 줄과 같다(줄 번호는 위에 한 줄 더한 곳이 있어 보지 않는다)
     // 132차: 차트 도구줄 「모두 삭제」(Button title)가 아이콘 버튼(IconButton label)이 되어 95 → 94 — 문서 그 줄은 「지움(132차)」
-    // 143차: 자산 「입출금」 창(Dialog title) 하나를 더해 94 → 95 — 문서에 그 줄을 더함
+    // 143차: 「입출금」 창(Dialog title) 하나를 더해 94 → 95 — 문서에 그 줄을 더함
     // 146차: 폰 「종목 찾기」 · 「시황」 창(Dialog title) 둘을 더해 95 → 97 — 문서에 그 줄을 더함
     // 157차: 캡처 창이 공용 Dialog(title) 가 되어 97 → 98 — 문서에 그 줄을 더함
     // 161차: 폰 종목 지도 [보기] 아래 판(Dialog title) 하나를 더해 98 → 99 — 문서에 그 줄을 더함
     // 164차: 빈 상태(EmptyState title) 13곳을 더해 99 → 112 — 문서에 그 줄을 더함(165차에 맞춤)
     // 166차: 패드 빠른 주문 네 단추 쪽 가격 칸(NumberField title)을 지워 112 → 111 — 문서 그 줄은 「지움(166차)」
     // v2.92.0: 실험실 화면 둘 · 한 종목 검색 틀 · 진단 급등 카드 · 절을 지워 111 → 105(PageHeader 1 · EmptyState 3 · Card 1 · Section 1) — 문서 그 줄은 「지움(v2.92.0)」
+    // v2.93.0: 화면 하나(부품 제목 21곳)와 공용 종목 고르기 창의 그 화면 전용 창(Dialog title 1)을 지워 105 → 83 — 문서 그 줄은 「지움(v2.93.0)」
     const key = (f: string, t: string, v: string) => `${f}|${t}|${v.replace(/\s+/g, ' ').slice(0, 60)}`;
     const want = keep.map((r) => key(r.file, r.tag, r.value.replace(/…$/, ''))).sort();
     const have = attrs.map((a) => key(a.file, a.tag, a.value)).sort();
     const sameKeep = want.length === have.length && want.every((w, i) => have[i].startsWith(w.slice(0, w.length)));
-    check(`[128-7] [129-1] 남은 title= ${grepCount}곳 = 툴팁 아닌 부품 속성 ${attrs.length}곳 = 문서 「바꾸지 않음」 ${keep.length}줄(105 · 파일 · 요소 · 값 같음)`, grepCount === attrs.length && keep.length === 105 && attrs.length === 105 && sameKeep, `${grepCount} · ${attrs.length} · ${keep.length} · 다른 첫 줄 ${want.find((w, i) => !have[i]?.startsWith(w)) ?? ''}`);
+    check(`[128-7] [129-1] 남은 title= ${grepCount}곳 = 툴팁 아닌 부품 속성 ${attrs.length}곳 = 문서 「바꾸지 않음」 ${keep.length}줄(83 · 파일 · 요소 · 값 같음)`, grepCount === attrs.length && keep.length === 83 && attrs.length === 83 && sameKeep, `${grepCount} · ${attrs.length} · ${keep.length} · 다른 첫 줄 ${want.find((w, i) => !have[i]?.startsWith(w)) ?? ''}`);
     // 바꾼 91곳 — 파일 안에 문서가 정한 속성(data-tip · data-tip-clip)과 그 값이 있다.
     // 줄 번호로 찾지 않는다(130차 — 줄이 밀리면 시험이 틀린 곳을 본다). 값으로 찾는다(공백 무시 · 문서의 「…」 앞까지).
     // 130차: 「아이콘 버튼」 줄은 공용 IconButton 으로 바뀌면 그 값이 `label` 로 간다(IconButton 이 data-tip = label).
@@ -365,8 +373,9 @@ check(
     }
     // 157차: 캡처 창 해상도 단추(설명 hint)가 공용 Segmented 가 되어 바꾼 곳 91 → 90 · 설명 51 → 50(문서 그 줄은 「지움(157차)」)
     // v2.92.0: 실험실 화면 둘을 지워 90 → 78 · 설명 50 → 40 · 긴 이름 15 → 14 · 아이콘 버튼 25 → 24(문서 그 줄은 「지움(v2.92.0)」)
+    // v2.93.0: 화면 하나와 공용 부품의 그 화면 전용 옵션을 지워 78 → 75 · 긴 이름 14 → 11(문서 그 줄은 「지움(v2.93.0)」)
     const kinds = { 설명: moved.filter((r) => r.kind === '설명').length, 긴이름: moved.filter((r) => r.kind === '긴 이름 전체 보기').length, 아이콘: moved.filter((r) => r.kind === '아이콘 버튼').length };
-    check(`[129-1] 바꾼 ${moved.length}곳(설명 ${kinds.설명} · 긴 이름 ${kinds.긴이름} → data-tip-clip · 아이콘 버튼 ${kinds.아이콘}) 모두 파일에 문서가 정한 속성 · 값(줄 번호 아닌 값으로 찾음)`, moved.length === 78 && kinds.설명 === 40 && kinds.긴이름 === 14 && kinds.아이콘 === 24 && missing.length === 0, missing.join(', '));
+    check(`[129-1] 바꾼 ${moved.length}곳(설명 ${kinds.설명} · 긴 이름 ${kinds.긴이름} → data-tip-clip · 아이콘 버튼 ${kinds.아이콘}) 모두 파일에 문서가 정한 속성 · 값(줄 번호 아닌 값으로 찾음)`, moved.length === 75 && kinds.설명 === 40 && kinds.긴이름 === 11 && kinds.아이콘 === 24 && missing.length === 0, missing.join(', '));
     // 글자 없는 아이콘 버튼 24곳 — 화면 읽기 이름이 있다(공용 IconButton = label 필수 · 맨 button 은 aria-label 또는 안에 보이는 글자)
     const noName: string[] = [];
     const withText: string[] = [];

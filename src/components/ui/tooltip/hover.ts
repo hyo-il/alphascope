@@ -8,7 +8,7 @@
  *   **손가락 화면**(v2.80.0 · `env.touchScreen` — `pointer: coarse`)에서는 키보드로 옮긴 초점만 연다 — 마지막 입력이 키(`keyDown`)일 때만.
  *   창이 열리며 × 로 간 초점(코드가 옮긴 초점)으로 「닫기」 가 저절로 떠 글을 가리지 않게. 마우스 화면은 그대로(`:focus-visible` 초점이면 열림).
  * - 누름 · Esc · 창 크기 바꿈 · 창이 초점을 잃음에 닫힘. 스크롤에도 닫히되, 키보드 초점으로 연 뒤 `openMs` 안의 스크롤은 무시(초점 받은 곳을 보이게 하는 스크롤).
- * - **하나만** 열림 — 새것이 열리면 앞의 것이 닫힘. 열린 채 다른 대상으로 옮기면 기다리지 않고 바로 바뀜.
+ * - **하나만** 열림 — 새것이 열리면 앞의 것이 닫힘. 열린 채 다른 대상으로 옮기면 앞의 것은 바로 닫고 새것은 다시 `openMs` 뒤(v2.93.0 · 공통 부품 1절).
  * - **손가락**(v2.74.0 · 사용자 결정 2026-11-25 — `touchDown` · `touchMove` · `touchUp` · `touchCancel`). 대상은 둘로 나뉜다(나누기는 부르는 쪽 — `ui/Tooltip`):
  *   - `tap`(누를 때 하는 일이 없음 — [ⓘ] · 점선 글자 · 누름 동작이 없는 글): **누르면**(손을 뗄 때) 열림 · 같은 것을 다시 누르면 닫힘.
  *   - `press`(단추 · 줄처럼 누르면 하는 일이 있음): **`longPressMs` 길게 누르면** 열림 — 그러면 `touchUp` 이 true(뒤따르는 click 하나를 막으라는 뜻 —
@@ -105,8 +105,8 @@ export function createTipController<T>(
     current: () => open,
     hoverIn(t) {
       if (open === t) return cancelClose();
-      // 열린 채 다른 대상으로 — 바로 바꾼다
-      if (open != null) return setOpen(t);
+      // 열린 채 다른 대상으로 — 앞의 것은 바로 닫고 새것은 다시 기다린다(v2.93.0 · 공통 부품 1절)
+      if (open != null) close();
       if (pending === t) return;
       cancelOpen();
       pending = t;

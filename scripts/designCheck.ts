@@ -128,13 +128,13 @@ export function targets(): Target[] {
     await page.waitForTimeout(1200);
     await click('자동매매 설정')(page);
   };
-  /** v2.69.0 — 앱 툴팁을 연 채로 잰다(마우스를 대상 가운데에 · 0.3초 뒤 열림 + 여유) */
+  /** v2.69.0 — 앱 툴팁을 연 채로 잰다(마우스를 대상 가운데에 · 0.5초 뒤 열림 + 여유 — v2.93.0) */
   const hoverTip = async (page: Page, target: Locator) => {
     await page.mouse.move(2, 2);
     await page.waitForTimeout(300);
     const b = await target.first().boundingBox().catch(() => null);
     if (b) await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(800);
   };
   /** v2.73.0 — 폰 · 패드 앱 틀: 폰은 위쪽 막대 [메뉴] · 패드는 접힌 메뉴 [메뉴 펼치기] */
   const openMenu = async (page: Page) => {

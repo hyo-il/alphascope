@@ -108,7 +108,7 @@ export default function SideNav({
           type="button"
           onClick={() => selectGroup(item.id)}
           data-tip={item.label}
-          // 펼침 메뉴가 열린 동안 툴팁 숨김 — 툴팁이 펼침 메뉴 글자를 가리지 않게(공용 툴팁이 판단 · 닫히면 0.3초 뒤 다시)
+          // 펼침 메뉴가 열린 동안 툴팁 숨김 — 툴팁이 펼침 메뉴 글자를 가리지 않게(공용 툴팁이 판단 · 닫히면 0.5초 뒤 다시)
           data-tip-off={flyout || undefined}
           className={`flex w-full flex-col items-center gap-0.5 border-l-2 ${pad ? PAD_RAIL_PAD : 'py-2.5'} transition-colors ${
             group === item.id
