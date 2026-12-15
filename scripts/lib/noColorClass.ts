@@ -4,7 +4,7 @@
  * 한 줄 꼴: `태그|클래스 …|x,y,w,h` — 클래스 순서는 그대로 두고 색 이름만 거른다.
  */
 const COLOR_NAMES =
-  '(?:bullish|bearish|danger|warning|star|white|black|transparent|current|overlay|border|chart-grid|accent(?:-button)?(?:-hover)?|text-(?:primary|secondary|muted)|bg-(?:primary|secondary|tertiary|elevated|box)|rebalance-[a-z]+|swatch-[a-z]+|heat-[a-z0-9-]+)';
+  '(?:bullish|bearish|danger|warning|star|white|black|transparent|current|overlay|border|chart-grid|accent(?:-button)?(?:-hover)?|text-(?:primary|secondary|muted)|bg-(?:primary|secondary|tertiary|elevated|box)|heat-[a-z0-9-]+)';
 const COLOR_CLASS = new RegExp(`^(?:[a-z-]+:)*(?:text|bg|border|ring|fill|stroke|decoration|outline)-${COLOR_NAMES}(?:/\\d+)?$`);
 const EXTRA = /^(?:[a-z-]+:)*brightness-\d+$/;
 

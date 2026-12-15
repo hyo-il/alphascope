@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import TooltipHost from './components/ui/Tooltip';
 import { AUTH_REQUIRED_EVENT } from './hooks/useAuth';
+import { clearRemovedStorage } from './services/removedStorage';
 import './index.css';
 
 /*
@@ -32,6 +33,9 @@ window.fetch = async (...args: Parameters<typeof fetch>) => {
   }
   return response;
 };
+
+// 지운 기능의 기기 저장값을 한 번 지운다(목록의 키만 — `services/removedStorage.ts`)
+clearRemovedStorage();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

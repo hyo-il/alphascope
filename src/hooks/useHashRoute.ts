@@ -28,7 +28,7 @@ import { normalizeTab, pageMeta, tabFromPath, tabPath, type NavPageId } from '..
 /**
  * 없앤 주소 → 새 자리 . **보내기 표는 여기 한 곳**이다.
  * 즐겨찾기·옛 링크가 엉뚱한 곳으로 떨어지지 않게 한다. `chartAi` 면 차트로 가서 아래 「AI 분석」 탭을 연다(보던 종목이 없으면 종목 탐색).
- * `goHome` 이면 **고른 홈 화면**(홈 메뉴 · 로고와 같은 `goHome`) — 화면을 없앤 옛 주소(v2.92.0 에 지운 실험실 화면 둘 — 탭 조각 포함).
+ * `goHome` 이면 **고른 홈 화면**(홈 메뉴 · 로고와 같은 `goHome`) — 화면을 없앤 옛 주소(v2.92.0 에 지운 실험실 화면 둘 · v2.93.0 에 지운 자산 관리 — 탭 조각 포함).
  */
 type LegacyTarget = { page: NavPageId; sub: NavSub | null; chartAi?: boolean } | { goHome: true };
 const LEGACY_ROUTES: Record<string, LegacyTarget> = {
@@ -39,6 +39,7 @@ const LEGACY_ROUTES: Record<string, LegacyTarget> = {
   'diagnose': { page: 'records', sub: 'diagnose' },
   'surge': { goHome: true },
   'ushalts': { goHome: true },
+  'asset': { goHome: true },
 };
 
 /** 옛 주소면 새 자리를 돌려준다. 모르는 탭 조각(`#/analysis/xyz`)은 탭 없는 주소로 본다 */

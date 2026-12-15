@@ -104,8 +104,6 @@ export const PANEL_PAD = 'px-4 py-3';
  * - `select` 드롭박스 — 그 드롭박스의 **가장 긴 항목**에 맞춘다(브라우저가 정하는 자연 폭, 폭 클래스를 주지 않는다)
  * 값 칸을 꽉 채우면 짧은 숫자 칸도 불필요하게 커진다.
  */
-/** 자산 관리 계좌 카드의 자산 분류 글자 칸(v2.65.3 — 고르기 없이 글자만) — 가장 긴 글자 「미지정」 이 잘리지 않는 폭 · 이을 수 없는 줄의 「—」 도 같은 폭 */
-export const ASSET_CLASS_W = 'w-16';
 export const FIELD_W = { short: 'w-16', long: 'w-32', select: 'w-auto', /** 값 칸을 채움 — 드롭박스 · 검색칸과 섞인 폼에서 왼쪽 끝을 맞출 때 */ fill: 'w-full' } as const;
 export type FieldKind = keyof typeof FIELD_W;
 
@@ -271,15 +269,3 @@ export const PHONE_WEEK_DATE = 'text-sm';
 /** 손가락 화면 날짜 고르기 판 폭(칸 44 × 7 + 사이 2 × 6 + 안 여백 24) — 마우스 화면은 지금 300 그대로 */
 export const DATE_PICKER_W = 300;
 export const DATE_PICKER_TOUCH_W = 344;
-/**
- * 폰 자산 관리(v2.83.0 · 테마 9-2 「계좌-자산관리 · 자산-총자산」) — 요약 카드 한 줄에 하나(이름 13 · 값 18 · 변화 13) ·
- * 도넛 160 위 가운데 · 범례 아래 폭 전체.
- */
-/** 폰 숫자 카드 값 18(`phone:` 이름 — 폰에서만 · 1280 이상은 지금 16 그대로) */
-export const PHONE_SUMMARY_VALUE = 'phone:text-base';
-export const PHONE_DONUT_PX = 160;
-/**
- * 폰 「위 이름 · 아래 값」 줄(v2.83.0 · 테마 9-1 R10) — 이름 칸 + 고르기 · 입력 칸이 한 줄에 들어가지 않는 고정 높이 줄(`LIST_TABLE_ROW`)을 폰에서만 두 줄로 쌓는다.
- * 높이는 내용만큼(`!` — 손가락 화면 줄 높이 `touch:h-11` 보다 먼저) · 이름 칸 · 값 칸은 그 자리에서 `phone:w-full`.
- */
-export const PHONE_STACK_ROW = 'phone:h-auto! phone:flex-wrap phone:gap-y-1 phone:py-2';
