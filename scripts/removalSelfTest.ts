@@ -38,6 +38,8 @@ const git = (args: string[]) => execFileSync('git', ['-c', 'core.quotepath=false
     'server/db.ts': '설정 줄 asset.* 정리 · 표 정의 주석',
     'src/data/changelog.ts': '업데이트 내역 문구(지난 버전 기록)',
     'scripts/lib/desktopScenes.ts': '옛 주소 → 홈 장면',
+    'scripts/lib/sceneList.ts': '기획서 그림 합치기에서 지운 화면(asset) 장면을 빼는 까닭 주석',
+    'scripts/sceneListSelfTest.ts': '지운 화면(asset) 장면을 가져오지 않는지 확인',
     'scripts/removalSelfTest.ts': '이 시험',
     'scripts/designRulesSelfTest.ts': '지난 차수 범위 기록(그 커밋 속 파일 — git show 로 읽음)',
     'scripts/tidySelfTest.ts': '지운 이름이 다시 쓰이지 않는지 보는 확인',

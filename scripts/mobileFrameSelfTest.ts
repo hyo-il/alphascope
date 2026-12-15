@@ -110,7 +110,9 @@ try {
     await menuBtn.click();
     await drawer.waitFor({ timeout: 5000 });
     check('[146-2] [메뉴] → 서랍 열림 · 폭 300 · 초점 [닫기]', (await drawer.boundingBox())?.width === 300 && (await focusedLabel(page)) === '닫기');
-    check('[146-2] 지금 화면 줄 aria-current="page"(계좌 관리)', (await drawer.locator('[aria-current="page"]').innerText()).includes('계좌 관리'));
+    // v2.93.0 — 「계좌」 묶음이 소메뉴 하나(계좌 관리)가 되어 서랍은 대메뉴 이름 한 줄(소메뉴 하나인 묶음 규칙 — `types/nav.ts`)
+    const current = (await drawer.locator('[aria-current="page"]').innerText()).trim();
+    check(`[146-2] 지금 화면 줄 aria-current="page"(계좌 — 「${current}」)`, current === '계좌', current);
     // 퀀트 펼치기 → 매수 판단
     await drawer.getByRole('button', { name: '퀀트' }).click();
     await drawer.getByRole('button', { name: '매수 판단' }).click();

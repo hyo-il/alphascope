@@ -23,6 +23,17 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.93.0',
+    date: '2026-12-15',
+    title: '자산 관리 메뉴를 지웠어요(AssetNote 앱으로 옮김) · 툴팁 0.5초 · 업데이트 내역 새 모양',
+    description: '자산 관리는 AssetNote 앱에서 씁니다. 예전 자산 관리 주소로 들어오면 홈 화면이 열립니다.',
+    changes: [
+      '자산 관리 메뉴를 지웠어요(AssetNote 앱으로 옮김)',
+      '툴팁이 조금 더 빨리 열려요(0.5초) — 다른 곳으로 옮기면 다시 0.5초 뒤 · 키보드로 가면 바로',
+      '업데이트 내역을 버전 목록으로 — 누르면 펼쳐요',
+    ],
+  },
+  {
     version: 'v2.92.10',
     date: '2026-12-11',
     title: '오른쪽 관심 종목 판에도 [↑ 맨 위로]',

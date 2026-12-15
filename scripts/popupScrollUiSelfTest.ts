@@ -13,6 +13,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
+import { chasuDiff } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = 5197;
@@ -70,7 +71,8 @@ for (const f of tsx) {
     if (size && size !== '{size}' && !SIZES.some((n) => size === `"${n}"`)) bad.push(`${path.relative(root, f)} ${size}`);
   }
 }
-check(`[팝업-1] 모든 Dialog(${dialogs}곳)가 여섯 이름 중 하나`, dialogs >= 25 && bad.length === 0, bad.join(' / '));
+// 하한 15 — v2.93.0 에 지운 화면의 창 10곳이 빠짐(28 → 18)
+check(`[팝업-1] 모든 Dialog(${dialogs}곳)가 여섯 이름 중 하나`, dialogs >= 15 && bad.length === 0, bad.join(' / '));
 check('[팝업-2] 설정 모양 창(SideNavDialog) 기본 = wide', /size = 'wide',/.test(read('src/components/ui/SideNavDialog.tsx')));
 check('[팝업-2] 확인 창(ModalHost) = confirm', /size="confirm"/.test(read('src/components/common/Modal.tsx')));
 const hex444 = walk(path.join(root, 'src')).filter((f) => /#444444/i.test(fs.readFileSync(f, 'utf8')));
@@ -81,10 +83,11 @@ const usesTop = tsx.filter((f) => /<ScrollTopButton\b/.test(fs.readFileSync(f, '
 check('[팝업-5] [↑ 맨 위로] 둔 곳 = 본문(App.tsx) · 창(Dialog.tsx) · 옆 판(Sheet.tsx) 세 곳뿐 · ui/index.ts 목록', usesTop.join(',') === 'src/App.tsx,src/components/ui/Dialog.tsx,src/components/ui/Sheet.tsx' && /ScrollTopButton/.test(read('src/components/ui/index.ts')), usesTop.join(','));
 const top = read('src/components/ui/ScrollTopButton.tsx');
 check('[팝업-5] 툴팁은 앱 툴팁(data-tip) · 기본 title 없음', /data-tip="맨 위로"/.test(top) && !/\btitle=/.test(top));
-const diff = execFileSync('git', ['diff', '--stat', `${BASE}..HEAD`, '--', 'server', 'python', 'db'], { cwd: root, encoding: 'utf8' }).trim();
-check('[팝업-6] git diff a44bec5..HEAD -- server python db 0줄', diff === '', diff);
-const diff10 = execFileSync('git', ['diff', '--stat', `${BASE10}..HEAD`, '--', 'server', 'python', 'db'], { cwd: root, encoding: 'utf8' }).trim();
-check('[관심-5] git diff 1d15973..HEAD -- server python db 0줄', diff10 === '', diff10);
+// 그 차수 범위만(v2.93.0 — 뒤 차수가 서버를 바꿔도 그 차수 몫으로 세지 않음 · `chasuRange`)
+const d9 = chasuDiff(root, { base: BASE, version: 'v2.92.9' }, ['--stat'], ['server', 'python', 'db']);
+check('[팝업-6] a44bec5 → v2.92.9 끝 server python db 0줄', d9.status === 0 && d9.stdout.trim() === '', d9.stdout.trim() || d9.stderr.trim());
+const d10 = chasuDiff(root, { base: BASE10, version: 'v2.92.10' }, ['--stat'], ['server', 'python', 'db']);
+check('[관심-5] 1d15973 → v2.92.10 끝 server python db 0줄', d10.status === 0 && d10.stdout.trim() === '', d10.stdout.trim() || d10.stderr.trim());
 const app = read('src/App.tsx');
 check('[관심-1] 본문 단추의 지켜보는 범위 = 본문 칸 + 1280 이상 관심 판을 담은 줄(scrollTopScopeRef)', /<div ref=\{scrollTopScopeRef\}/.test(app) && /<ScrollTopButton scope=\{scrollTopScopeRef\} \/>/.test(app));
 check('[관심-4] 폰 · 패드 관심 목록 판(Sheet watch-sheet)에 scrollTopButton', /testId="watch-sheet"\s+scrollTopButton/.test(app));
@@ -257,12 +260,13 @@ try {
         width: find('::-webkit-scrollbar')?.width,
         height: find('::-webkit-scrollbar')?.height,
         radius: find('::-webkit-scrollbar-thumb')?.borderRadius,
-        track: find('::-webkit-scrollbar-track')?.getPropertyValue('background'),
+        // 묶음 글자(background)는 크롬 판마다 「transparent」 · 「none」 으로 달라 바탕색 한 칸을 본다(v2.93.0 — 크롬 159 에서 「none」)
+        track: find('::-webkit-scrollbar-track')?.getPropertyValue('background-color'),
         thumb,
         want,
       };
     });
-    check('[팝업-4] 스크롤 막대 8 · 모서리 4 · 길 투명', bar.width === '8px' && bar.height === '8px' && bar.radius === '4px' && bar.track === 'transparent', JSON.stringify(bar));
+    check('[팝업-4] 스크롤 막대 8 · 모서리 4 · 길 투명', bar.width === '8px' && bar.height === '8px' && bar.radius === '4px' && (bar.track === 'transparent' || bar.track === 'rgba(0, 0, 0, 0)'), JSON.stringify(bar));
     check('[팝업-4] 손잡이 색 = --color-bg-elevated 값', bar.thumb === bar.want && bar.want !== '', JSON.stringify(bar));
 
     // [↑ 맨 위로] — 긴 화면(업데이트 내역)
