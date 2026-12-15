@@ -24,7 +24,7 @@ function check(name: string, ok: boolean, detail = '') {
 }
 
 const PLAN = ['home', 'heatmap', 'ranking', 'market-brief', 'chart', 'compare', 'calendar', 'rules', 'swing', 'backtest', 'records', 'portfolio', 'settings-account', 'settings-app', 'settings-changelog'];
-check('기본 장면 = 메뉴 화면 id 16개(기획요약 3절 장면 이름)', JSON.stringify([...planScenes()].sort()) === JSON.stringify([...PLAN].sort()), planScenes().join(','));
+check('기본 장면 = 메뉴 화면 id 15개(기획요약 3절 장면 이름 · v2.93.0 asset 지움)', JSON.stringify([...planScenes()].sort()) === JSON.stringify([...PLAN].sort()), planScenes().join(','));
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'as-scenes-'));
 try {
@@ -47,6 +47,13 @@ try {
   const got = mergeOlder(root, 'v2.92.10', 'copy');
   const merged = readSceneList(newDir);
   check('mergeOlder(copy) — 새 폴더에 없는 chart 만 가져옴(home 은 새 그림 그대로 · 파일 없는 surge 는 건너뜀) · 옛 폴더 그대로', got.join(',') === 'chart' && JSON.stringify(merged) === JSON.stringify({ chart: 'scene-chart.png', home: 'scene-home.png' }) && fs.readFileSync(path.join(newDir, 'scene-home.png'), 'utf8') === '새 home' && fs.existsSync(path.join(oldDir, sceneFile('chart'))), `${got} · ${JSON.stringify(merged)}`);
+  // [v2.93.0] 메뉴에 없는 장면(지운 화면 asset) — 옛 폴더에 그림이 있어도 가져오지 않고 · 새 폴더 목록에 있으면 줄과 그림을 뺌
+  png(oldDir, sceneFile('asset'), '옛 asset');
+  png(newDir, sceneFile('asset'), '합쳐진 asset');
+  fs.writeFileSync(path.join(oldDir, SCENE_LIST_FILE), JSON.stringify({ home: sceneFile('home'), chart: sceneFile('chart'), asset: sceneFile('asset') }));
+  fs.writeFileSync(path.join(newDir, SCENE_LIST_FILE), JSON.stringify({ ...readSceneList(newDir), asset: sceneFile('asset') }));
+  const got2 = mergeOlder(root, 'v2.92.10', 'copy');
+  check('[v2.93.0] mergeOlder — 메뉴에 없는 asset 은 가져오지 않음 · 새 폴더 목록 줄 · 그림을 뺌 · 옛 폴더 그대로', got2.length === 0 && !('asset' in readSceneList(newDir)) && !fs.existsSync(path.join(newDir, sceneFile('asset'))) && fs.existsSync(path.join(oldDir, sceneFile('asset'))), JSON.stringify({ got2, list: readSceneList(newDir) }));
   // 정리 — 옛 폴더에 새 장면 하나 더(compare) 두고 prune
   png(oldDir, sceneFile('compare'), '옛 compare');
   fs.writeFileSync(path.join(oldDir, SCENE_LIST_FILE), JSON.stringify({ home: sceneFile('home'), chart: sceneFile('chart'), compare: sceneFile('compare') }));

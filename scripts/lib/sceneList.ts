@@ -84,15 +84,23 @@ export function recordScenes(outDir: string, shots: Record<string, string>): Rec
 /**
  * 새 폴더(`keep`)에 없는 장면을 옛 버전 폴더(새것부터)에서 가져와 합친다 — `move` 면 옮김 · 아니면 복사. 가져온 장면 이름을 돌려준다.
  * 옛 폴더의 목록 줄이 가리키는 그림이 없으면 건너뛴다.
+ * 메뉴에 없는 장면(지운 화면 — v2.93.0 자산 관리)은 가져오지 않고, 새 폴더 목록에 있으면 그 줄과 그림을 뺀다(`scenes` 기본 = `planScenes()`).
  */
-export function mergeOlder(designRoot: string, keep: string, mode: 'copy' | 'move'): string[] {
+export function mergeOlder(designRoot: string, keep: string, mode: 'copy' | 'move', scenes: ReadonlySet<string> = new Set(planScenes())): string[] {
   const keepDir = path.join(designRoot, keep);
   const list = readSceneList(keepDir);
   const got: string[] = [];
+  const dropped = Object.keys(list).filter((scene) => !scenes.has(scene));
+  for (const scene of dropped) {
+    const f = list[scene];
+    if (!/[/\\]/.test(f) && !f.startsWith('.')) fs.rmSync(path.join(keepDir, f), { force: true });
+    delete list[scene];
+  }
   for (const name of versionDirs(designRoot)) {
     if (name === keep) continue;
     const dir = path.join(designRoot, name);
     for (const [scene, f] of Object.entries(readSceneList(dir))) {
+      if (!scenes.has(scene)) continue;
       if (list[scene] && fs.existsSync(path.join(keepDir, list[scene]))) continue;
       if (/[/\\]/.test(f) || f.startsWith('.')) continue;
       const src = path.join(dir, f);
@@ -105,7 +113,7 @@ export function mergeOlder(designRoot: string, keep: string, mode: 'copy' | 'mov
       got.push(scene);
     }
   }
-  if (got.length) writeSceneList(keepDir, list);
+  if (got.length || dropped.length) writeSceneList(keepDir, list);
   return got.sort();
 }
 
