@@ -17,7 +17,7 @@
  *
  * 매매 코드는 건드리지 않는다 — 시험 프로세스의 전역 `Date`(`Date.now()` · 인자 없는 `new Date()`)만 바꾼다. 시계는 출발 시각에서 실제로 흐른 만큼 간다
  * (타이머 · 시간 제한은 실제 시간 그대로).
- * ⚠️ `requireCopyDb` · `requireTossKeys` 바로 다음 import(서버 모듈보다 앞)여야 한다.
+ * ⚠️ `requireCopyDb` · `fakeToss` 바로 다음 import(서버 모듈보다 앞)여야 한다.
  */
 
 import { fixedNow } from './quietTime';

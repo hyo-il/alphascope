@@ -7,7 +7,7 @@
  * 넣은 계좌·규칙·기록·설정은 끝에서 되돌린다.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
-import './lib/requireTossKeys'; // ⚠️ 둘째 import — 모의 모드(토스 키 없음)면 여기서 멈춘다
+import { isTossUrl } from './lib/fakeToss'; // ⚠️ 둘째 import — 가짜 토스(127.0.0.1 · 가짜 공용 토큰)로 실제 모드 길을 탄다 · 진짜 토스 요청 0
 import './lib/fixedClock'; // ⚠️ 셋째 import — 「지금」 을 두 시장 장 밖의 고요한 때로(언제 돌려도 같은 결과 · docs/rules/workflow.md 「시험 시계」)
 import 'dotenv/config';
 import { getDb } from '../server/db';
@@ -228,7 +228,7 @@ try {
     const offline = () => {
       globalThis.fetch = (async (input: any, init?: any) => {
         const u = typeof input === 'string' ? input : input.url ?? String(input);
-        if (u.includes('openapi.tossinvest.com')) return TOSS_REFUSED();
+        if (isTossUrl(u)) return TOSS_REFUSED();
         return realFetch(input, init);
       }) as typeof fetch;
     };
@@ -300,7 +300,7 @@ try {
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async (input: any, init?: any) => {
       const u = typeof input === 'string' ? input : input.url ?? String(input);
-      if (u.includes('openapi.tossinvest.com')) return TOSS_REFUSED();
+      if (isTossUrl(u)) return TOSS_REFUSED();
       return realFetch(input, init);
     }) as typeof fetch;
     const US = 'ZZSTALE'; // 영문 → 미국

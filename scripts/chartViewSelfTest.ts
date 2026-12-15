@@ -73,7 +73,7 @@ function scopeChecks(tag: string, BASE: string, versions: string[]) {
     check(`${tag} 서버가 함께 쓰는 src ${shared.direct.length}개 + 그 가져오기 파일(전체 ${shared.closure.length}개 · 업데이트 내역 밖) 바뀐 줄 0`, shared.direct.length === 54 && touched === '', `${shared.direct.length} · ${touched}`);
     const cl = chasuDiff(root, CHASU, ['-U0'], [CHANGELOG]).stdout.split('\n');
     check(`${tag} 업데이트 내역(changelog.ts)은 맨 앞 항목 더하기만(지운 · 바꾼 줄 0)`, cl.filter((l) => /^-(?!--)/.test(l)).length === 0);
-    const ops = diff('deploy', 'db', 'scripts/lib/testServerEnv.ts', 'scripts/lib/requireCopyDb.ts', 'scripts/lib/requireTossKeys.ts', '.env.example');
+    const ops = diff('deploy', 'db', 'scripts/lib/testServerEnv.ts', 'scripts/lib/requireCopyDb.ts', 'scripts/lib/fakeToss.ts', '.env.example');
     check(`${tag} 배포 · DB 정의 · 시험 서버 스위치 · 사본 DB 막기 바뀐 파일 0`, ops === '', ops);
     const baseDc = git('show', `${BASE}:scripts/designCheck.ts`).split('\n');
     const startT = baseDc.findIndex((l) => l.startsWith('function targets(): Target[] {')) + 1;

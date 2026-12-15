@@ -140,7 +140,7 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
     check(`[130-7] 서버가 함께 쓰는 src ${shared.direct.length}개 + 그 가져오기 파일(전체 ${shared.closure.length}개 · 업데이트 내역 밖) 바뀐 줄 0`, shared.direct.length === 54 && touched === '', `${shared.direct.length} · ${touched}`);
     const cl = chasuDiff(root, CHASU, ['-U0'], [CHANGELOG]).stdout.split('\n');
     check('[130-7] 업데이트 내역(changelog.ts)은 맨 앞 항목 더하기만(지운 · 바꾼 줄 0)', cl.filter((l) => /^-(?!--)/.test(l)).length === 0);
-    const ops = diff('deploy', 'db', 'scripts/lib/testServerEnv.ts', 'scripts/lib/requireCopyDb.ts', 'scripts/lib/requireTossKeys.ts', '.env.example');
+    const ops = diff('deploy', 'db', 'scripts/lib/testServerEnv.ts', 'scripts/lib/requireCopyDb.ts', 'scripts/lib/fakeToss.ts', '.env.example');
     check('[130-7] 배포 · DB 정의 · 시험 서버 스위치 · 사본 DB 막기 바뀐 파일 0', ops === '', ops);
     // designCheck — 바뀐 곳은 장면(targets() 안)과 맨 위 import 한 줄뿐 · 측정 판정(targets() 뒤) 바뀐 줄 0
     const baseDc = git('show', `${BASE}:scripts/designCheck.ts`).split('\n');

@@ -1,6 +1,6 @@
 /**
  * 매매 시험을 여러 「실제 지금」 에서 돌려 견주기 — `npm run testclock:matrix -- [--at <ISO>,<ISO>…] [--only autotrade|buyjudge]`
- * ⚠️ `DB_PATH=<사본>` 으로만(맨 첫 import) · 지표 엔진(INDICATORS_PORT) 필요 · 토스 실제 데이터(`.env`) · 시험마다 사본을 새로 복사.
+ * ⚠️ `DB_PATH=<사본>` 으로만(맨 첫 import) · 지표 엔진(INDICATORS_PORT) 필요 · 토스는 가짜 토스(두 시험의 둘째 import `lib/fakeToss` — 인터넷의 토스 0) · 시험마다 사본을 새로 복사.
  *
  * 각 시각을 `TEST_REAL_NOW` 로 넣어 `autotrade:test` · `buyjudge:test` 를 돌리고, 확인 이름마다 통과/실패가 **첫 시각과 같은지** 표로 보인다.
  * 한 번에 시험 하나씩(토스 429) · 오래 걸려(시각 하나에 약 3분) 기계 검사(`check:all`)에는 넣지 않는다 — 기계 검사 몫은 `testclock:test`.

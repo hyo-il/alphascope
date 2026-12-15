@@ -6,8 +6,8 @@
  *    실제 지금보다 같거나 뒤 · 13시간 안 · 그 뒤 30분 동안 **두 시장 모두 장 밖(평일이라 보고)** · 어느 시장도 「일봉 마감 뒤 10분」 안이 아님
  * 2. 한국 07:00 · 13:00 · 19:30 · 23:30 · 토요일 · 서머타임 주 → 고른 시각(표)
  * 3. 시계 바꾸기: `TEST_REAL_NOW` · `TEST_NOW` 로 띄운 자식 프로세스의 `Date.now()` · `new Date()` · 인자 있는 `new Date(x)` 는 그대로 · 읽지 못하는 값은 멈춤
- * 4. 매매 시험 두 개(`autotrade:test` · `buyjudge:test`)는 `requireTossKeys` 바로 다음 줄에 이 import 가 있다
- * 실제 토스 데이터로 두 시험을 여러 시각에 돌려 견주는 것은 `npm run testclock:matrix`(오래 걸려 기계 검사에 넣지 않음).
+ * 4. 매매 시험 두 개(`autotrade:test` · `buyjudge:test`)는 `fakeToss`(가짜 토스) 바로 다음 줄에 이 import 가 있다
+ * 두 시험(가짜 토스)을 여러 시각에 돌려 견주는 것은 `npm run testclock:matrix`(오래 걸려 기계 검사에 넣지 않음).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { execFileSync } from 'node:child_process';
@@ -139,11 +139,11 @@ const parsed = (out: string) => JSON.parse(out.split('\n').find((l) => l.startsW
 }
 
 // ── 4. 매매 시험 두 개의 import 자리 ──
-console.log('\n4) 매매 시험 두 개 — requireTossKeys 바로 다음 줄');
+console.log('\n4) 매매 시험 두 개 — fakeToss 바로 다음 줄');
 for (const file of ['autoTradingSelfTest.ts', 'buyJudgeSelfTest.ts']) {
   const lines = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8').split('\n');
-  const at = lines.findIndex((l) => l.startsWith("import './lib/requireTossKeys'"));
-  check(`${file}: requireTossKeys 바로 다음 줄이 fixedClock`, at >= 0 && Boolean(lines[at + 1]?.startsWith("import './lib/fixedClock'")));
+  const at = lines.findIndex((l) => /^import\s.*['"]\.\/lib\/fakeToss['"]/.test(l));
+  check(`${file}: fakeToss 바로 다음 줄이 fixedClock`, at >= 0 && Boolean(lines[at + 1]?.startsWith("import './lib/fixedClock'")));
 }
 
 console.log(`\n결과: ${pass}개 통과 / ${fail}개 실패`);

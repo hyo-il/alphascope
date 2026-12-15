@@ -448,7 +448,7 @@ check(
     check(`[129-6] 서버가 함께 쓰는 src ${shared.direct.length}개 + 그 가져오기 파일(전체 ${shared.closure.length}개 · 업데이트 내역 밖) 바뀐 줄 0`, shared.direct.length === 54 && touched === '', `${shared.direct.length} · ${touched}`);
     const cl = chasuDiff(root, C129, ['-U0'], [CHANGELOG]).stdout.split('\n');
     check('[129-6] 업데이트 내역(changelog.ts)은 맨 앞 항목 더하기만(지운 · 바꾼 줄 0)', cl.filter((l) => /^-(?!--)/.test(l)).length === 0);
-    const ops = diff('deploy', 'db', 'scripts/lib/testServerEnv.ts', 'scripts/lib/requireCopyDb.ts', 'scripts/lib/requireTossKeys.ts', '.env.example');
+    const ops = diff('deploy', 'db', 'scripts/lib/testServerEnv.ts', 'scripts/lib/requireCopyDb.ts', 'scripts/lib/fakeToss.ts', '.env.example');
     check('[129-3] 배포 · DB 정의 · 시험 서버 스위치 · 사본 DB 막기 바뀐 파일 0', ops === '', ops);
     // 바뀐 줄은 장면을 여는 「title 로 찾기」(getByTitle — 이번에 그 title 이 data-tip 으로 옮겨 감)뿐 · 측정 판정 부분 그대로
     const dc = chasuDiff(root, C129, ['-U0'], ['scripts/designCheck.ts']).stdout.split('\n');
