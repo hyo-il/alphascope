@@ -28,7 +28,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import { ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, packageJsonScriptsOnly, planBatches, selectChanged, splitTests, testFiles, usesBrowser } from './lib/checkScope';
+import { ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_JOBS, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, jobsFor, makespan, packageJsonScriptsOnly, parallelSeconds, planBatches, planParallel, selectChanged, splitTests, testFiles, usesBrowser } from './lib/checkScope';
+import { MAX_TEST_SLOT, testPort } from './lib/testServerEnv';
 import { allScenes, DESKTOP_GROUPS, DESKTOP_SIZES, fixtureFile, sizeKey } from './lib/desktopScenes';
 import { codeState, fullCovered } from './lib/checkPass';
 
@@ -80,6 +81,7 @@ const split = splitTests(root, names);
     fs.copyFileSync(path.join(root, 'scripts', 'machineCheck.ts'), path.join(tmp, 'scripts', 'machineCheck.ts'));
     fs.copyFileSync(path.join(root, 'scripts', 'lib', 'checkScope.ts'), path.join(tmp, 'scripts', 'lib', 'checkScope.ts'));
     fs.copyFileSync(path.join(root, 'scripts', 'lib', 'checkPass.ts'), path.join(tmp, 'scripts', 'lib', 'checkPass.ts'));
+    fs.copyFileSync(path.join(root, 'scripts', 'lib', 'stepTimes.ts'), path.join(tmp, 'scripts', 'lib', 'stepTimes.ts'));
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(tmp, 'node_modules'));
     fs.symlinkSync(path.join(root, 'python'), path.join(tmp, 'python')); // 지표 엔진 5002 가 없으면 띄운다(끝나면 스스로 끔)
     const mark = (n: string) => `import fs from 'node:fs';\nfs.writeFileSync(${JSON.stringify(path.join(tmp, 'ran'))} + '/${n}', '');\n`;
@@ -228,8 +230,13 @@ const split = splitTests(root, names);
       const dirFiles = (d: string) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => path.join(d, f)) : []);
       const pool = new Set<string>();
       for (const f of [md, ...ruleFiles, ...dirFiles(path.join(mgmt, 'docs', 'rules')), ...dirFiles(path.join(mgmt, 'docs', '일지'))]) for (const l of fs.readFileSync(f, 'utf8').split('\n')) pool.add(norm(l));
-      // 이번 지시서가 뜻을 바꾼 두 줄(푸시 · 크기 한도)은 새 글로 본다
-      const changed: Record<number, RegExp> = { 27: /`git push` 는 사용자만 한다\(금지 규칙/, 97: /150줄 · 15,360바이트 안/ };
+      // 이번 지시서가 뜻을 바꾼 두 줄(푸시 · 크기 한도)은 새 글로 본다 · v2.93.2(맥 토스 발급 끄기)가 뜻을 바꾼 두 줄(시험 둘째 import = 가짜 토스 · 모의 데이터 모드 조건)도
+      const changed: Record<number, RegExp> = {
+        27: /`git push` 는 사용자만 한다\(금지 규칙/,
+        97: /150줄 · 15,360바이트 안/,
+        44: /시험은 `DB_PATH=<사본>` 으로만 — `\*:test` 전부와 `design:check` 는 첫 import 가 사용자 DB 면 멈춘다/,
+        122: /`\.env` 는 이름만 적는다 · `TOSS_TOKEN_SOURCE=file`\(오라클\) 말고는 모의 데이터 모드/,
+      };
       const oldLines = old.split('\n');
       const ruleNos = oldLines.map((l, i) => (isRule(l) ? i + 1 : 0)).filter(Boolean);
       const lost = ruleNos.filter((n) => (changed[n] ? !changed[n].test(fs.readFileSync(md, 'utf8')) : !pool.has(norm(oldLines[n - 1]))));
@@ -258,6 +265,7 @@ function fakeRepo(tag: string, tests: Record<string, { browser?: boolean; file?:
   fs.copyFileSync(path.join(root, 'scripts', 'machineCheck.ts'), path.join(dir, 'scripts', 'machineCheck.ts'));
   fs.copyFileSync(path.join(root, 'scripts', 'lib', 'checkScope.ts'), path.join(dir, 'scripts', 'lib', 'checkScope.ts'));
   fs.copyFileSync(path.join(root, 'scripts', 'lib', 'checkPass.ts'), path.join(dir, 'scripts', 'lib', 'checkPass.ts'));
+  fs.copyFileSync(path.join(root, 'scripts', 'lib', 'stepTimes.ts'), path.join(dir, 'scripts', 'lib', 'stepTimes.ts'));
   fs.symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'));
   fs.symlinkSync(path.join(root, 'python'), path.join(dir, 'python'));
   fs.mkdirSync(path.join(dir, 'ran'));
@@ -371,7 +379,8 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
   const dir = fakeRepo('batch', Object.fromEntries(names.map((n) => [n, {}])));
   try {
     writeLedger(dir, Object.fromEntries(names.map((n) => [n, { result: 'pass', seconds: sec[n.replace(':test', '')] }])));
-    const scope = ['--skip-types', '--skip-lint', '--skip-build'];
+    // 옛 묶음(하나씩 — 합 · 5분 넘는 시험 혼자)은 `--jobs 1` 로 본다(v2.93.3 — 기본은 함께 돌리기 · 아래 [v2.93.3-P])
+    const scope = ['--skip-types', '--skip-lint', '--skip-build', '--jobs', '1'];
     const p1 = mc(dir, [...scope, '--plan', '8']);
     const lines = (o: string) => o.split('\n').filter((l) => /^\d+\. /.test(l)).map((l) => l.replace(/^\d+\. [^—]*— /, ''));
     const want = ['t1:test', 't2:test', 't3:test, t4:test, t5:test', 't6:test', 't7:test'];
@@ -476,6 +485,75 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
     ? [...git(['diff', '--name-only', BASE_COMMIT, '--', ...APP]), ...git(['ls-files', '--others', '--exclude-standard', '--', ...APP]).filter((f) => !fs.lstatSync(path.join(root, f)).isSymbolicLink())]
     : commits.flatMap((c) => git(['show', '--format=', '--name-only', c, '--', ...APP]).map((f) => `${c}:${f}`));
   check(`[v2.83.0-E6] 앱 코드(src · server · python) 바뀐 파일 0 — ${during ? `${BASE_COMMIT} → 작업 트리(git diff 직접)` : `이 차수 커밋 ${commits.length}개`}`, (during || commits.length > 0) && files.length === 0, files.join(', '));
+}
+
+// ── v2.93.3 함께 돌리기 P1 ~ P4 ──
+// P1 함께 도는 수 · 묶음(예상 벽시계)
+{
+  check('[v2.93.3-P1] 함께 도는 수 기본 브라우저 3 · 아님 4 · 코어 수 안(11 → 3 · 4 · 4 → 3 · 1 · 2 → 1 · 1)', DEFAULT_JOBS.browser === 3 && DEFAULT_JOBS.plain === 4 && JSON.stringify(jobsFor(DEFAULT_JOBS, 11)) === '{"browser":3,"plain":4}' && JSON.stringify(jobsFor(DEFAULT_JOBS, 4)) === '{"browser":3,"plain":1}' && JSON.stringify(jobsFor(DEFAULT_JOBS, 2)) === '{"browser":1,"plain":1}');
+  check('[v2.93.3-P1] makespan — 긴 것부터 빈 자리에 나눔(300 · 200 · 100 · 100 을 둘에 → 300+100 · 200+100 = 400 · 하나에 → 700)', makespan([100, 300, 100, 200], 2) === 400 && makespan([100, 300, 100, 200], 1) === 700);
+  const sec: Record<string, number> = { b1: 320, b2: 250, b3: 160, b4: 150, b5: 100, b6: 80, p1: 50, p2: 30, p3: 20 };
+  const names = Object.keys(sec);
+  const isB = (n: string) => n.startsWith('b');
+  const plan = planParallel(names, (n) => sec[n], isB, { browser: 3, plain: 4 }, 480, 15);
+  const flat = plan.flatMap((b) => b.tests);
+  check('[v2.93.3-P1] 함께 묶음 — 시험마다 한 번 · 묶음마다 예상 벽시계 8분 안(머리 포함)', flat.length === names.length && new Set(flat).size === names.length && plan.every((b) => b.seconds <= 480), plan.map((b) => `${b.tests}:${b.seconds}`).join(' | '));
+  check('[v2.93.3-P1] 하나씩이면 1,160초인 시험 9개가 함께(3 · 4)면 한 묶음 · 예상 405초(머리 15 + 브라우저 줄 셋에 긴 것부터 나눠 가장 늦은 줄 390)', plan.length === 1 && plan[0].seconds === 405, JSON.stringify(plan));
+  check('[v2.93.3-P1] parallelSeconds — 혼자 시험(ALONE)은 다른 시험과 겹치지 않게 더함', parallelSeconds(['b1', 'b2'], (n) => sec[n], isB, { browser: 3, plain: 4 }) === 320);
+}
+
+// P2 포트 · 사본 DB 자리 — 시험 파일마다 `testPort` · 자리끼리 겹침 0 · 사용자 포트와 겹침 0
+{
+  const files = Object.values(split.files);
+  const fixed = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').map((l, i) => ({ f, l, i })).filter(({ l }) => /^const \w*PORT = \d+;|listen\(\d{4}|withServer\(\d{4}|port: \d{4}\b/.test(l)).map(({ f, i, l }) => `${path.basename(f)}:${i + 1} ${l.trim().slice(0, 50)}`));
+  check(`[v2.93.3-P2] 시험 파일 ${files.length}개 — 포트를 숫자로 바로 쓰는 줄 0(모두 testPort)`, fixed.length === 0, fixed.join(' | '));
+  const bases = [...new Set(files.flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/testPort\((\d+)\)/g)].map((m) => Number(m[1]))))].sort();
+  const seen = new Map<number, string>();
+  const clash: string[] = [];
+  for (let slot = 0; slot <= MAX_TEST_SLOT; slot++) {
+    for (const b of bases) {
+      const p = testPort(b, { TEST_SLOT: String(slot) });
+      const who = `자리 ${slot} · ${b}`;
+      if (seen.has(p)) clash.push(`${p}: ${seen.get(p)} = ${who}`);
+      seen.set(p, who);
+      if ([4000, 5001, 5173, 5002].includes(p) || p >= 49152) clash.push(`${p}: ${who} — 사용자 · 지표 엔진 · 임시 포트 범위`);
+    }
+  }
+  check(`[v2.93.3-P2] 적힌 포트 ${bases.length}개 × 자리 0 ~ ${MAX_TEST_SLOT} — 포트 겹침 0 · 사용자 포트(4000 · 5001 · 5173) · 지표 엔진 5002 · 임시 포트 범위와 겹침 0`, bases.length >= 20 && clash.length === 0, clash.slice(0, 5).join(' | '));
+  check('[v2.93.3-P2] 자리 없음(손으로 돌림) = 적힌 포트 그대로 · 범위 밖 포트는 멈춤', testPort(5197, {}) === 5197 && testPort(5197, { TEST_SLOT: '0' }) === 5197 && (() => { try { testPort(4000, {}); return false; } catch { return true; } })());
+  const mk = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter((l) => /os\.tmpdir\(\)/.test(l) && !/mkdtemp|process\.pid|^\s*(\*|\/\/)/.test(l) && !/['"`]as-outside\.txt/.test(l)).map((l) => `${path.basename(f)}: ${l.trim().slice(0, 60)}`));
+  check('[v2.93.3-P2] 시험 임시 폴더 — os.tmpdir() 아래는 mkdtemp(시험마다 새 이름) 또는 프로세스 번호 이름뿐(고정 이름 0)', mk.length === 0, mk.join(' | '));
+}
+
+// P3 함께 돌리기를 실제로(가짜 시험 — 1.5초씩 · 브라우저 5 · 아님 6 · 혼자 1)
+{
+  const b = ['b1', 'b2', 'b3', 'b4', 'b5'];
+  const pl = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+  const tests: Record<string, { browser?: boolean }> = Object.fromEntries([...b.map((n) => [`${n}:test`, { browser: true }]), ...pl.map((n) => [`${n}:test`, {}]), ['solo:test', {}]]);
+  const dir = fakeRepo('parallel', tests, (d) => {
+    const ran = path.join(d, 'ran');
+    for (const n of [...b, ...pl, 'solo']) {
+      const body = `${b.includes(n) ? "import { chromium } from 'playwright';\nvoid chromium;\n" : ''}import fs from 'node:fs';\nconst start = Date.now();\nawait new Promise((r) => setTimeout(r, 1500));\nfs.writeFileSync(${JSON.stringify(ran)} + '/${n}', JSON.stringify({ slot: process.env.TEST_SLOT, db: process.env.DB_PATH, start, end: Date.now() }));\n`;
+      fs.writeFileSync(path.join(d, 'scripts', `${n}.ts`), body);
+    }
+    const scope = path.join(d, 'scripts', 'lib', 'checkScope.ts');
+    fs.writeFileSync(scope, fs.readFileSync(scope, 'utf8').replace('export const ALONE: Record<string, string> = {};', "export const ALONE: Record<string, string> = { 'solo:test': '가짜 — 혼자 돎 시험' };"));
+  });
+  try {
+    const r = mc(dir, ['--skip-types', '--skip-lint', '--skip-build', '--jobs', '3,4']);
+    const got = Object.fromEntries(fs.readdirSync(path.join(dir, 'ran')).map((n) => [n, JSON.parse(fs.readFileSync(path.join(dir, 'ran', n), 'utf8')) as { slot: string; db: string; start: number; end: number }]));
+    const most = (ns: string[]) => Math.max(0, ...ns.filter((n) => got[n]).map((n) => ns.filter((m) => got[m] && got[m].start < got[n].end && got[n].start < got[m].end).length));
+    check('[v2.93.3-P3] 12개 모두 돌고 통과(종료 0)', r.status === 0 && Object.keys(got).length === 12, `종료 ${r.status} · ${Object.keys(got)} · ${r.stdout.slice(-500)}${r.stderr.slice(-300)}`);
+    check('[v2.93.3-P3] 함께 돈 수 — 브라우저 줄 3 · 아닌 줄 4(넘지 않음 · 실제로 겹침)', most(b) === 3 && most(pl) === 4, `브라우저 ${most(b)} · 아님 ${most(pl)}`);
+    const all = Object.keys(got);
+    const overlapClash = all.flatMap((n) => all.filter((m) => m > n && got[m].start < got[n].end && got[n].start < got[m].end && (got[m].slot === got[n].slot || got[m].db === got[n].db)).map((m) => `${n}·${m}`));
+    check('[v2.93.3-P3] 겹쳐 돈 시험끼리 자리 번호(TEST_SLOT — 포트) · 사본 DB 겹침 0 · 사본은 시험마다 다른 파일', overlapClash.length === 0 && new Set(all.map((n) => got[n].db)).size === all.length, overlapClash.join(' | '));
+    const solo = got.solo;
+    check('[v2.93.3-P3] 혼자 시험(ALONE)은 다른 시험이 모두 끝난 뒤 혼자 · 까닭 줄', !!solo && all.filter((n) => n !== 'solo').every((n) => got[n].end <= solo.start) && /solo:test 혼자 돎 — 가짜/.test(r.stdout), r.stdout.slice(-400));
+    check('[v2.93.3-P3] 벽시계 줄 · 결과표 모양 그대로(이름 · 브라우저 · 결과 · 초)', /걸린 시간\(벽시계\) [\d.]+초 .*함께 돌림\(브라우저 3 · 아님 4/.test(r.stdout) && /\| 이름 \| 브라우저 \| 결과 \| 초 \|/.test(r.stdout), r.stdout.slice(-600));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 console.log(`\n결과: 통과 ${pass} · 실패 ${failCount}`);

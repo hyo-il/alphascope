@@ -8,13 +8,14 @@
  * 손가락 누름 · 길게 누름은 크롬 개발 도구(CDP `Input.dispatchTouchEvent`)로 보낸다 — 진짜 손가락과 같은 pointer · click 순서.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import path from 'node:path';
 import { chromium, type Browser, type CDPSession, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5196;
+const PORT = testPort(5196); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 /** 기준 커밋(v2.73.0) — 13 은 여기서부터 바뀐 것을 본다 */
 const BASE = '2fe322c';

@@ -12,6 +12,7 @@
  *   (앱 틀 · 창 뒤 화면은 다른 차수 몫 · 스크롤로 가려진 요소는 뺌).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -21,7 +22,7 @@ import { stockNamesReply } from './lib/stockNamesReply';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5196;
+const PORT = testPort(5196); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 /** 기준 커밋(v2.75.0) — 2 ~ 4 의 1280 표 글 · 10 은 여기서부터 바뀐 것을 본다 */
 const BASE = '0cdb48a';

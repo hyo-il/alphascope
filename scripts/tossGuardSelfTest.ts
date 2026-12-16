@@ -12,7 +12,7 @@
  * 4. 시험 서버 환경(`scripts/lib/testServerEnv.ts`)이 진짜 토스 주소 · 진짜 공용 토큰 자리를 가리키지 않음 · 서버를 띄우는 시험은 모두 그 스위치를 펼침
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
-import { TEST_SERVER_SWITCHES, testTossEnv } from './lib/testServerEnv';
+import { TEST_SERVER_SWITCHES, testTossEnv, testPort } from './lib/testServerEnv';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -176,7 +176,7 @@ async function withServer(port: number, env: NodeJS.ProcessEnv, body: (base: str
 console.log('━━━ 2-2. 맥 모양(스위치 없음 · 키 있음)으로 서버를 켬 — 모의 · 로그 한 줄 · 토스 자리 요청 0');
 {
   resetCounter();
-  await withServer(4121, serverEnv(4121, { TOSS_CLIENT_ID: FAKE_ID, TOSS_CLIENT_SECRET: FAKE_SECRET, TOSS_BASE_URL: STAND_IN, TOSS_COMMON_DIR: path.join(tmpRoot, 'mac-common') }), async (base, cookie, log) => {
+  await withServer(testPort(4121), serverEnv(testPort(4121), { TOSS_CLIENT_ID: FAKE_ID, TOSS_CLIENT_SECRET: FAKE_SECRET, TOSS_BASE_URL: STAND_IN, TOSS_COMMON_DIR: path.join(tmpRoot, 'mac-common') }), async (base, cookie, log) => {
     const health = (await (await fetch(`${base}/api/health`, { headers: { cookie } })).json()) as { mock?: boolean; toss?: boolean };
     const price = (await (await fetch(`${base}/api/prices?symbol=AAPL`, { headers: { cookie } })).json()) as { mock?: boolean };
     await new Promise((r) => setTimeout(r, 1500));
@@ -195,7 +195,7 @@ console.log('━━━ 2-3. 오라클 모양(file + 가짜 토큰 파일 + 셈 �
   const now = Date.now();
   writeJsonAtomic(path.join(dir, TOKEN_FILE), { accessToken: 'FILE-TOKEN-1', expiresAt: now + 3_600_000, issuedAt: now, seq: 1 });
   resetCounter('FILE-TOKEN-1'); // 처음에는 파일의 seq 1 을 토스가 받는다
-  await withServer(4122, serverEnv(4122, { TOSS_TOKEN_SOURCE: 'file', TOSS_COMMON_DIR: dir, TOSS_BASE_URL: STAND_IN, TOSS_CLIENT_ID: '', TOSS_CLIENT_SECRET: '' }), async (base, cookie, log) => {
+  await withServer(testPort(4122), serverEnv(testPort(4122), { TOSS_TOKEN_SOURCE: 'file', TOSS_COMMON_DIR: dir, TOSS_BASE_URL: STAND_IN, TOSS_CLIENT_ID: '', TOSS_CLIENT_SECRET: '' }), async (base, cookie, log) => {
     const health = (await (await fetch(`${base}/api/health`, { headers: { cookie } })).json()) as { mock?: boolean; toss?: boolean };
     check('/api/health — 모의 아님 · 공용 토큰 읽음(toss: true)', health.mock === false && health.toss === true, JSON.stringify(health));
     // 이제 토스가 seq 1 을 끊는다(401) — 가짜 관리 프로세스는 refresh.request 가 생기면 seq 2 를 쓴다

@@ -13,6 +13,7 @@
  * - `--only <묶음 정규식>` 이면 묶음 id 가 맞는 묶음만 돈다(예 `--only "^table$"` — 한 묶음을 여러 번 돌려 흔들림을 볼 때).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type BrowserContext } from 'playwright';
@@ -21,7 +22,7 @@ import { DESKTOP_GROUPS, DESKTOP_SIZES, fixtureFile, sceneId, sceneReply, setCal
 import { calendarSample } from './fixtures/mobileSched/calendarSample';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5181;
+const PORT = testPort(5181); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const argv = process.argv.slice(2);
 const QUIET = argv.includes('--summary');

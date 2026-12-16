@@ -12,6 +12,7 @@
  * Vite + Playwright, `/api` 는 모두 `page.route` 가짜(만든 값) — 구글 · 토스 · 서버 호출 0. 새 종목 창 줄([122-3])은 v2.93.0 에 그 화면을 지워 빠짐.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -20,7 +21,7 @@ import { DEFAULT_FOLDER_ID, DEFAULT_FOLDER_NAME } from '../src/types/watchlist';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5194;
+const PORT = testPort(5194); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const SIZES = [{ width: 1280, height: 1080 }, { width: 1440, height: 900 }];
 const SCALE = 2;

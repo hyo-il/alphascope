@@ -15,6 +15,7 @@
  *   (그 시험의 확인 항목 · 실패 0 은 그 시험이 스스로 — 묶음 차례와 상관없이 같은 결과).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,7 +27,7 @@ import { chasuChanged, chasuDeleted, chasuDiff, chasuEnd, chasuLabel, chasuUntra
 import { stockNamesReply } from './lib/stockNamesReply';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5197;
+const PORT = testPort(5197); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 /** 기준 커밋(v2.76.0) — 1 의 정답 파일 · 10 은 여기서부터 이번 차수 범위 */
 const BASE = 'c0e8845';

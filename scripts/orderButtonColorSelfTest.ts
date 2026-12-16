@@ -4,6 +4,7 @@
  * 118-1차 지시서 「꼭 지킬 동작」 1 · 2 · 4 를 확인한다(시험 이름 앞의 [색-n] — 3 은 그 화면을 v2.93.0 에 지워 빠짐). 소스 검사 + Vite + Playwright, `/api` 는 모두 `page.route` 가짜(만든 값) — 구글 · 토스 · 서버 호출 0 · 주문 0.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +12,7 @@ import { chromium, type Browser, type Locator, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5189;
+const PORT = testPort(5189); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 /** 155차(v2.81.0) — 매수 초록 · 매도 빨강 바탕 위 글 = --color-bg-primary */
 const BG_PRIMARY = 'rgb(20, 20, 20)';

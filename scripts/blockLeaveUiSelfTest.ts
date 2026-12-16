@@ -8,6 +8,7 @@
  * Vite + Playwright, `/api` 는 모두 `page.route` 가짜(만든 값) — 구글 · 토스 · 서버 호출 0(모르는 `/api` 는 503). 요소는 역할 + 이름 · `data-testid` · data 속성으로 찾는다.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import 'dotenv/config';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -18,7 +19,7 @@ import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5193;
+const PORT = testPort(5193); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 /** 이 일의 기준 커밋(v2.72.1) — 5 · 6 은 여기서부터 바뀐 것을 본다 */
 const BASE = '9fe0139';

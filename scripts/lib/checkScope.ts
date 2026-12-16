@@ -127,6 +127,74 @@ export function planBatches(tests: string[], secOf: (n: string) => number | unde
   return batches;
 }
 
+// ───────── 2-1. 함께 돌리기(v2.93.3) ─────────
+/**
+ * 함께 도는 수 기본 — 브라우저 시험 3 · 브라우저 없는 시험 4(두 줄이 같이 돈다 · 합이 맥 코어 수를 넘으면 줄인다 — `jobsFor`).
+ * 자리마다 포트가 다르다(`lib/testServerEnv` `testPort` · `TEST_SLOT`) · 사본 DB 는 시험마다 다른 파일.
+ */
+export const DEFAULT_JOBS = { browser: 3, plain: 4 } as const;
+export interface Jobs { browser: number; plain: number }
+/** 함께 도는 수 — 바라는 수(`--jobs`)를 코어 수 안으로(브라우저 없는 줄부터 줄임 · 둘 다 1 이상) */
+export function jobsFor(want: Jobs, cores: number): Jobs {
+  let { browser, plain } = { browser: Math.max(1, Math.floor(want.browser)), plain: Math.max(1, Math.floor(want.plain)) };
+  const cap = Math.max(2, Math.floor(cores));
+  while (browser + plain > cap && plain > 1) plain--;
+  while (browser + plain > cap && browser > 1) browser--;
+  return { browser, plain };
+}
+/**
+ * 함께 돌리면 섞여서 흔들리는 시험 — 다른 시험이 모두 끝난 뒤 혼자 돈다(까닭을 한 줄씩 · 보고 「뺀 시험」 표).
+ * 비어 있으면 모두 함께 돈다.
+ */
+export const ALONE: Record<string, string> = {};
+/** 시험 여럿을 자리 n 개에 긴 것부터 나눠 담았을 때 끝나는 시간(초) — 묶음 짜기 · 예상 시간 */
+export function makespan(secs: number[], slots: number): number {
+  const lanes = new Array<number>(Math.max(1, slots)).fill(0);
+  for (const s of [...secs].sort((a, b) => b - a)) {
+    let i = 0;
+    for (let k = 1; k < lanes.length; k++) if (lanes[k] < lanes[i]) i = k;
+    lanes[i] += s;
+  }
+  return Math.max(0, ...lanes);
+}
+/** 묶음 하나의 예상 벽시계 시간 — 머리(타입 · 린트 · 빌드 — 함께 돌아 가장 긴 것) + 브라우저 줄 · 아닌 줄 중 늦은 것 + 혼자 시험 합 */
+export function parallelSeconds(tests: string[], secOf: (n: string) => number, isBrowser: (n: string) => boolean, jobs: Jobs, headSec = 0): number {
+  const alone = tests.filter((t) => ALONE[t]);
+  const pool = tests.filter((t) => !ALONE[t]);
+  const b = makespan(pool.filter(isBrowser).map(secOf), jobs.browser);
+  const p = makespan(pool.filter((t) => !isBrowser(t)).map(secOf), jobs.plain);
+  return headSec + Math.max(b, p) + alone.reduce((a, t) => a + secOf(t), 0);
+}
+/**
+ * 함께 돌릴 때의 묶음 — 이름 순으로 담아 묶음마다 예상 벽시계(`parallelSeconds`)가 `limit` 초 안.
+ * 시험 하나가 이미 `limit` 을 넘으면 혼자 묶음. `head` = 머리 단계 초(첫 묶음 · 함께 돌아 가장 긴 것) · 시간은 부르는 쪽이 `estimateSec` 로 준다.
+ */
+export function planParallel(tests: string[], secOf: (n: string) => number, isBrowser: (n: string) => boolean, jobs: Jobs, limitSec: number, head: number | null): Batch[] {
+  const batches: Batch[] = [];
+  let cur: Batch | null = head !== null ? { tests: [], seconds: head, known: true, head: true, alone: false } : null;
+  const wall = (b: Batch, extra: string[]) => parallelSeconds([...b.tests, ...extra], secOf, isBrowser, jobs, b.head ? (head ?? 0) : 0);
+  const close = () => {
+    if (cur && (cur.tests.length || cur.head)) batches.push(cur);
+    cur = null;
+  };
+  for (const t of tests) {
+    if (secOf(t) > limitSec) {
+      close();
+      batches.push({ tests: [t], seconds: secOf(t), known: true, head: false, alone: true });
+      continue;
+    }
+    if (cur && wall(cur, [t]) <= limitSec) {
+      cur.tests.push(t);
+      cur.seconds = wall(cur, []);
+      continue;
+    }
+    close();
+    cur = { tests: [t], seconds: secOf(t), known: true, head: false, alone: false };
+  }
+  close();
+  return batches;
+}
+
 // ───────── 3. 그 영역 브라우저 시험 고르기 ─────────
 /** 「전부」 를 돌릴 파일 — `CLAUDE.md` 2-4 ② 매매 · 서버 공통 · 앱 틀(모든 화면을 감싸는 파일) · 빌드 · 의존성 설정. 공용 부품(`ui/` 등)은 여기 없다(쓰는 화면만) */
 export const FULL_RULES: { re: RegExp; why: string }[] = [

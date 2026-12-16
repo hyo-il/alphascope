@@ -10,6 +10,7 @@
  * `/api` 는 모두 가짜 응답(사용자 서버로 가지 않음) · 시계 고정 · 화면은 이 시험이 띄운 Vite(5204).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type Page } from 'playwright';
@@ -18,7 +19,7 @@ import { BASELINE_FILE, DESK, SCENES, runScene, typeAndChoose, type Result } fro
 import { NAV_GROUPS } from '../src/types/nav';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5204;
+const PORT = testPort(5204); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const BASE: { commit: string; scenes: Record<string, Result> } = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8'));
 

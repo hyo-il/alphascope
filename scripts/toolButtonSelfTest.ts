@@ -15,6 +15,7 @@
  * **요소는 역할 + 이름(`getByRole`) 또는 `data-testid` 로 찾는다**(툴팁 글 · 클래스 · 순서로 찾지 않는다 — 130차 규칙).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,7 +28,7 @@ import { serverSharedSrc } from './lib/serverSharedSrc';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5197;
+const PORT = testPort(5197); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const SIZES = [{ width: 1280, height: 1080 }, { width: 1440, height: 900 }];
 const BASE = '72679bb'; // 130차 기준 커밋(v2.69.1)

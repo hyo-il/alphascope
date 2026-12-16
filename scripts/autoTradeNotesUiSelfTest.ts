@@ -6,6 +6,7 @@
  * 화면은 `scripts/fixtures/autoTradeNotes.html`(자동매매 바만 그림) · `/api` 는 모두 `page.route` 가짜(만든 값) — 토스 · 구글 · Gemini · 서버 호출 0 · 주문 0.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +16,7 @@ import { defaultRuleBody } from '../src/types/tradingRule';
 import { defaultStrategy, type DecisionNote } from '../src/types/autoTrading';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5191;
+const PORT = testPort(5191); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const PAGE = `${WEB}/scripts/fixtures/autoTradeNotes.html`;
 

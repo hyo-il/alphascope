@@ -7,7 +7,7 @@
  * - 앞에 `marketByKstTime`(종목 지도 · 실시간 순위의 시작 시장 — 저녁 경계는 서머타임에 따라 17:00 · 18:00) · `usRegularSessionKstText` 경계도 본다 — `TZ=America/New_York` · `TZ=UTC` 로 다시 돌려 PC 시간대와 상관없는지 확인.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
-import { TEST_SERVER_SWITCHES } from './lib/testServerEnv';
+import { TEST_SERVER_SWITCHES, testPort } from './lib/testServerEnv';
 import 'dotenv/config';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { getDb } from '../server/db';
@@ -15,7 +15,7 @@ import { setPassword } from '../server/auth';
 import { HOME_PAGES } from '../src/types/nav';
 import { marketByKstTime, usRegularSessionKstText } from '../src/utils/marketDate';
 
-const PORT = 4104;
+const PORT = testPort(4104); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const BASE = `http://127.0.0.1:${PORT}`;
 // 시험용 값 — 사본 DB 에만 쓴다(실제 비밀번호 아님)
 const TEST_PW = 'selftest-homepage-0001';

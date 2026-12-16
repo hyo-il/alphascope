@@ -35,3 +35,24 @@ export const TEST_SERVER_SWITCHES = {
   get TOSS_CLIENT_ID() { return testTossEnv().TOSS_CLIENT_ID; },
   get TOSS_CLIENT_SECRET() { return testTossEnv().TOSS_CLIENT_SECRET; },
 };
+
+/**
+ * 함께 돌리기 자리(v2.93.3) — `check:all` · `check:quick` 이 함께 도는 시험마다 다른 자리 번호(`TEST_SLOT` 1 ~ `MAX_TEST_SLOT`)를 준다.
+ * 시험은 포트를 `testPort(적힌 포트)` 로 받는다 — 자리 0(없음 · 손으로 돌림)은 적힌 포트 그대로, 자리 n 은
+ * `적힌 포트 + SLOT_PORT_BASE + n × SLOT_PORT_STEP`(시험 포트 4100 ~ 5299 → 자리마다 겹치지 않는 2000 칸 · 사용자 포트 4000 · 5001 · 5173 · 지표 엔진 5002 와 겹치지 않음).
+ * 사본 DB 는 시험마다 다른 파일(`machineCheck.ts` 가 이름으로 줌 · 첫 import `requireCopyDb` 가 사용자 DB 를 막음) · 임시 폴더는 시험마다 `mkdtemp`.
+ */
+export const SLOT_PORT_BASE = 10_000;
+export const SLOT_PORT_STEP = 2_000;
+export const MAX_TEST_SLOT = 16;
+/** 시험 포트로 쓰는 범위(적힌 포트) — 이 밖의 수를 `testPort` 에 주면 멈춘다(자리끼리 겹칠 수 있어서) */
+export const TEST_PORT_RANGE = [4100, 5299] as const;
+export function testSlot(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(env.TEST_SLOT ?? '0');
+  return Number.isInteger(n) && n > 0 && n <= MAX_TEST_SLOT ? n : 0;
+}
+export function testPort(base: number, env: NodeJS.ProcessEnv = process.env): number {
+  if (!Number.isInteger(base) || base < TEST_PORT_RANGE[0] || base > TEST_PORT_RANGE[1]) throw new Error(`시험 포트는 ${TEST_PORT_RANGE[0]} ~ ${TEST_PORT_RANGE[1]} 안에 적습니다: ${base}`);
+  const slot = testSlot(env);
+  return slot ? base + SLOT_PORT_BASE + slot * SLOT_PORT_STEP : base;
+}

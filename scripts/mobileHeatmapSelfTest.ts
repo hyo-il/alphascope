@@ -10,6 +10,7 @@
  * **지도 종목 칸은 뺀다**(칸 크기 = 시가총액 그림 · 44 로 키우면 지도가 깨짐 — 지시서 「제가 정한 것」 · 점검 88 · 95). 뺀 것은 줄 이름에 적는다.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
@@ -19,7 +20,7 @@ import { stockNamesReply } from './lib/stockNamesReply';
 import { heatmapSample } from './fixtures/mobileHeatmap/sample';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5204;
+const PORT = testPort(5204); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 /** 기준 커밋(v2.85.0 끝) — 1 · 6 은 여기서부터 이번 차수 범위 */
 const CHASU: Chasu = { base: '0a60e63', version: 'v2.86.0' };

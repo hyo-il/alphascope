@@ -20,6 +20,7 @@
  * 쓰기는 주문(`POST /api/paper/orders`)만 받아 몸을 적고 가짜로 답한다 — 실제 주문 0 · 토스 0 · 서버로 가지 않음. 시계 고정.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -29,7 +30,7 @@ import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuChanged, chasuPatch, type Chasu } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5206;
+const PORT = testPort(5206); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const CHASU: Chasu = { base: '6063ab6', version: 'v2.90.0' };
 const CHASU_166: Chasu = { base: '6e6f5ff', version: 'v2.91.0' };

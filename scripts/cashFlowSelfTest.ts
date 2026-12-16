@@ -9,7 +9,7 @@
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import './lib/fakeToss'; // ⚠️ 둘째 import — 가짜 토스(127.0.0.1 · 가짜 공용 토큰)로 실제 모드 길을 탄다 · 진짜 토스 요청 0
-import { TEST_SERVER_SWITCHES } from './lib/testServerEnv';
+import { TEST_SERVER_SWITCHES, testPort } from './lib/testServerEnv';
 import 'dotenv/config';
 import { spawn } from 'node:child_process';
 import { getDb } from '../server/db';
@@ -25,7 +25,7 @@ import { maxDrawdown } from '../src/utils/drawdown';
 import { defaultStrategy } from '../src/types/autoTrading';
 import { writeSetting, readSetting } from '../server/gemini/store';
 
-const PORT = 4103;
+const PORT = testPort(4103); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const BASE = `http://127.0.0.1:${PORT}`;
 // 시험용 값 — 사본 DB 에만 쓴다(실제 비밀번호 아님)
 const TEST_PW = 'selftest-cashflow-0001';

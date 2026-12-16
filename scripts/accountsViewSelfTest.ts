@@ -6,13 +6,13 @@
  * - 없음 → card · list 저장 → 다시 읽으면 list · 잘못된 값 400 · 로그인 안 하면 401 · 계좌 주소(`/accounts/:id`)에 잡히지 않는다.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
-import { TEST_SERVER_SWITCHES } from './lib/testServerEnv';
+import { TEST_SERVER_SWITCHES, testPort } from './lib/testServerEnv';
 import 'dotenv/config';
 import { spawn } from 'node:child_process';
 import { getDb } from '../server/db';
 import { setPassword } from '../server/auth';
 
-const PORT = 4102;
+const PORT = testPort(4102); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const BASE = `http://127.0.0.1:${PORT}`;
 // 시험용 값 — 사본 DB 에만 쓴다(실제 비밀번호 아님)
 const TEST_PW = 'selftest-accountsview-0001';

@@ -9,6 +9,7 @@
  * 누르는 칸 · 겹침은 `design:check` 18 · 19 와 같은 셈을 **그 화면 본문 · 열린 창 안**으로만 잰다(앱 틀 · 창 뒤 화면은 다른 차수 몫).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
@@ -17,7 +18,7 @@ import { chasuChanged, chasuLabel, chasuUntracked, type Chasu } from './lib/chas
 import { stockNamesReply } from './lib/stockNamesReply';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5202;
+const PORT = testPort(5202); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 /** 기준 커밋(v2.83.0 끝) — 7 은 여기서부터 이번 차수 범위 */
 const CHASU: Chasu = { base: '7fc026c', version: 'v2.84.0' };

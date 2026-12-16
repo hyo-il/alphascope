@@ -10,7 +10,7 @@
  *   문 번호를 뺀 Host(옛 `$host`)면 403 인 것도 확인(설정을 바꾼 이유) · `X-Forwarded-Proto` 가 없으면(http) `Secure` 없음.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
-import { TEST_SERVER_SWITCHES } from './lib/testServerEnv';
+import { TEST_SERVER_SWITCHES, testPort } from './lib/testServerEnv';
 import 'dotenv/config';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
@@ -18,7 +18,7 @@ import { getDb } from '../server/db';
 import { setPassword } from '../server/auth';
 import { deviceName, UNKNOWN_DEVICE } from '../src/utils/deviceName';
 
-const PORT = 4101;
+const PORT = testPort(4101); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const BASE = `http://127.0.0.1:${PORT}`;
 // 시험용 값 — 사본 DB 에만 쓴다(실제 비밀번호 아님)
 const TEST_PW = 'selftest-sessions-0001';

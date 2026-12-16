@@ -12,6 +12,7 @@
  * Vite + Playwright, `/api` 는 모두 `page.route` 가짜 — 서버 · 토스 호출 0. 요소는 역할 + 이름 · `data-testid` 로 찾는다.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import path from 'node:path';
 import { chromium, type Browser } from 'playwright';
 import { CHANGELOG } from '../src/data/changelog';
@@ -19,7 +20,7 @@ import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuDiff } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5207;
+const PORT = testPort(5207); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const BASE = '059ddff'; // v2.92.5
 const SIZES = [{ width: 1280, height: 1080 }, { width: 1440, height: 900 }, { width: 402, height: 874 }];

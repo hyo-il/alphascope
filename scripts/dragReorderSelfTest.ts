@@ -10,7 +10,7 @@
  * 사본 DB 에 시험용 관심 목록 · 계좌를 넣고, 끝나면 원래대로 되돌린다(사본만).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
-import { TEST_SERVER_SWITCHES } from './lib/testServerEnv';
+import { TEST_SERVER_SWITCHES, testPort } from './lib/testServerEnv';
 import 'dotenv/config';
 import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
@@ -20,8 +20,8 @@ import { createAccount, deleteAccount, getAccountsView, listAccounts, reorderAcc
 import { getWatchlist, saveWatchlist } from '../server/userData';
 
 const root = path.resolve(import.meta.dirname, '..');
-const API_PORT = 4119;
-const WEB_PORT = 5199;
+const API_PORT = testPort(4119); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
+const WEB_PORT = testPort(5199); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const API = `http://127.0.0.1:${API_PORT}`;
 const WEB = `http://127.0.0.1:${WEB_PORT}`;
 

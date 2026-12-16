@@ -14,7 +14,7 @@
  * 크기마다 따로 돌리려면 `SIZES=1440x900` (기본 두 크기 함께).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
-import { TEST_SERVER_SWITCHES } from './lib/testServerEnv';
+import { TEST_SERVER_SWITCHES, testPort } from './lib/testServerEnv';
 import 'dotenv/config';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -29,8 +29,8 @@ import { FEATURE_OFF_HOW, FEATURE_OFF_TEXT } from '../src/components/ui/featureO
 
 const root = path.resolve(import.meta.dirname, '..');
 const CHASU: Chasu = { base: '523db6b', version: 'v2.81.0' };
-const API_PORT = 4117;
-const WEB_PORT = 5197;
+const API_PORT = testPort(4117); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
+const WEB_PORT = testPort(5197); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const API = `http://127.0.0.1:${API_PORT}`;
 const WEB = `http://127.0.0.1:${WEB_PORT}`;
 const SIZES = (process.env.SIZES ?? '1440x900,402x874').split(',').map((s) => {

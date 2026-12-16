@@ -9,6 +9,7 @@
  * 131차(v2.69.3 · [131-n]): 2 실시간 순위 관심 별 툴팁은 옆(오른쪽 4px · 세로 가운데) — 다음 줄 종목 이름 칸과 겹침 0.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import path from 'node:path';
 import { chromium, type Browser, type Locator, type Page } from 'playwright';
 import { briefSample, daySample, daysSample, statusSample } from './fixtures/marketBrief/screenSample';
@@ -16,7 +17,7 @@ import { rankingSample } from './fixtures/rankingSample';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5196;
+const PORT = testPort(5196); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const SIZES = [{ width: 1280, height: 1080 }, { width: 1440, height: 900 }];
 

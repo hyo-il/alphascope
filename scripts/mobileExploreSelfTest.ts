@@ -18,13 +18,13 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuChanged, chasuEnd, chasuLabel, chasuPatch, chasuUntracked, type Chasu } from './lib/chasuRange';
 import { stockNamesReply } from './lib/stockNamesReply';
-import { TEST_SERVER_SWITCHES } from './lib/testServerEnv';
+import { TEST_SERVER_SWITCHES, testPort } from './lib/testServerEnv';
 import { outputDirFor } from '../server/diagnose/report';
 import { briefSample, daySample, daysSample, statusSample } from './fixtures/marketBrief/screenSample';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5203;
-const API_PORT = 4108;
+const PORT = testPort(5203); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
+const API_PORT = testPort(4108); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 /** 기준 커밋(v2.84.0 끝) — 6 은 여기서부터 이번 차수 범위 */
 const CHASU: Chasu = { base: 'afa9d40', version: 'v2.85.0' };

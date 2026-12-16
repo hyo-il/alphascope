@@ -16,6 +16,7 @@
  * 축 범위 · 시리즈 값은 차트 칸 요소의 손잡이(`[data-testid="candle-chart"]` 의 `__chartProbe`)로 잰다.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +26,7 @@ import { serverSharedSrc } from './lib/serverSharedSrc';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5198;
+const PORT = testPort(5198); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const SIZES = [{ width: 1280, height: 1080 }, { width: 1440, height: 900 }];
 const BASE = '815ad1c'; // 132차 기준 커밋(v2.69.3)

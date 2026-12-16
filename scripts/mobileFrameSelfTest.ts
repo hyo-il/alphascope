@@ -7,6 +7,7 @@
  * 11 은 관리 루트 `docs/design-check` 가 보이는 자리(본 저장소)에서만 잰다 — scratch worktree 에서는 건너뜀을 적는다.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { testPort } from './lib/testServerEnv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -15,7 +16,7 @@ import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = 5195;
+const PORT = testPort(5195); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 /** 기준 커밋(v2.72.2) — 10 은 여기서부터 바뀐 것을 본다 */
 const BASE = 'd44bfcf';
