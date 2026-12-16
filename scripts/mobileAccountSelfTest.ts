@@ -398,7 +398,7 @@ try {
       await tapName(page, '자동매매 처음 켜기');
       await tapName(page, /있는 계좌 고르기/);
       const btn = await page.locator(`${DIALOG} button`).filter({ hasText: '이 계좌로 계속' }).first().evaluate((e) => ({ cls: e.className, h: e.getBoundingClientRect().height }));
-      check(`[149-8] 154줄 — ${S} [이 계좌로 계속] = 공용 단추(Button sm · 높이 28 · 손가락 누르는 칸 touch-hit)`, /\bh-7\b/.test(btn.cls) && /touch-hit/.test(btn.cls) && Math.round(btn.h) === 28, JSON.stringify(btn));
+      check(`[149-8] 154줄 — ${S} [이 계좌로 계속] = 공용 단추(Button sm · 높이 28 · 손가락 누르는 칸 touch-hit)`, /h-\(--size-button-sm\)/.test(btn.cls) && /touch-hit/.test(btn.cls) && Math.round(btn.h) === 28, JSON.stringify(btn));
       await touch(page, DIALOG, '자동매매 설정 창 1단계(돌고 있는 계좌 경고)', '[154줄]');
       await ctx.close();
     }

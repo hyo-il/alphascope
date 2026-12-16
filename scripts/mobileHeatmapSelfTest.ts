@@ -281,7 +281,7 @@ await part('3. 폰 위 도구 줄 · 색 구간 줄', async () => {
     };
   });
   check('[3] 402 탭 칩 줄 1줄 · 가로 밀기 줄(ScrollRow) 안 · [보기 ▾] 는 그 줄 오른쪽 끝', r.inRow && r.tabLines === 1 && r.viewSameRow, JSON.stringify(r));
-  check(`[3] 402 다음 줄 [시장] [기간] 한 줄 · [시장] [기간] [보기] 높이 44(${r.heights.join(' · ')}) · 본문 안(${r.right} ≤ ${r.body})`, new Set(r.ctlTops).size === 1 && r.heights.every((h) => h === 44) && r.right <= r.body && r.over <= 0, JSON.stringify(r));
+  check(`[3] 402 다음 줄 [시장] [기간] 한 줄 · [시장] [기간] 높이 44 · [보기] 보통 단추 32(${r.heights.join(' · ')} — 단추 종류 v2.94.0) · 본문 안(${r.right} ≤ ${r.body})`, new Set(r.ctlTops).size === 1 && r.heights[0] === 44 && r.heights[1] === 44 && r.heights[2] === 32 && r.right <= r.body && r.over <= 0, JSON.stringify(r));
   check('[3] 402 탭 줄 아래에 [시장] [기간] 줄(위아래 겹침 0)', r.ctlTop >= r.tabsBottom, JSON.stringify(r));
   await touchCheck(page, '402 종목 지도 위 도구 줄', '[data-heatmap-tools]');
   const legend = await box(page, '[data-heatmap-legend]');

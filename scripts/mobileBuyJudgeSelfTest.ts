@@ -359,11 +359,11 @@ try {
       const { page, ctx } = await open(browser, size, '#/swing/list');
       const sel = await box(page, `${BODY} select[aria-label="매매 규칙"]`);
       const eye = await box(page, `${BODY} button[aria-label="조건 보기"]`);
-      check(`[150-8] ${phone ? '26' : '28'}줄 — ${S} 규칙 고르기 줄 높이 하나(드롭박스 ${Math.round(sel.h)} = [조건 보기] ${Math.round(eye.h)} = 44)`, Math.round(sel.h) === 44 && Math.round(eye.h) === 44, `${sel.h} · ${eye.h}`);
+      check(`[150-8] ${phone ? '26' : '28'}줄 — ${S} 규칙 고르기 줄 — 드롭박스 ${Math.round(sel.h)} = 44 · [조건 보기] ${Math.round(eye.h)} = 아이콘 단추 ${phone ? 44 : 32}(단추 종류 — v2.94.0)`, Math.round(sel.h) === 44 && Math.round(eye.h) === (phone ? 44 : 32), `${sel.h} · ${eye.h}`);
       const help = await hitOf(page, `${BODY} section > button[aria-expanded]`);
       check(`[150-8] ${phone ? '27' : '29'}줄 — ${S} 「매수 판단은 무엇을 하나요?」 누르는 칸 44 이상`, help.h >= 44 && help.w >= 44, JSON.stringify(help));
       const run = await box(page, `${BODY} button:has-text("실행")`);
-      check(`[150-8] 167줄 — ${S} [실행] 높이 = 드롭박스 44(규칙 고르기 줄 높이 하나)`, Math.round(run.h) === 44, String(run.h));
+      check(`[150-8] 167줄 — ${S} [실행] 높이 = 작은 단추 28(단추 종류 — v2.94.0 · 누르는 자리는 44)`, Math.round(run.h) === 28, String(run.h));
       await ctx.close();
     }
     {
