@@ -23,6 +23,18 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.94.0',
+    date: '2026-12-16',
+    title: '단추 크기 · 화면 틀 맞춤',
+    description: '',
+    changes: [
+      '단추 크기를 앱 전체에서 여섯 가지로 맞췄어요(표 안 아이콘 단추가 조금 커짐)',
+      '메뉴 · 설정의 지금 고른 곳에 왼쪽 막대가 생겼어요',
+      '불러오기 실패 · 알림은 빨강 대신 「!」 로 보여요',
+      '끌 때 잡은 줄이 흔들리지 않게 했어요',
+    ],
+  },
+  {
     version: 'v2.93.3',
     date: '2026-12-16',
     title: '보이는 변화 없음 — 검사 시간 줄이기',
