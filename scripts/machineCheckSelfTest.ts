@@ -232,7 +232,12 @@ const split = splitTests(root, names);
       const isRule = (l: string) => { const t = l.trim(); return t.startsWith('|') ? !/^\|[-| ]+\|$/.test(t) : /^(-|>|\d+\.)\s/.test(t); };
       const dirFiles = (d: string) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => path.join(d, f)) : []);
       const pool = new Set<string>();
-      for (const f of [md, ...ruleFiles, ...dirFiles(path.join(mgmt, 'docs', 'rules')), ...dirFiles(path.join(mgmt, 'docs', '일지'))]) for (const l of fs.readFileSync(f, 'utf8').split('\n')) pool.add(norm(l));
+      let allText = '';
+      for (const f of [md, ...ruleFiles, ...dirFiles(path.join(mgmt, 'docs', 'rules')), ...dirFiles(path.join(mgmt, 'docs', '일지'))]) {
+        const text = fs.readFileSync(f, 'utf8');
+        allText += `${text}\n`;
+        for (const l of text.split('\n')) pool.add(norm(l));
+      }
       // 이번 지시서가 뜻을 바꾼 두 줄(푸시 · 크기 한도)은 새 글로 본다 · v2.93.2(맥 토스 발급 끄기)가 뜻을 바꾼 두 줄(시험 둘째 import = 가짜 토스 · 모의 데이터 모드 조건) · v2.93.3 네 줄도
       const changed: Record<number, RegExp> = {
         27: /`git push` 는 사용자만 한다\(금지 규칙/,
@@ -244,10 +249,13 @@ const split = splitTests(root, names);
         75: /1\. 작업 중: 바뀐 곳 시험만\(`check:\*` 는 함께 돎\)/,
         80: /`check:all` 은 전체 검사 뒤 5버전 · 지시서 머리 「전체 검사」 때만/,
         76: /`npm run check:quick`\(타입 · 린트 · 빌드 · 늘 도는 시험 · 바뀐 곳이 닿는 시험\)/,
+        // v2.94.0(단추 크기 · 화면 틀)이 뜻을 바꾼 두 줄 — 옛 CLAUDE.md 에서 `.claude/rules/화면_디자인.md` 로 옮겨 간 줄이라 그 파일에서 찾는다
+        54: /실패는 `ui\/LoadError`\(「!」 · 빨강 없음\) \+ \[다시 시도\]/,
+        164: /단추 크기는 공통 여섯 가지\(`공통_화면부품\.md` 9-1/,
       };
       const oldLines = old.split('\n');
       const ruleNos = oldLines.map((l, i) => (isRule(l) ? i + 1 : 0)).filter(Boolean);
-      const lost = ruleNos.filter((n) => (changed[n] ? !changed[n].test(fs.readFileSync(md, 'utf8')) : !pool.has(norm(oldLines[n - 1]))));
+      const lost = ruleNos.filter((n) => (changed[n] ? !changed[n].test(allText) : !pool.has(norm(oldLines[n - 1]))));
       check(`[v2.92.8 G3] 옛 CLAUDE.md 규칙 줄 ${ruleNos.length}개 — 새 자리 없는 줄 0(CLAUDE.md · .claude/rules · docs/rules · docs/일지)`, ruleNos.length > 100 && lost.length === 0, lost.map((n) => `${n}: ${oldLines[n - 1].slice(0, 40)}`).join(' · '));
     }
   }
