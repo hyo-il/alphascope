@@ -210,6 +210,8 @@ export function iconTextButtons(files: string[]): IconTextButton[] {
     return null;
   };
   for (const file of files) {
+    // 아이콘 단추 부품 자신(글 없는 단추 — busy 회전 아이콘 · 아이콘 하나를 고르는 식이 글처럼 보임)은 아이콘 + 글자 단추가 아니다(v2.94.0)
+    if (file.endsWith(`${path.sep}ui${path.sep}IconButton.tsx`)) continue;
     const sf = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const visit = (n: ts.Node) => {
       if (ts.isJsxElement(n)) {
