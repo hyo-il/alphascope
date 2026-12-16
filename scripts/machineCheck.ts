@@ -38,6 +38,7 @@ import path from 'node:path';
 import { parse } from 'dotenv';
 import Database from 'better-sqlite3';
 import { codeState, fullCovered, lastFullLine, markPassed, recordFor, reportLine } from './lib/checkPass';
+import { topSteps, type StepTimes } from './lib/stepTimes';
 import { ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, packageJsonScriptsOnly, planBatches, selectChanged, splitTests, type Batch } from './lib/checkScope';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -187,9 +188,42 @@ function table(ledger: Ledger, tests: string[], browser: Set<string>): { text: s
   lines.push('', `- 시험 ${done} / ${tests.length} 돌림 · 통과 ${passed} / ${tests.length} (브라우저 ${nb} · 아님 ${tests.length - nb} · package.json 의 \`:test\` ${allTests().length}개)`, `- 전체 시간 합 ${fmtTotal(total)}`);
   return { text: lines.join('\n'), ok };
 }
+/** 시험 안 단계 시간(`lib/stepTimes` — 브라우저 시험이 남김) — 그날 폴더 `steps.json` · 이름 → 마지막 돈 것 */
+type StepsLedger = Record<string, StepTimes & { at: string }>;
+function stepsPath(dir: string) {
+  return path.join(dir, 'steps.json');
+}
+function readSteps(dir: string): StepsLedger {
+  try {
+    return JSON.parse(fs.readFileSync(stepsPath(dir), 'utf8')) as StepsLedger;
+  } catch {
+    return {};
+  }
+}
+/** 시험이 남긴 단계 시간 파일을 그날 `steps.json` 에 옮긴다(없으면 그대로) */
+function keepSteps(dir: string, name: string, file: string) {
+  let t: StepTimes;
+  try {
+    t = JSON.parse(fs.readFileSync(file, 'utf8')) as StepTimes;
+  } catch {
+    return;
+  }
+  fs.rmSync(file, { force: true });
+  const all = readSteps(dir);
+  all[name] = { ...t, at: kstTime() };
+  fs.writeFileSync(stepsPath(dir), JSON.stringify(all, null, 2));
+}
+/** 결과표 아래 「안에서 가장 오래 걸린 단계 셋」(단계 기록이 있는 시험만 · 긴 시험부터) */
+function stepsTable(dir: string, ledger: Ledger, tests: string[]): string[] {
+  const all = readSteps(dir);
+  const rows = tests.filter((t) => all[t] && ledger.entries[t]).sort((a, b) => ledger.entries[b].seconds - ledger.entries[a].seconds);
+  if (!rows.length) return [];
+  const kinds = (t: StepTimes) => Object.entries(t.kinds ?? {}).sort(([, x], [, y]) => y - x).map(([k, ms]) => `${k} ${fmtSec(ms / 1000)}`).join(' · ') || '-';
+  return ['', '## 안에서 가장 오래 걸린 단계 셋', '', '| 이름 | 초 | 가장 오래 걸린 단계 셋 | 종류별 합(초) |', '|---|---:|---|---|', ...rows.map((t) => `| ${t} | ${fmtSec(ledger.entries[t].seconds)} | ${topSteps(all[t])} | ${kinds(all[t])} |`)];
+}
 function writeSummary(dir: string, ledger: Ledger, tests: string[], browser: Set<string>, extra: string[] = []) {
   const { text } = table(ledger, tests, browser);
-  const body = [`# 기계 검사 결과 — ${path.basename(dir)}`, '', `마지막 갱신 ${ledger.updatedAt} KST`, '', text, ...(extra.length ? ['', ...extra] : []), ''].join('\n');
+  const body = [`# 기계 검사 결과 — ${path.basename(dir)}`, '', `마지막 갱신 ${ledger.updatedAt} KST`, '', text, ...(extra.length ? ['', ...extra] : []), ...stepsTable(dir, ledger, tests), ''].join('\n');
   fs.writeFileSync(path.join(dir, 'summary.md'), body);
 }
 
@@ -579,16 +613,19 @@ async function main() {
   for (const step of steps) {
     const env: NodeJS.ProcessEnv = { ...process.env };
     let copy: string | null = null;
+    const stepsFile = path.join(dir, `${fileName(step.name)}.steps.json`);
     if (step.test) {
       copy = path.join(dbDir, `${fileName(step.name)}.db`);
       removeDb(copy);
       fs.copyFileSync(master, copy);
-      Object.assign(env, { DB_PATH: copy, INDICATORS_PORT: ENGINE_PORT });
+      fs.rmSync(stepsFile, { force: true });
+      Object.assign(env, { DB_PATH: copy, INDICATORS_PORT: ENGINE_PORT, STEP_TIMES_FILE: stepsFile });
       delete env.INDICATORS_URL;
     }
     process.stdout.write(`- ${step.name} … `);
     const r = await runStep(step, dir, env, timeoutMs);
     if (copy) removeDb(copy);
+    if (step.test) keepSteps(dir, step.name, stepsFile);
     console.log(`${OUTCOME_TEXT[r.result]} ${fmtSec(r.seconds)}초`);
     if (r.result !== 'pass') {
       console.log(`  ── ${path.relative(ROOT, r.log)} 끝 ${TAIL_LINES}줄 ──`);
