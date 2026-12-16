@@ -7,6 +7,7 @@ import { InlineSpinner } from '../common/LoadingOverlay';
 import { COMPARE_TIMEFRAMES } from '../../types/compare';
 import type { Candle } from '../../types/toss';
 import { changeColor, formatPercent, formatPrice } from '../../utils/formatters';
+import LoadError from '../ui/LoadError';
 
 /**
  * 비교 화면의 한 칸 — 머리줄(이름·가격·타임프레임·빼기) + `LiteCandleChart`.
@@ -108,9 +109,7 @@ export default function CompareChart({
           </div>
         )}
         {error && !loading && (
-          <div data-tone="error" className="absolute inset-0 flex items-center justify-center px-3 text-center text-caption text-danger">
-            {error}
-          </div>
+          <LoadError className="absolute inset-0 justify-center px-3 text-center">{error}</LoadError>
         )}
         {!loading && !error && !candles.length && (
           <div className="absolute inset-0 flex items-center justify-center text-caption text-text-muted">

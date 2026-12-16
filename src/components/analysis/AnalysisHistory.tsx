@@ -13,6 +13,7 @@ import type { Timeframe } from '../../types/toss';
 import { changeColor, formatPrice, formatSigned } from '../../utils/formatters';
 import { currencyOfSymbol } from '../../utils/market';
 import { modal, toast } from '../../store/uiStore';
+import LoadError from '../ui/LoadError';
 
 interface Props {
   symbol: string;
@@ -264,12 +265,9 @@ export default function AnalysisHistory({
         <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
           {!loaded && <SkeletonList count={3} />}
           {loaded && loadError && (
-            <div data-tone="error" className="flex items-center justify-center gap-3 py-4 text-xs text-danger">
-              <span>불러오지 못했습니다: {loadError}</span>
-              <Button size="sm" busy={busy} onClick={() => void load()}>
-                다시 시도
-              </Button>
-            </div>
+            <LoadError className="py-4" busy={busy} onRetry={() => void load()}>
+              불러오지 못했습니다: {loadError}
+            </LoadError>
           )}
           {received && !loadError && records.length === 0 && (
             <p className="py-6 text-center text-xs text-text-muted">저장된 분석이 없습니다.</p>

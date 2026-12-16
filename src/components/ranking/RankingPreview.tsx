@@ -14,6 +14,7 @@ import type { Candle, Timeframe } from '../../types/toss';
 import { CHART_PAGE_SIZE } from '../../utils/constants';
 import type { LiveRankingRow } from '../../types/ranking';
 import { changeColor, formatPercent, formatPrice } from '../../utils/formatters';
+import LoadError from '../ui/LoadError';
 
 /**
  * 실시간 순위 위쪽 **고정** 미리보기 패널(목록은 아래) — 행을 따라다니는 팝업이 아니다(덜 산만하다).
@@ -342,7 +343,7 @@ export default function RankingPreview({
           </div>
         )}
         {error && !loading && (
-          <div data-tone="error" className="absolute inset-0 flex items-center justify-center px-3 text-center text-caption text-danger">{error}</div>
+          <LoadError className="absolute inset-0 flex items-center justify-center px-3 text-center">{error}</LoadError>
         )}
       </div>
       <footer className={`flex shrink-0 items-center px-3 ${EDGE_Y.both}`}>

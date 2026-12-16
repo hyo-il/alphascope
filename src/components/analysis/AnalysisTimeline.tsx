@@ -17,6 +17,7 @@ import GeminiAnalysisCard from './GeminiAnalysisCard';
 import { GEMINI_TRIGGER_LABEL } from './AISourceBadge';
 import { SkeletonList } from '../common/SkeletonLoader';
 import { InlineSpinner } from '../common/LoadingOverlay';
+import LoadError from '../ui/LoadError';
 
 /** Claude 기록 (analysis_history) — 저장·편집은 '수동 분석' 탭이 담당하고 여기서는 읽기만 한다 */
 interface ClaudeRecord {
@@ -283,12 +284,9 @@ export default function AnalysisTimeline({
       </div>
 
       {loadError && (
-        <div data-tone="error" className="flex flex-wrap items-center gap-3 rounded-xl bg-bg-secondary px-3 py-3 text-xs text-danger">
-          <span>분석 히스토리를 불러오지 못했습니다: {loadError}</span>
-          <Button size="sm" onClick={() => void load()} busy={loading}>
-            다시 시도
-          </Button>
-        </div>
+        <LoadError className="rounded-xl bg-bg-secondary px-3 py-3" busy={loading} onRetry={() => void load()}>
+          분석 히스토리를 불러오지 못했습니다: {loadError}
+        </LoadError>
       )}
 
       {/* 일괄 삭제는 「전체」 에서만 — 출처로 걸러 둔 채 지우면 화면에 없는 기록까지 지워진다 */}

@@ -7,6 +7,7 @@ import {
   type SyncState,
 } from '../../services/watchlistSync';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
+import AlertMark from '../ui/AlertMark';
 
 /**
  * 관심 목록의 **서버 저장 상태** — 화면 왼쪽 아래 구석에.
@@ -56,20 +57,18 @@ export default function SyncIndicator() {
 
   const failed = state === 'failed';
   return (
+    // 저장 실패 · 대기 — 테마 10절 틀 4 「연결 끊김」 과 같은 모양 값(바탕 bg-tertiary · 앞 「!」 · 글 14 · 빨강 · 주황 없음 — R2) · 자리는 그대로(왼쪽 아래)
     <div
       role="status"
-      data-tone={failed ? 'error' : undefined}
-      className={`fixed bottom-3 ${left} z-40 max-w-[320px] rounded-md border px-2.5 py-1.5 text-caption leading-snug ${
-        failed
-          ? 'border-danger/50 bg-danger/15 text-danger'
-          : 'border-warning/50 bg-warning/15 text-warning'
-      }`}
+      className={`fixed bottom-3 ${left} z-40 flex max-w-[320px] items-start gap-2 rounded-md bg-bg-tertiary px-2.5 py-1.5 text-xs leading-snug text-text-primary`}
     >
+      <AlertMark className="mt-px" />
+      <div className="min-w-0">
       <p>
         {failed ? '관심 목록 서버 저장 실패' : '관심 목록 서버 저장 대기'}
         {/* 서버가 준 문구를 그대로 보여 준다 — 짐작한 말로 바꾸면 원인을 못 찾는다 */}
         {failed && getLastError() && (
-          <span className="block text-text-secondary">{getLastError()}</span>
+          <span className="block text-caption text-text-secondary">{getLastError()}</span>
         )}
       </p>
       <button
@@ -83,6 +82,7 @@ export default function SyncIndicator() {
       >
         {busy ? '보내는 중…' : '다시 시도'}
       </button>
+      </div>
     </div>
   );
 }

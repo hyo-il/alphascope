@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ROW_BUTTON_H } from '../ui/tokens';
 import Dialog from '../ui/Dialog';
 import { Skeleton } from '../common/SkeletonLoader';
 import { useMarketOverview } from '../../hooks/useMarketOverview';
 import { ClockText } from '../common/KstClock';
-import { useClockStore } from '../../hooks/useClockBox';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import type { MarketIndex } from '../../types/analysis';
 import type { ExchangeRate } from '../../types/toss';
@@ -106,32 +105,10 @@ function StripItem({ label, price, changeRate, spark }: { label: string; price: 
   );
 }
 
-/**
- * 시황 띠 안 한국 시간 시계 — 띠 줄의 자리를 토스트가 피하게 알린다(`useClockStore.box` — 토스트 묶음이 띠 아래로 내려가
- * 시황 띠를 가리지 않는다). 시계가 띠 안에 붙어 있으므로 띠 줄 전체를 알린다.
- */
+/** 시황 띠 안 한국 시간 시계(v2.89.0 · 모든 크기 같은 자리) */
 function StripClock({ side }: { side: 'left' | 'right' }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const strip = ref.current?.parentElement;
-    if (!strip) return;
-    const report = () => {
-      const r = strip.getBoundingClientRect();
-      useClockStore.setState({ box: { left: r.left, top: r.top, width: r.width, height: r.height } });
-    };
-    report();
-    const ro = new ResizeObserver(report);
-    ro.observe(strip);
-    window.addEventListener('resize', report);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', report);
-      useClockStore.setState({ box: null });
-    };
-  }, [side]);
   return (
     <div
-      ref={ref}
       role="group"
       aria-label="한국 시간"
       data-strip-clock

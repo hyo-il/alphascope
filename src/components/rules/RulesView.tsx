@@ -10,6 +10,7 @@ import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_ONE_LINE_TOUCH } from '../ui/toke
 import { SkeletonText } from '../common/SkeletonLoader';
 import RuleDialog from './RuleDialog';
 import ScrollTable from '../ui/ScrollTable';
+import LoadError from '../ui/LoadError';
 
 /** 화면 위 설명 — 1280 은 문단 그대로 · 폰 · 패드는 첫 문장 + [?](같은 글) */
 const INTRO = [
@@ -102,12 +103,7 @@ export default function RulesView() {
 
         {r.rules == null && !r.error && <SkeletonText lines={3} />}
         {r.error && r.rules == null && (
-          <div data-tone="error" className="flex items-center gap-3 rounded-lg bg-danger/10 px-3 py-2 text-xs text-danger">
-            <span className="min-w-0">매매 규칙을 불러오지 못했습니다 — {r.error}</span>
-            <Button size="sm" onClick={() => void r.reload()}>
-              다시 시도
-            </Button>
-          </div>
+          <LoadError onRetry={() => void r.reload()}>매매 규칙을 불러오지 못했습니다 — {r.error}</LoadError>
         )}
 
         {r.rules?.length === 0 && (

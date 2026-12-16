@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Button, Segmented } from '../ui';
+import { Segmented } from '../ui';
 import { applyRetention, fetchRetention, retentionPreview } from '../../hooks/useBuyJudge';
 import { modal, toast } from '../../store/uiStore';
 import { RETENTIONS, type Retention } from '../../types/buyJudge';
+import LoadError from '../ui/LoadError';
 
 /**
  * 「설정 > 앱 기능 설정」 의 매수 판단 기록 보관 기간 (사용자 결정 A-9) — 6개월 · 1년 · 2년 · 계속 보관, 기본 1년.
@@ -58,12 +59,7 @@ export default function BuyJudgeRetention() {
   return (
     <div className="space-y-1.5">
       {value == null && loadError ? (
-        <p data-tone="error" className="flex items-center gap-2 text-caption text-danger">
-          보관 기간을 불러오지 못했습니다: {loadError}
-          <Button size="sm" onClick={load}>
-            다시 시도
-          </Button>
-        </p>
+        <LoadError onRetry={load}>보관 기간을 불러오지 못했습니다: {loadError}</LoadError>
       ) : value == null ? (
         <p className="text-caption text-text-muted">불러오는 중…</p>
       ) : (

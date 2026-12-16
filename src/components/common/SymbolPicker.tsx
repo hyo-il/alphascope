@@ -14,6 +14,7 @@ import { useStockNames } from '../../hooks/useStockNames';
 import { DEFAULT_FOLDER_ID } from '../../types/watchlist';
 import { isChoseongOnly, toChoseong, toJamo } from '../../utils/hangul';
 import { stockNameOf } from '../../utils/stockNames';
+import LoadError from '../ui/LoadError';
 
 /**
  * 여러 종목 추가 — 앱에 하나. 자동매매 대상 종목 · 백테스트 · 목표 수익 가능성 · AI 지정 종목이 같은 부품을 쓴다.
@@ -382,12 +383,9 @@ function CatalogPickerDialog({
               <SkeletonList count={4} />
             </div>
           ) : uni.error && !uni.data ? (
-            <div data-tone="error" className="space-y-2 p-2 text-caption text-danger">
-              <p>분야 목록을 불러오지 못했습니다: {uni.error}</p>
-              <Button size="sm" onClick={uni.reload}>
-                다시 시도
-              </Button>
-            </div>
+            <LoadError className="p-2" onRetry={uni.reload}>
+              분야 목록을 불러오지 못했습니다: {uni.error}
+            </LoadError>
           ) : (
             sectorGroups.map((g) => (
               <section key={g.id}>
@@ -581,7 +579,7 @@ export default function SymbolPicker(props: SymbolPickerProps) {
     </SymbolCollapse>
     {/* 한도 안내는 접혀 있어도 보인다(접기 밖) */}
     {soft && softLimit != null && (
-      <p data-tone="error" className="text-caption text-danger">
+      <p data-tone="invalid" className="text-caption text-danger">
         {softLimitText ? softLimitText(selected.length, softLimit) : `${softLimit}개까지 — 지금 ${selected.length}개`}
       </p>
     )}

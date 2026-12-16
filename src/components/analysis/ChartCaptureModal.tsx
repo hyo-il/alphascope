@@ -308,7 +308,7 @@ export default function ChartCaptureModal({
               </Chip>
             ))}
             {dataLoading && <span className="ml-2 text-caption text-text-secondary">불러오는 중…</span>}
-            {dataError && <span data-tone="error" className="ml-2 text-caption text-danger">{dataError}</span>}
+            {dataError && <span data-tone="error" className="ml-2 text-caption text-text-primary">{dataError}</span>}
           </div>
 
           {/* 손가락 화면 — 체크 줄 위아래 28(줄 높이 18 + 28 = 46 — 13 체크의 누르는 칸 44 가 위아래 줄과 겹치지 않게) */}
@@ -368,7 +368,7 @@ export default function ChartCaptureModal({
               {(!touchScreen || error) && (
                 <p className="text-caption text-text-muted">
                   {!touchScreen && '휠: 확대/축소 · 드래그: 좌우 이동 · Esc: 닫기'}
-                  {error && <span data-tone="error" className="ml-2 text-danger">{error}</span>}
+                  {error && <span data-tone="error" className="ml-2 text-text-primary">{error}</span>}
                 </p>
               )}
 

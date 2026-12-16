@@ -27,6 +27,8 @@ export const ROW_BUTTON_H = {
   calendarDay: 'h-16',
   dateCell: 'h-8 touch:h-11',
 } as const;
+/** 메뉴 · 메뉴 서랍 · 설정 왼쪽 묶음의 **지금 고른 줄**(테마 10절) — 떠 있는 바탕 + 앞 막대 3 × 24 강조색(`index.css` `nav-current`) + 굵게 */
+export const NAV_CURRENT = 'nav-current bg-bg-elevated font-semibold text-text-primary';
 /** 재는 이름(`data-size` — 단추 크기 시험 `buttonsize:test` 가 종류마다 높이를 잰다) */
 export type SizeKind = 'button-lg' | 'button' | 'button-sm' | 'icon-button' | 'view-pick' | 'field';
 /**

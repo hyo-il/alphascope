@@ -5,10 +5,10 @@ import { changeColor, formatPercent, formatUsd, formatSignedMoney } from '../../
 import ScrollTable from '../ui/ScrollTable';
 import { TABLE_NAME_CELL_TOUCH, TABLE_ONE_LINE_TOUCH } from '../ui/tokens';
 import { useState } from 'react';
-import Button from '../ui/Button';
 import DataCard, { DataCardList, DataCardRow, DataCardSkeleton } from '../ui/DataCard';
 import StockName from '../common/StockName';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
+import LoadError from '../ui/LoadError';
 
 interface Props {
   /** 종목 클릭 시 차트를 그 종목으로 바꾼다. */
@@ -38,13 +38,9 @@ function HoldingsBody({ onSelectSymbol, onRetry }: Props & { onRetry: () => void
   // 실패는 오류 + [다시 시도] — 빈 목록으로 바꾸지 않는다(`CLAUDE.md` 2-3)
   if (error) {
     return (
-      <div className="p-4">
-        <p data-tone="error" className="text-sm text-danger">보유 주식을 불러오지 못했습니다</p>
-        <p className="mt-1 text-xs text-text-secondary">{error}</p>
-        <Button variant="secondary" size="md" className="mt-3" onClick={onRetry}>
-          다시 시도
-        </Button>
-      </div>
+      <LoadError className="p-4" onRetry={onRetry}>
+        보유 주식을 불러오지 못했습니다: {error}
+      </LoadError>
     );
   }
 

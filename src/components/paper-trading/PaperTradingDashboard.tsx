@@ -35,6 +35,7 @@ import { useAiCheckHistory } from '../../hooks/useAiCheckHistory';
 import { toast } from '../../store/uiStore';
 import { changeColor, formatPrice, formatSignedMoney, formatSigned, moneyDigits } from '../../utils/formatters';
 import { autoTradeView } from '../../utils/autoTradeStatus';
+import LoadError from '../ui/LoadError';
 
 interface Props {
   onSelectSymbol: (symbol: string) => void;
@@ -205,20 +206,11 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
   if (accountsError && !accounts.length) {
     return (
       <div className="flex h-full flex-col">
-        <div className="flex flex-1 flex-col items-center justify-center gap-3">
-          <p className="text-center text-xs leading-relaxed text-text-secondary">
-            계좌 목록을 불러오지 못했습니다.
-            <br />
-            <span className="text-text-muted">{accountsError}</span>
-            <br />
-            <span className="text-text-muted">
-              저장된 계좌·보유 종목·거래 내역은 그대로 있습니다 (지워지지 않습니다).
-            </span>
-          </p>
-          <Button variant="secondary" size="md"
-            onClick={() => void reloadAccounts()}>
-            다시 시도
-          </Button>
+        <div className="flex flex-1 items-center justify-center p-6">
+          <LoadError onRetry={() => void reloadAccounts()}>
+            계좌 목록을 불러오지 못했습니다: {accountsError}
+            <span className="block text-caption text-text-secondary">저장된 계좌·보유 종목·거래 내역은 그대로 있습니다 (지워지지 않습니다).</span>
+          </LoadError>
         </div>
       </div>
     );
@@ -449,12 +441,9 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
             <div className="min-h-0 flex-1 overflow-auto">
               {/* 받기 전 = 스켈레톤(폰은 카드 모양) · 받기 실패 = 오류 + [다시 시도](「없음」 으로 그리지 않는다 — CLAUDE.md 2-3) */}
               {tab === 'positions' && !detail && error && (
-                <div className="flex flex-col items-center gap-2 p-6 text-center">
-                  <p data-tone="error" className="text-xs text-danger">보유 종목을 불러오지 못했습니다</p>
-                  <Button variant="secondary" size="md" onClick={refresh}>
-                    다시 시도
-                  </Button>
-                </div>
+                <LoadError className="p-6" onRetry={refresh}>
+                  보유 종목을 불러오지 못했습니다
+                </LoadError>
               )}
               {tab === 'positions' && !detail && !error && (
                 <div className={phone ? 'pt-2' : 'p-3'}>

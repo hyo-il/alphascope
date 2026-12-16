@@ -9,6 +9,7 @@ import { autoTradeView } from '../../utils/autoTradeStatus';
 import type { GeminiUsage } from '../../types/gemini';
 import { formatNumber } from '../../utils/formatters';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
+import LoadError from '../ui/LoadError';
 
 /**
  * 「검증 기록 > AI 분석」 맨 위 상태 판 — "무엇이, 언제, 왜 Gemini 를 부르는가" 를 한눈에.
@@ -71,7 +72,7 @@ export default function AIStatusBoard({ scheduled }: { scheduled?: ReactNode }) 
       {/* 칸 최소 360 — 본문이 그보다 좁은 폰에서는 본문 폭(min) · 1280 이상은 본문이 넓어 같은 값(점검 40 — 카드 오른쪽 끝이 본문 밖으로 나갔다) */}
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))]">
         <Cell title="계좌 자동매매">
-          {error && !items && <p data-tone="error" className="text-caption text-danger">상태를 불러오지 못했습니다: {error}</p>}
+          {error && !items && <LoadError>상태를 불러오지 못했습니다: {error}</LoadError>}
           {items && items.length === 0 && (
             <p className="text-caption text-text-muted">자동매매를 설정한 계좌가 없습니다 (「계좌」 메뉴 &gt; 자동매매).</p>
           )}
@@ -145,7 +146,7 @@ export default function AIStatusBoard({ scheduled }: { scheduled?: ReactNode }) 
           </>
         ) : (
           // 받기 전에 「—」(없음)으로 보이지 않게
-          usageError ? <span data-tone="error" className="text-danger">불러오지 못했습니다 — 화면을 다시 열어 주세요</span> : '불러오는 중…'
+          usageError ? <span data-tone="error" className="text-text-primary">불러오지 못했습니다 — 화면을 다시 열어 주세요</span> : '불러오는 중…'
         )}
       </p>
     </div>

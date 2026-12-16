@@ -20,6 +20,7 @@ import IconButton from '../ui/IconButton';
 import ScrollTable from '../ui/ScrollTable';
 import ShortNote from '../ui/ShortNote';
 import EmptyState from '../ui/EmptyState';
+import LoadError from '../ui/LoadError';
 
 /**
  * 진단 리포트 — 「퀀트 > 검증 기록 > 진단 리포트」 탭. 세 질문(목표 수익률·Gemini·뉴스 AI)에 숫자로 답한다.
@@ -482,9 +483,7 @@ export default function DiagnoseView() {
         <DiagnoseHelp />
 
         {(runError || listError) && (
-          <p data-tone="error" className="rounded-lg bg-danger/10 px-3 py-2 text-caption text-danger">
-            {runError ?? listError}
-          </p>
+          <LoadError className="rounded-lg px-3 py-2">{runError ?? listError}</LoadError>
         )}
 
         {/* 목록을 받는 중 — 받을 때까지 비워 두지 않는다 */}
@@ -501,7 +500,7 @@ export default function DiagnoseView() {
               {s.quick && ' · quick'}
             </p>
             <Cards s={s} />
-            {detailError && <p data-tone="error" className="text-caption text-danger">상세를 불러오지 못했습니다: {detailError}</p>}
+            {detailError && <LoadError>상세를 불러오지 못했습니다: {detailError}</LoadError>}
             {detail ? (
               <Details d={detail} />
             ) : (

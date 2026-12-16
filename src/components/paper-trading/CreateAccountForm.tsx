@@ -119,7 +119,7 @@ export default function CreateAccountForm({ onCreate, onDone, onCancel, submitVa
           </Button>
         </>
       )}
-      {error && <span data-tone="error" className="text-xs text-danger">{error}</span>}
+      {error && <span data-tone="error" className="text-xs text-text-primary">{error}</span>}
     </div>
     </LoadingOverlay>
   );

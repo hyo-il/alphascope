@@ -12,6 +12,7 @@ import { displayPeg, hidesPeg } from '../../../types/company';
 import StockName from '../../common/StockName';
 import InfoTip from '../../ui/InfoTip';
 import Tabs from '../../ui/Tabs';
+import LoadError from '../../ui/LoadError';
 
 /**
  * 차트 하단의 기업정보 요약.
@@ -102,7 +103,7 @@ export default function CompanySummary({
       <div className="flex h-full flex-col">
         {header}
         <div className={PANEL_PAD}>
-          <p data-tone="error" className="text-xs text-danger">기업 정보를 불러오지 못했습니다</p>
+          <LoadError>기업 정보를 불러오지 못했습니다</LoadError>
           <p className="mt-1 text-caption text-text-secondary">{error}</p>
         </div>
       </div>

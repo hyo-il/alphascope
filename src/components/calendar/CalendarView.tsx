@@ -10,6 +10,7 @@ import { SkeletonList } from '../common/SkeletonLoader';
 import StockName from '../common/StockName';
 import UsDateTag from '../common/UsDateTag';
 import type { CalendarEvent, CalendarEventType, CalendarResponse, CalendarScope } from '../../types/calendar';
+import LoadError from '../ui/LoadError';
 
 /**
  * 📅 주요 일정 달력 — 월 달력 + 고른 날의 목록.
@@ -199,12 +200,9 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
           </p>
         )}
         {error && (
-          <p data-tone="error" className="flex items-center gap-3 rounded-lg bg-danger/10 px-3 py-1.5 text-caption text-danger">
+          <LoadError busy={loading} onRetry={() => setRetry((n) => n + 1)}>
             {error}
-            <Button size="sm" busy={loading} onClick={() => setRetry((n) => n + 1)}>
-              다시 시도
-            </Button>
-          </p>
+          </LoadError>
         )}
     </>
   );

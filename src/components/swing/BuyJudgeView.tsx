@@ -25,6 +25,7 @@ import { toast } from '../../store/uiStore';
 import { formatDateTime } from '../../utils/dateFormat';
 import { isKrSymbol } from '../../utils/market';
 import type { PageTab } from '../../types/nav';
+import LoadError from '../ui/LoadError';
 
 type Tab = PageTab<'swing'>;
 const TABS: { id: Tab; label: string }[] = [
@@ -104,6 +105,8 @@ export default function BuyJudgeView() {
   const phone = layout === 'phone';
   /** 폰 · 패드만(v2.77.0) — 응답 전 종목 줄 숨김 · 처음 받기 실패는 오류 + [다시 시도]. 1280 이상은 지금 동작 그대로(지시서 · 사용자 결정 3) */
   const touchLoading = layout !== 'desk';
+  /** 폰 · 패드에서 처음 받기 실패(받은 것 없음) — 오류 한 줄 + [다시 시도] */
+  const firstLoadFailed = touchLoading && j.state == null && !!j.error && busy == null;
 
   return (
     <div className="flex h-full flex-col">
@@ -152,12 +155,10 @@ export default function BuyJudgeView() {
                   {busy}
                 </p>
               )}
-              {j.error && <p data-tone="error" className="text-caption text-danger">{j.error}</p>}
-              {touchLoading && j.state == null && j.error && busy == null ? (
-                // 처음 받기 실패 — 오류(위 줄) + [다시 시도](빈 목록 · 스켈레톤으로 두지 않는다 · `docs/rules/ui.md` 「로딩 표시」)
-                <Button variant="secondary" size="md" onClick={() => void j.load().catch(() => undefined)}>
-                  다시 시도
-                </Button>
+              {j.error && !firstLoadFailed && <LoadError>{j.error}</LoadError>}
+              {firstLoadFailed ? (
+                // 처음 받기 실패 — 오류 한 줄 + [다시 시도](빈 목록 · 스켈레톤으로 두지 않는다 · `docs/rules/ui.md` 「로딩 표시」 · 테마 10절 틀 4)
+                <LoadError onRetry={() => void j.load().catch(() => undefined)}>{j.error}</LoadError>
               ) : j.state == null ? (
                 phone ? <DataCardSkeleton count={3} /> : <SkeletonCards count={3} className="grid-cols-1" />
               ) : !symbols.length ? (

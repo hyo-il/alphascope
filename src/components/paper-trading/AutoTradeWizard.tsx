@@ -15,6 +15,7 @@ import { toast } from '../../store/uiStore';
 import Radio from '../ui/Radio';
 import { TOUCH_LIST_ROW } from '../ui/tokens';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
+import LoadError from '../ui/LoadError';
 
 /** 4단계 고정 문구(지우지 않는다) — 1280 상자 둘 · 폰 · 패드 한 상자가 같은 글을 쓴다 */
 const WIZARD_PAPER_NOTE = '모의투자입니다 — 실제 돈은 움직이지 않습니다.';
@@ -185,7 +186,7 @@ export default function AutoTradeWizard({
     >
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 [scrollbar-gutter:stable]">
-          {loadError && <p data-tone="error" className="text-caption text-danger">설정을 불러오지 못했습니다: {loadError}</p>}
+          {loadError && <LoadError>설정을 불러오지 못했습니다: {loadError}</LoadError>}
 
           {step === 1 && (
             <section className="space-y-3">

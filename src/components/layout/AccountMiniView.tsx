@@ -8,6 +8,7 @@ import { changeColor, formatPrice, formatSignedMoney, formatSigned, moneyDigits 
 import { AUTO_TRADE_TONE, autoTradeView } from '../../utils/autoTradeStatus';
 import type { StrategyOverviewItem } from '../../hooks/usePaperOverview';
 import { toast } from '../../store/uiStore';
+import LoadError from '../ui/LoadError';
 
 /**
  * 관심 목록 패널의 **계좌 탭** — 모의투자 계좌 요약.
@@ -134,7 +135,7 @@ export default function AccountMiniView({
       )}
 
       {error && !detail && (
-        <p data-tone="error" className="px-3 py-3 text-caption text-danger">계좌를 불러오지 못했습니다. {error}</p>
+        <LoadError className="px-3 py-3">계좌를 불러오지 못했습니다. {error}</LoadError>
       )}
 
       {/* 상세를 받는 중(처음 · 계좌를 바꾼 직후) — 계좌 이름 아래를 빈칸으로 두지 않는다 */}

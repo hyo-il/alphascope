@@ -1,9 +1,9 @@
-import { Button } from '../ui';
 import { Fragment, useState } from 'react';
 import type { SymbolSummary } from '../../types/analysis';
 import { displayPeg, type Fundamentals } from '../../types/company';
 import { changeColor, formatCompactMoney, formatPrice, formatSigned, formatNumber } from '../../utils/formatters';
 import ScrollTable from '../ui/ScrollTable';
+import LoadError from '../ui/LoadError';
 
 /**
  * 기업정보 비교 테이블 — 행이 항목, 열이 종목이다.
@@ -303,14 +303,9 @@ export default function CompareTable({ symbols, names, fundamentals, summaries, 
         ))}
         {loading && <span className="ml-auto text-caption text-text-muted">불러오는 중…</span>}
         {!loading && error && (
-          <span data-tone="error" className="ml-auto flex items-center gap-2 text-caption text-danger">
+          <LoadError className="ml-auto" onRetry={onRetry}>
             지표를 불러오지 못했습니다: {error}
-            {onRetry && (
-              <Button size="sm" onClick={onRetry}>
-                다시 시도
-              </Button>
-            )}
-          </span>
+          </LoadError>
         )}
       </div>
 

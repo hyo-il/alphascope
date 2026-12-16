@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ROW_BUTTON_H } from '../ui/tokens';
+import { ROW_BUTTON_H, NAV_CURRENT } from '../ui/tokens';
 import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import type { NavGroup, NavGroupId, NavPageId } from '../../types/nav';
 import { LOGOUT_ICON, NAV_ICON } from './navIcons';
@@ -108,7 +108,7 @@ function DrawerGroup({
         aria-expanded={single ? undefined : open}
         aria-current={single && current ? 'page' : undefined}
         className={`flex ${ROW_BUTTON_H.touch} w-full items-center gap-3 rounded-lg px-3 text-left text-sm ${
-          single && current ? 'bg-bg-elevated font-semibold text-text-primary' : 'text-text-primary'
+          single && current ? NAV_CURRENT : 'text-text-primary'
         }`}
       >
         <Icon {...ICON_XL} />
@@ -129,7 +129,7 @@ function DrawerGroup({
               onClose();
             }}
             className={`flex ${ROW_BUTTON_H.touch} w-full items-center rounded-lg pl-12 pr-3 text-left text-xs ${
-              page === sub.id ? 'bg-bg-elevated font-semibold text-text-primary' : 'text-text-secondary'
+              page === sub.id ? NAV_CURRENT : 'text-text-secondary'
             }`}
           >
             {sub.label}

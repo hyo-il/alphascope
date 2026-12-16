@@ -18,6 +18,7 @@ import { ruleSafetyText } from '../../utils/ruleText';
 import ScrollTable from '../ui/ScrollTable';
 import DataCard, { DataCardList, DataCardRow } from '../ui/DataCard';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
+import LoadError from '../ui/LoadError';
 
 /**
  * 계좌 **모아보기** — 계좌 관리에 들어가면 먼저 보이는 화면.
@@ -250,7 +251,7 @@ export default function AccountsOverview({
                   }
                   right={
                     item.error ? (
-                      <span data-tone="error" className="text-caption text-danger">
+                      <span data-tone="error" className="text-caption text-text-primary">
                         평가 실패
                       </span>
                     ) : (
@@ -340,7 +341,7 @@ export default function AccountsOverview({
                       </div>
                     </td>
                     {item.error ? (
-                      <td data-tone="error" colSpan={2} data-tip={item.error} className={`whitespace-nowrap ${TABLE_NUM_GAP} text-right text-caption text-danger`}>
+                      <td data-tone="error" colSpan={2} data-tip={item.error} className={`whitespace-nowrap ${TABLE_NUM_GAP} text-right text-caption text-text-primary`}>
                         평가 실패
                       </td>
                     ) : (
@@ -502,7 +503,7 @@ export default function AccountsOverview({
               </header>
 
               {item.error ? (
-                <p data-tone="error" className="mt-2 text-caption text-danger">평가 실패: {item.error}</p>
+                <LoadError className="mt-2">평가 실패: {item.error}</LoadError>
               ) : (
                 <>
                   <p className="mt-2 text-sm font-semibold tabular-nums text-text-primary">

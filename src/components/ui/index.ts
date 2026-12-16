@@ -2,6 +2,8 @@
 export { default as Segmented, type SegmentedOption } from './Segmented';
 export { default as Tabs, type TabItem } from './Tabs';
 export { default as Button } from './Button';
+export { default as LoadError } from './LoadError';
+export { default as AlertMark } from './AlertMark';
 export { default as Checkbox } from './Checkbox';
 export { default as Radio } from './Radio';
 export { default as Chip } from './Chip';

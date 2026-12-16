@@ -19,6 +19,7 @@ import {
 import SectorRanking from './SectorRanking';
 import { marketByKstTime } from '../../utils/marketDate';
 import HeatmapViewMenu, { TOP_CHOICES, type TopChoice } from './HeatmapViewMenu';
+import LoadError from '../ui/LoadError';
 
 /**
  * 🗺 종목 지도 — 시장 온도를 한눈에. 네모 크기 = 시가총액, 색 = 기간 수익률, 섹터로 묶는다.
@@ -739,12 +740,9 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
       )}
 
       {error && (
-        <p data-tone="error" className="mb-2 flex items-center gap-3 rounded-lg bg-danger/10 px-3 py-1.5 text-caption text-danger">
+        <LoadError className="mb-2" busy={loading} onRetry={() => void load()}>
           {error}
-          <Button size="sm" busy={loading} onClick={() => void load()}>
-            다시 시도
-          </Button>
-        </p>
+        </LoadError>
       )}
       {data && data.missingSectors > 0 && (
         <p className="mb-1 flex items-center gap-1 text-caption text-text-muted">

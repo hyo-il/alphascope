@@ -1,5 +1,5 @@
-import Button from '../ui/Button';
 import type { ReactNode } from 'react';
+import LoadError from '../ui/LoadError';
 
 /**
  * 로딩·오류·빈 상태를 한자리에서 처리한다.
@@ -30,16 +30,9 @@ export default function AsyncBoundary({
 
   if (error) {
     return (
-      <div className="rounded-xl bg-bg-secondary p-6 text-center">
-        <p data-tone="error" className="text-sm text-danger">{error}</p>
-        {onRetry && (
-          <Button variant="secondary" size="md"
-            onClick={onRetry}
-            className="mt-3">
-            다시 시도
-          </Button>
-        )}
-      </div>
+      <LoadError className="rounded-xl bg-bg-secondary p-4" onRetry={onRetry}>
+        {error}
+      </LoadError>
     );
   }
 

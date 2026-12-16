@@ -11,6 +11,7 @@ import {
   type SyncState,
 } from '../../services/watchlistSync';
 import { resyncWatchlist } from '../../hooks/useWatchlist';
+import AlertMark from '../ui/AlertMark';
 
 /**
  * 관심 목록 관리 팝업 하단의 **동기화 상태 한 줄**.
@@ -40,7 +41,9 @@ export default function SyncStatusLine() {
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border px-4 py-1.5 text-caption">
-      <span className={state === 'failed' ? 'text-danger' : 'text-text-muted'} data-tone={state === 'failed' ? 'error' : undefined}>{label}</span>
+      {/* 저장 실패도 빨강 없이 「!」 + 글(테마 10절 · R2) */}
+      {state === 'failed' && <AlertMark />}
+      <span className={state === 'failed' ? 'text-text-primary' : 'text-text-muted'}>{label}</span>
 
       {(state === 'failed' || state === 'offline') && (
         <button

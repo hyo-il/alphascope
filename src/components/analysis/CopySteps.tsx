@@ -84,7 +84,7 @@ function StatusLabel({ state }: { state: StepState }) {
     );
   }
   if (state.kind === 'failed') {
-    return <span data-tone="error" className="text-caption text-danger">{state.reason}</span>;
+    return <span data-tone="error" className="text-caption text-text-primary">{state.reason}</span>;
   }
   return null;
 }

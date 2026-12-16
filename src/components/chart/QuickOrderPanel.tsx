@@ -15,6 +15,7 @@ import { Skeleton } from '../common/SkeletonLoader';
 import { useStockNames } from '../../hooks/useStockNames';
 import { stockNameOf } from '../../utils/stockNames';
 import { maxBuyableAt as maxBuyableFor, quickOrderHint, quickOrderQuantity } from '../../utils/quickOrderQuantity';
+import LoadError from '../ui/LoadError';
 
 interface Props {
   symbol: string;
@@ -330,12 +331,9 @@ export default function QuickOrderPanel({
       <div className={desk ? EMPTY_CARD_DESK : 'shrink-0 border-t border-border'}>
         {header}
         {accountsError ? (
-          <div className="space-y-2 px-2.5 py-3">
-            <p data-tone="error" className="text-caption leading-relaxed text-danger">계좌를 불러오지 못했습니다: {accountsError}</p>
-            <Button size="sm" className="w-full" onClick={() => void reloadAccounts()}>
-              다시 시도
-            </Button>
-          </div>
+          <LoadError className="px-2.5 py-3" onRetry={() => void reloadAccounts()}>
+            계좌를 불러오지 못했습니다: {accountsError}
+          </LoadError>
         ) : (
           <div className="space-y-2 px-2.5 py-3" aria-hidden>
             <Skeleton className="h-4 w-full" />

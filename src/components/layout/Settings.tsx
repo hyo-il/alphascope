@@ -8,7 +8,7 @@ import { InlineSpinner } from '../common/LoadingOverlay';
 import { SkeletonTable } from '../common/SkeletonLoader';
 import Badge from '../ui/Badge';
 import PageTitle from '../ui/PageTitle';
-import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, ROW_BUTTON_H } from '../ui/tokens';
+import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, ROW_BUTTON_H, NAV_CURRENT } from '../ui/tokens';
 // 키 문자열을 여기에 다시 적지 않는다 — 옛 키만 지워 '비우기' 가 동작하지 않던 원인이다.
 import { RECENT_KEY, WATCHLIST_KEYS } from '../../hooks/useWatchlist';
 import { CHANGELOG } from '../../data/changelog';
@@ -46,6 +46,7 @@ interface Health {
 import BuyJudgeRetention from '../swing/BuyJudgeRetention';
 import HomePageSetting from '../settings/HomePageSetting';
 import ScrollTable from '../ui/ScrollTable';
+import LoadError from '../ui/LoadError';
 
 export default function Settings({ isMock, engineDown, section }: Props) {
   const touchScreen = useTouchScreen();
@@ -208,7 +209,7 @@ export default function Settings({ isMock, engineDown, section }: Props) {
     const picked = groups.find((g) => g.id === group) ?? groups[0];
     return (
       <div className="flex h-full min-h-0">
-        {/* 왼쪽 묶음 목록 200 — 고른 줄 = 바탕 elevated · 글 primary(메뉴와 같은 표시) · 화면 안에서만 바꿈(서버 요청 · 주소 없음) */}
+        {/* 왼쪽 묶음 목록 200 — 고른 줄 = `NAV_CURRENT`(바탕 elevated · 앞 막대 3 × 24 · 굵게 — 테마 10절 · 메뉴와 같은 표시) · 화면 안에서만 바꿈(서버 요청 · 주소 없음) */}
         <nav aria-label="앱 기능 설정 묶음" className="w-[200px] shrink-0 space-y-0.5 overflow-y-auto border-r border-border p-2">
           {groups.map((g) => (
             <button
@@ -217,7 +218,7 @@ export default function Settings({ isMock, engineDown, section }: Props) {
               aria-current={g.id === picked.id ? 'true' : undefined}
               onClick={() => setGroup(g.id)}
               className={`flex ${ROW_BUTTON_H.settingsNav} w-full items-center rounded-lg px-3 py-1.5 text-left text-sm leading-snug transition-colors ${
-                g.id === picked.id ? 'bg-bg-elevated font-medium text-text-primary' : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
+                g.id === picked.id ? NAV_CURRENT : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
               }`}
             >
               {g.label}
@@ -363,12 +364,9 @@ function AuthSection() {
       {sessions === null ? (
         <SkeletonTable rows={2} columns={4} />
       ) : sessions === 'error' ? (
-        <p className="py-2 text-xs text-text-muted">
-          로그인된 기기 목록을 불러오지 못했습니다.{' '}
-          <Button variant="ghost" size="sm" onClick={() => { setSessions(null); void load(); }}>
-            다시 시도
-          </Button>
-        </p>
+        <LoadError className="py-2" onRetry={() => { setSessions(null); void load(); }}>
+          로그인된 기기 목록을 불러오지 못했습니다.
+        </LoadError>
       ) : sessions.length === 0 ? (
         <p className="py-2 text-xs text-text-muted">로그인된 기기가 없습니다.</p>
       ) : (

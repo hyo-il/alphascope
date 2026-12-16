@@ -9,6 +9,7 @@ import StockName from '../common/StockName';
 import { InfoTip, Segmented } from '../ui';
 import { useStockNames } from '../../hooks/useStockNames';
 import ScrollTable from '../ui/ScrollTable';
+import LoadError from '../ui/LoadError';
 
 interface Props {
   symbol: string;
@@ -108,7 +109,7 @@ export default function SectorComparison({ symbol, sector, peers, loading, error
       </div>
 
       {loading && <p className="text-xs text-text-muted">비교 종목 불러오는 중…</p>}
-      {error && <p data-tone="error" className="text-xs text-danger">{error}</p>}
+      {error && <LoadError>{error}</LoadError>}
 
       {peers && peers.length > 0 && (
         <ScrollTable deskScroll>

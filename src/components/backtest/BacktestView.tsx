@@ -22,6 +22,7 @@ import { useLayoutMode } from '../../hooks/useLayoutMode';
 import ConditionForm from './ConditionForm';
 import CustomResult from './CustomResult';
 import ApplyRuleButton from './ApplyRuleButton';
+import LoadError from '../ui/LoadError';
 
 /**
  * 「퀀트 > 백테스트」 — **내가 고른 종목을 내가 고른 매매 규칙으로** 과거에 시험한다.
@@ -276,7 +277,7 @@ export default function BacktestView() {
             </div>
           )}
           {bt.engineDown && <p className="rounded-lg bg-warning/10 px-3 py-2 text-caption text-warning">지표 엔진이 꺼져 있어 계산할 수 없습니다.</p>}
-          {bt.error && !bt.engineDown && <p data-tone="error" className="rounded-lg bg-danger/10 px-3 py-2 text-caption text-danger">{bt.error}</p>}
+          {bt.error && !bt.engineDown && <LoadError className="rounded-lg px-3 py-2">{bt.error}</LoadError>}
         </Panel>
 
         {/* ④ 결과 */}

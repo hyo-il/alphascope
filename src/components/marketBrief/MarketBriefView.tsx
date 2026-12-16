@@ -9,7 +9,7 @@ import RunControls from './RunControls';
 import BriefPicker from './BriefPicker';
 import ProgressBanner from './ProgressBanner';
 import BriefBody from './BriefBody';
-import { EmptyDay, LoadError } from './BriefStates';
+import { BriefLoadError, EmptyDay } from './BriefStates';
 
 /**
  * 탐색 → 오늘 시황 (v2.59.0) — Stockproject 시황 브리핑을 화면으로 옮긴 것. 칸 순서는 원본 메시지 그대로
@@ -188,7 +188,7 @@ export default function MarketBriefView({ onSelectSymbol }: { onSelectSymbol: (s
 
         {status?.running && <ProgressBanner stage={status.stage} edition={status.edition} trigger={status.trigger} />}
 
-        {error && <LoadError error={error} hasDay={!!day} />}
+        {error && <BriefLoadError error={error} hasDay={!!day} />}
         {firstLoad && <SkeletonCards count={4} />}
         {day && (
           // 다른 날을 받는 동안 — 읽기만이라 막지 않는다(공통 7-2). 내용을 흐리게 두고 위 고르기 줄에 도는 원(`BriefPicker`)

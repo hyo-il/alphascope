@@ -19,6 +19,7 @@ import {
   type AiVerdict,
 } from '../../types/aiCheck';
 import ScrollTable from '../ui/ScrollTable';
+import LoadError from '../ui/LoadError';
 
 const RETURN_HELP =
   '수익률 = AI 검증 때 가격 → 검증한 날 뒤 N번째 거래일 종가(끝난 봉). 「위험으로 막은 것」 과 「통과해서 산 것」 을 같은 기준으로 비교하는 것이라 수수료·슬리피지는 빼지 않습니다. 아직 날이 지나지 않은 칸은 「—」 입니다.';
@@ -79,7 +80,7 @@ export default function AiCheckHistoryPanel({
   if (!data) {
     return (
       <div className={flush ? '' : 'p-3'}>
-        {error ? <p data-tone="error" className="text-caption text-danger">{error}</p> : <SkeletonTable rows={4} columns={6} />}
+        {error ? <LoadError>{error}</LoadError> : <SkeletonTable rows={4} columns={6} />}
       </div>
     );
   }
@@ -107,7 +108,7 @@ export default function AiCheckHistoryPanel({
         {small && <Badge tone="neutral">표본 적음({AI_CHECK_SMALL_SAMPLE}건 미만)</Badge>}
         {loading && <LoaderCircle {...ICON_SM} className="animate-spin text-text-muted" aria-label="불러오는 중" />}
       </div>
-      {error && <p data-tone="error" className="text-caption text-danger">{error}</p>}
+      {error && <LoadError>{error}</LoadError>}
 
       {!data.rows.length ? (
         <EmptyState icon={ShieldCheck} title={empty.title} description={empty.description} help={empty.help} helpLabel="AI 검증 기록" />

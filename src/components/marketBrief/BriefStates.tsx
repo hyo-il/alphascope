@@ -1,15 +1,14 @@
 import { Newspaper } from 'lucide-react';
 import { Button, EmptyState, Panel } from '../ui';
-import WarnIcon from '../ui/WarnIcon';
 import { EDITION_LABEL } from '../../utils/marketBrief';
 import type { MarketBriefStatus } from '../../types/marketBrief';
+import LoadError from '../ui/LoadError';
 
-/** 불러오기 실패 줄 — 본문이 있으면 본문 위에 */
-export function LoadError({ error, hasDay }: { error: string; hasDay: boolean }) {
+/** 불러오기 실패 줄 — 본문이 있으면 본문 위에(모양은 공용 `ui/LoadError` — 테마 10절 · 빨강 없음) */
+export function BriefLoadError({ error, hasDay }: { error: string; hasDay: boolean }) {
   return (
-    <Panel data-tone="error" pad="sm" className={`text-xs text-danger ${hasDay ? 'mb-3' : ''}`}>
-      <WarnIcon />
-      불러오지 못했습니다: {error}
+    <Panel pad="sm" className={hasDay ? 'mb-3' : ''}>
+      <LoadError>불러오지 못했습니다: {error}</LoadError>
     </Panel>
   );
 }

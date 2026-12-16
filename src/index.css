@@ -188,6 +188,24 @@
     }
   }
 }
+/*
+ * 지금 고른 곳 앞 막대(v2.94.0 · 테마 10절 틀 1 · 틀 3) — 메뉴 · 메뉴 서랍 · 설정 왼쪽 묶음의 지금 줄. 3 × 24 강조색 · 줄 왼쪽 끝 · 세로 가운데(색만으로 알리지 않게 굵게와 함께).
+ * 바탕 · 굵기와 묶은 이름은 `ui/tokens.ts` `NAV_CURRENT` 하나 — 화면마다 따로 그리지 않는다.
+ */
+@utility nav-current {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 3px;
+    height: 24px;
+    transform: translateY(-50%);
+    border-radius: 0 2px 2px 0;
+    background: var(--color-accent);
+  }
+}
 @utility touch-hit-gap {
   @variant touch {
     :where(.touch-hit-gap) + & {

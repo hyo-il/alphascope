@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ROW_BUTTON_H } from '../ui/tokens';
+import { ROW_BUTTON_H, NAV_CURRENT } from '../ui/tokens';
 import { NAV_GROUPS, type NavGroup, type NavGroupId, type NavPageId } from '../../types/nav';
 import { ChevronDown, ChevronLeft, ChevronRight, Search, Star, X } from 'lucide-react';
 import Sheet from '../ui/Sheet';
@@ -113,7 +113,7 @@ export default function SideNav({
           data-tip-off={flyout || undefined}
           className={`flex w-full flex-col items-center gap-0.5 border-l-2 ${pad ? PAD_RAIL_PAD : 'py-2.5'} transition-colors ${
             group === item.id
-              ? 'border-transparent bg-bg-tertiary text-text-primary'
+              ? `border-transparent ${NAV_CURRENT}`
               : 'border-transparent text-text-muted hover:bg-bg-tertiary/60 hover:text-text-primary'
           }`}
         >
@@ -134,7 +134,7 @@ export default function SideNav({
                 onClick={() => selectPage(sub.id)}
                 className={`block w-full whitespace-nowrap px-3 py-1.5 text-left text-xs transition-colors ${
                   page === sub.id
-                    ? 'bg-bg-tertiary font-medium text-text-primary'
+                    ? NAV_CURRENT
                     : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
                 }`}
               >
@@ -173,8 +173,8 @@ export default function SideNav({
           }}
           aria-expanded={single ? undefined : open}
           className={`flex w-full items-center gap-1.5 rounded-md border-l-2 px-2.5 ${touchRows ? ROW_BUTTON_H.touch : 'py-2'} text-left text-xs transition-colors ${
-            folded
-              ? 'border-transparent bg-bg-tertiary font-medium text-text-primary'
+            folded || (single && current)
+              ? `border-transparent ${NAV_CURRENT}`
               : open
                 ? 'border-transparent font-medium text-text-primary'
                 : 'border-transparent text-text-secondary hover:bg-bg-tertiary/60 hover:text-text-primary'
@@ -202,7 +202,7 @@ export default function SideNav({
               onClick={() => selectPage(sub.id)}
               className={`block w-full whitespace-nowrap rounded-md ${touchRows ? ROW_BUTTON_H.touch : 'py-1.5'} pl-10 pr-2 text-left text-xs transition-colors ${
                 page === sub.id
-                  ? 'bg-bg-tertiary font-medium text-text-primary'
+                  ? NAV_CURRENT
                   : 'text-text-muted hover:bg-bg-tertiary/60 hover:text-text-primary'
               }`}
             >

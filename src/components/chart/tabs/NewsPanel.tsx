@@ -6,6 +6,7 @@ import WarnIcon from '../../ui/WarnIcon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGeminiStatus } from '../../../hooks/useGemini';
 import type { NewsAnalysis, NewsList, OverallSentiment } from '../../../types/news';
+import LoadError from '../../ui/LoadError';
 
 /**
  * 차트 하단 「뉴스」 탭 — 이 종목의 최신 뉴스 10건 + 버튼을 눌렀을 때만 AI 긍정/부정.
@@ -111,7 +112,7 @@ export default function NewsPanel({ symbol }: { symbol: string }) {
       </div>
 
       {analyzeError && (
-        <p data-tone="error" className="rounded-lg bg-danger/10 px-2 py-1 text-caption text-danger">{analyzeError}</p>
+        <LoadError className="rounded-lg px-2 py-1">{analyzeError}</LoadError>
       )}
 
       {analysis && (
@@ -142,7 +143,7 @@ export default function NewsPanel({ symbol }: { symbol: string }) {
         </section>
       )}
 
-      {error && <p data-tone="error" className="text-caption text-danger">뉴스를 불러오지 못했습니다: {error}</p>}
+      {error && <LoadError>뉴스를 불러오지 못했습니다: {error}</LoadError>}
       {!news && !error && <p className="text-caption text-text-muted">뉴스를 불러오는 중…</p>}
       {news && news.items.length === 0 && (
         <p className="text-caption text-text-muted">

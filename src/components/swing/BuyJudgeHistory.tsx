@@ -17,6 +17,7 @@ import { REASON_DAYS, SMALL_SAMPLE, type JudgeDay } from '../../types/buyJudge';
 import { VerdictText } from './BuyJudgeTable';
 import NotPassIcon from '../ui/NotPassIcon';
 import ScrollTable from '../ui/ScrollTable';
+import LoadError from '../ui/LoadError';
 
 const OUTCOME_HELP =
   '「사도 됨」 다음 거래일 시가에 샀다고 보고, 그 판단 날(기준 봉)에서 5·10·20번째 거래일 종가로 계산한 수익률입니다. 백테스트와 같은 왕복 비용 0.30%p 를 뺐습니다. 아직 날이 지나지 않은 칸은 「—」 입니다.';
@@ -121,7 +122,7 @@ export default function BuyJudgeHistory() {
           {s?.smallSample && <Badge tone="neutral">표본 적음(5거래일 {s.n5}건 · {SMALL_SAMPLE}건 미만)</Badge>}
         </div>
         {dayList.days == null ? (
-          dayList.error ? <p data-tone="error" className="text-caption text-danger">{dayList.error}</p> : <SkeletonCards count={2} className="grid-cols-1" />
+          dayList.error ? <LoadError>{dayList.error}</LoadError> : <SkeletonCards count={2} className="grid-cols-1" />
         ) : !dayList.days.length ? (
           <EmptyState icon={History} title="아직 판단 기록이 없습니다" description="서버가 매일 각 시장 마감 뒤 기록합니다." help="「매수 판단」 탭의 [실행] 을 눌러도 기록합니다." helpLabel="판단 기록" />
         ) : (
@@ -197,12 +198,9 @@ export default function BuyJudgeHistory() {
         </div>
         <div id="buy-judge-reasons" hidden={!reasonsOpen} className="space-y-2">
         {h.error && !h.data ? (
-          <div data-tone="error" className="flex items-center gap-3 rounded-lg bg-bg-tertiary/40 px-3 py-3 text-xs text-danger">
-            <span>판단 기록을 불러오지 못했습니다: {h.error}</span>
-            <Button size="sm" busy={h.loading} onClick={() => void h.reload()}>
-              다시 시도
-            </Button>
-          </div>
+          <LoadError className="rounded-lg bg-bg-tertiary/40 px-3 py-3" busy={h.loading} onRetry={() => void h.reload()}>
+            판단 기록을 불러오지 못했습니다: {h.error}
+          </LoadError>
         ) : h.loading && !h.data ? (
           <SkeletonCards count={2} className="grid-cols-1" />
         ) : !h.data?.reasons.length ? (

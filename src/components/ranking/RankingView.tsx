@@ -19,6 +19,7 @@ import { marketByKstTime } from '../../utils/marketDate';
 import ScrollTable from '../ui/ScrollTable';
 import { useLayoutMode, useTouchScreen } from '../../hooks/useLayoutMode';
 import { panVerb } from '../chart/panVerb';
+import LoadError from '../ui/LoadError';
 
 /**
  * 📶 실시간 순위 — 토스 거래대금·거래량·상승률·하락률 상위 100(`/api/rankings/live`, 서버 30초 캐시).
@@ -169,12 +170,9 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
       </header>
 
       {error && (
-        <p data-tone="error" className="mb-2 flex items-center gap-3 rounded-lg bg-danger/10 px-3 py-1.5 text-caption text-danger">
+        <LoadError className="mb-2" onRetry={() => void load()}>
           {error}
-          <Button size="sm" onClick={() => void load()}>
-            다시 시도
-          </Button>
-        </p>
+        </LoadError>
       )}
 
       <div className="flex min-h-0 flex-1 flex-col gap-2">
