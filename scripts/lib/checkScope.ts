@@ -403,6 +403,7 @@ export const QUICK_ALWAYS: Record<string, string> = {
 export const SCAN_DIRS: Record<string, { dirs: string[]; why: string }> = {
   'zerotone:test': { dirs: ['src/'], why: '화면 소스 전체(보합 색)' },
   'tooltip:test': { dirs: ['src/'], why: '화면 소스 전체(툴팁 규칙)' },
+  'buttonsize:test': { dirs: ['src/'], why: '화면 소스 전체(옛 단추 높이 이름 0)' },
   'fieldreveal:test': { dirs: ['src/components/'], why: '화면 부품 전체(빨간 표시 규칙)' },
   'removal:test': { dirs: ['src/', 'server/', 'scripts/', 'python/', 'deploy/'], why: '지운 화면 낱말이 다시 생기지 않음(소스 전체)' },
   'deploy:test': { dirs: ['deploy/', 'tossToken/'], why: '배포 영역(pm2 「모두」 명령 글은 src · server · scripts 도 훑지만 배포 영역 시험 — 사용자 결정 2)' },
