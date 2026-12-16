@@ -28,6 +28,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { stockNamesReply } from './lib/stockNamesReply';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuChanged, chasuPatch, type Chasu } from './lib/chasuRange';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5206); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -93,7 +94,7 @@ async function open(browser: Browser, api: Record<string, unknown>, hash: string
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(2500);
+  await settle(page, 2500);
   return { page, ctx, orders };
 }
 
@@ -104,7 +105,7 @@ async function confirmOrder(o: Opened): Promise<{ text: string; body: string }> 
   const text = (await dlg.innerText()).replace(/\s+/g, ' ').trim();
   const before = o.orders.length;
   await guard.step('확인 창 주문', () => dlg.getByRole('button', { name: /주문$/ }).click({ timeout: 5000 }));
-  await o.page.waitForTimeout(1200);
+  await settle(o.page, 1200);
   return { text, body: o.orders.slice(before).join('\n') };
 }
 
@@ -137,11 +138,11 @@ try {
     const o = await open(browser, CHART_API, '#/home', size);
     const w0 = size.width;
     await guard.step('애플 고르기', () => o.page.getByRole('button', { name: /애플/ }).first().click({ timeout: 8000 }));
-    await o.page.waitForTimeout(3500);
+    await settle(o.page, 3500);
     if (w0 < 1133) {
       // 폰 — 빠른 주문은 차트 아래 탭 안
       await guard.step('탭 빠른 주문', () => o.page.getByRole('tab', { name: '빠른 주문', exact: true }).first().click({ timeout: 5000 }));
-      await o.page.waitForTimeout(1500);
+      await settle(o.page, 1500);
     }
     const at = String(w0);
     /** 1280 은 v2.90.0 이름 그대로(앞에 크기 없음) */
@@ -189,7 +190,7 @@ try {
       });
       check('[165-2] 1280 모아보기 카드 격자 3칸', cols === 3, String(cols));
       await guard.step('계좌 상세 열기', () => card.click({ timeout: 5000 }));
-      await o.page.waitForTimeout(2500);
+      await settle(o.page, 2500);
       const detailCash = (await o.page.getByTestId('detail-현금').innerText()).trim();
       const detailStock = (await o.page.getByTestId('detail-주식 평가액').innerText()).trim();
       check('[165-2] 카드 현금 = 상세 「현금」', cardCash.length > 0 && cardCash === detailCash, `${cardCash} / ${detailCash}`);

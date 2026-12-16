@@ -17,6 +17,7 @@ import { chromium, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { BASELINE_FILE, DESK, SCENES, runScene, typeAndChoose, type Result } from './lib/titleSearchRun';
 import { NAV_GROUPS } from '../src/types/nav';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5204); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -78,7 +79,7 @@ try {
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step('페이지 열기', () => page.goto(`${WEB}/#/home`));
-  await page.waitForTimeout(1500);
+  await settle(page, 1500);
   const pages = NAV_GROUPS.flatMap((g) => g.pages.map((p) => p.id));
   const missing: string[] = [];
   for (const id of pages) {

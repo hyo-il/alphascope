@@ -20,6 +20,7 @@ import { chromium, type BrowserContext } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { DESKTOP_GROUPS, DESKTOP_SIZES, fixtureFile, sceneId, sceneReply, setCalendarSample, sizeKey, type DesktopGroup, type Helpers, type Reply, type Run } from './lib/desktopScenes';
 import { calendarSample } from './fixtures/mobileSched/calendarSample';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5181); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -79,9 +80,9 @@ async function openRun(ctxOf: () => Promise<BrowserContext>, g: DesktopGroup, ru
   const page = await ctx.newPage();
   if (g.fixed) await page.clock.setFixedTime(new Date(g.fixed));
   await guard.step(`페이지 열기(${sizeKey(size)} ${g.id} ${run.hash})`, () => page.goto(`${WEB}/${run.hash}`));
-  await page.waitForTimeout(g.settle);
+  await settle(page, g.settle);
   await page.addStyleTag({ content: NO_SCROLLBAR });
-  if (g.afterStyle) await page.waitForTimeout(g.afterStyle);
+  if (g.afterStyle) await settle(page, g.afterStyle);
   return { ctx, page };
 }
 
@@ -105,7 +106,7 @@ async function runSize(size: (typeof DESKTOP_SIZES)[number]) {
         const id = sceneId(g.id, step.name);
         const label = `${sizeKey(size)} ${id}`;
         if (step.act) await step.act(page, helpers);
-        if (g.stepWait) await page.waitForTimeout(g.stepWait);
+        if (g.stepWait) await settle(page, g.stepWait);
         for (const c of (await g.checks?.(page, size, id)) ?? []) check(`[desk] ${label} — ${c.label}(${g.from.test} ${g.from.check})`, c.ok, c.detail);
         const shot = await guard.step(`모양 재기 ${label}`, () => (step.snap ?? g.snap)(page));
         scenes++;

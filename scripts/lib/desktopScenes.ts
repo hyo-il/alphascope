@@ -16,6 +16,7 @@ import path from 'node:path';
 import { noColorLine } from './noColorClass';
 import { stockNamesReply } from './stockNamesReply';
 import { heatmapSample } from '../fixtures/mobileHeatmap/sample';
+import { settle } from './settle';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const json = (rel: string) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
@@ -256,7 +257,7 @@ export function setCalendarSample(f: CalendarSample) {
 // ───────── 장면 여는 코드 ─────────
 const press = async (page: PageLike, h: Helpers, name: string | RegExp, role = 'button') => {
   await h.step(`누르기 ${String(name)}`, () => page.getByRole(role, { name }).first().click({ timeout: 5000 }));
-  await page.waitForTimeout(900);
+  await settle(page, 900);
 };
 /**
  * 글꼴 조각 받기 — `text` 글자의 글꼴 조각을 굵기마다 받고 `document.fonts.ready` 를 기다린다.
@@ -320,7 +321,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
             name: '차트',
             act: async (page, h) => {
               await h.step('관심 목록 패널 애플', () => page.getByTestId('watch-panel').getByRole('button', { name: /AAPL/ }).first().click());
-              await page.waitForTimeout(1500);
+              await page.waitForTimeout(1500); // 1280 정답에 1초 타이머 뒤 뜨는 「관심 목록 저장 중…」(SyncIndicator)이 들어 있다 — 타이머는 화면 바뀜으로 잡히지 않아 시간이 꼭 필요
             },
           },
         ],
@@ -423,7 +424,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
             name: '모의 계좌를 연 화면',
             act: async (page, h) => {
               await h.step('계좌 열기', () => page.locator('article[role="button"]').first().click({ timeout: 5000 }));
-              await page.waitForTimeout(1800);
+              await settle(page, 1800);
             },
           },
         ],
@@ -462,7 +463,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
             name: '판단 줄 펼침',
             act: async (page, h) => {
               await h.step('첫 줄 펼치기', () => page.locator('[data-buy-judge-table] tbody tr').first().click({ timeout: 5000 }));
-              await page.waitForTimeout(900);
+              await settle(page, 900);
             },
           },
         ],
@@ -475,9 +476,9 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
             name: '목표 바꾸기 창',
             act: async (page, h) => {
               await h.step('첫 줄 펼치기', () => page.locator('[data-buy-judge-table] tbody tr').first().click({ timeout: 5000 }));
-              await page.waitForTimeout(900);
+              await settle(page, 900);
               await h.step('조건 바꾸기', () => page.getByRole('button', { name: '조건 바꾸기' }).first().click({ timeout: 5000 }));
-              await page.waitForTimeout(900);
+              await settle(page, 900);
             },
             snap: shapeSnap('[role="dialog"]'),
           },
@@ -490,11 +491,11 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
             name: '판단 기록 펼침',
             act: async (page, h) => {
               await h.step('첫 날짜 펼치기', () => page.locator('[data-date-group] > button').first().click({ timeout: 5000 }));
-              await page.waitForTimeout(600);
+              await settle(page, 600);
               await h.step('종목별 이유 펼치기', () => page.locator('[aria-controls="buy-judge-reasons"]').first().click({ timeout: 5000 }));
-              await page.waitForTimeout(600);
+              await settle(page, 600);
               await h.step('첫 종목 펼치기', () => page.locator('#buy-judge-reasons button[aria-expanded]').first().click({ timeout: 5000 }));
-              await page.waitForTimeout(1200);
+              await settle(page, 1200);
             },
           },
         ],
@@ -524,21 +525,21 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
             name: '차트 처음',
             act: async (page, h) => {
               await h.step('애플 고르기', () => page.getByRole('button', { name: /애플/ }).first().click({ timeout: 8000 }));
-              await page.waitForTimeout(3500);
+              await page.waitForTimeout(3500); // 1280 정답에 타이머 뒤 뜨는 관심 목록 저장 알림(SyncIndicator · 왼쪽 아래)이 들어 있다 — 정답과 같은 때에 재야 해서 시간이 꼭 필요
             },
           },
           ...['기업정보', '투자자 동향', '뉴스', 'AI 분석'].map((t) => ({
             name: `아래 탭 ${t}`,
             act: async (page: PageLike, h: Helpers) => {
               await h.step(`탭 ${t}`, () => page.getByRole('tab', { name: t, exact: true }).first().click({ timeout: 5000 }));
-              await page.waitForTimeout(1500);
+              await page.waitForTimeout(1500); // 차트 장면 — 관심 목록 저장 알림(SyncIndicator 타이머)이 바뀌는 때가 정답에 들어 있어 같은 때에 잼(시간이 꼭 필요)
             },
           })),
           {
             name: '기업 비교',
             act: async (page, h) => {
               await h.step('기업 비교로', () => page.evaluate(() => (location.hash = '#/compare')));
-              await page.waitForTimeout(2000);
+              await settle(page, 2000);
             },
           },
         ],
@@ -572,7 +573,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
             name: '증시 일정 날짜 고르기',
             act: async (page, h) => {
               await h.step('날짜 고르기 열기', () => page.getByRole('button', { name: '2026년 11월', exact: true }).click({ timeout: 5000 }));
-              await page.waitForTimeout(600);
+              await settle(page, 600);
             },
             leave: (page) => page.keyboard.press('Escape'),
           },

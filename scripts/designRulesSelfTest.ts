@@ -26,6 +26,7 @@ import { chasuChanged, chasuEnd, chasuPatch, type Chasu } from './lib/chasuRange
 import { closeLeftovers } from './designCheck';
 import { allScenes, fakeContext, prepareData, waitLoaded, type Scene } from './designReviewShots';
 import { FEATURE_OFF_HOW, FEATURE_OFF_TEXT } from '../src/components/ui/featureOffText';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const CHASU: Chasu = { base: '523db6b', version: 'v2.81.0' };
@@ -250,7 +251,7 @@ async function openScene(page: Page, s: Scene) {
     await s.before(page);
   }
   await page.evaluate((h) => (location.hash = h), s.hash);
-  await page.waitForTimeout(1300);
+  await settle(page, 1300);
   if (s.open) await s.open(page);
   await waitLoaded(page);
 }
@@ -266,9 +267,9 @@ async function runSize(browser: Browser, token: string, size: { w: number; h: nu
   const res: SizeResult = { scenes: 0, skipped: 0, failedOpen: [], lightBlue: [], reds: [], dev: [], primary: 0, featureOff: [], featureTip: '', r3: {} };
   await guard.step(`${size.w} 홈 열기`, async () => {
     await page.goto(`${WEB}/#/home`);
-    await page.waitForTimeout(2000);
+    await settle(page, 2000);
     await page.getByRole('button', { name: /애플/ }).first().click().catch(() => {});
-    await page.waitForTimeout(1200);
+    await settle(page, 1200);
   });
   for (const s of scenes) {
     if (s.skip?.(size.w)) {
@@ -294,7 +295,7 @@ async function runSize(browser: Browser, token: string, size: { w: number; h: nu
           await btn.scrollIntoViewIfNeeded().catch(() => {});
           if (touch) await btn.tap().catch(() => {});
           else await btn.hover().catch(() => {});
-          await page.waitForTimeout(700);
+          await page.waitForTimeout(700); // 올림 · 누름 뒤 툴팁 지연(0.5초)이 지나야 툴팁 글을 봄 — 시간이 꼭 필요
           const t = (await page.getByRole('tooltip').first().innerText().catch(() => '')) ?? '';
           await page.mouse.move(0, 0).catch(() => {});
           await page.keyboard.press('Escape').catch(() => {});
@@ -339,15 +340,15 @@ async function tradeBadges(page: Page): Promise<Record<string, string>> {
 /** [155-5] 「모든 기기에서 로그아웃」 — 바깥 단추는 빨강 아님 · 확인 창이 뜨고 마지막 단추만 빨강(누르지 않고 Esc) */
 async function confirmDialog(page: Page): Promise<Record<string, string>> {
   await page.evaluate(() => (location.hash = '#/settings-app'));
-  await page.waitForTimeout(1500);
+  await settle(page, 1500);
   // 1280 이상은 왼쪽 묶음 목록에서 [로그인] 을 골라야 보인다(v2.90.0 · 테마 9-3 P8)
   await page.getByRole('navigation', { name: '앱 기능 설정 묶음' }).getByRole('button', { name: '로그인', exact: true }).click({ timeout: 3000 }).catch(() => {});
-  await page.waitForTimeout(800);
+  await settle(page, 800);
   await waitLoaded(page);
   const outer = page.getByRole('button', { name: '모든 기기에서 로그아웃' });
   const outerColor = await outer.evaluate((el) => `${getComputedStyle(el).color}|${getComputedStyle(el).backgroundColor}`).catch(() => '없음');
   await outer.click().catch(() => {});
-  await page.waitForTimeout(600);
+  await settle(page, 600);
   const dlg = page.getByRole('dialog').last();
   const buttons = await dlg.getByRole('button').evaluateAll((els) => els.filter((e) => (e as HTMLElement).innerText.trim() !== '').map((e) => `${(e as HTMLElement).innerText.trim()}|${getComputedStyle(e).backgroundColor}|${getComputedStyle(e).color}|${e.getAttribute('data-tone') ?? ''}`)).catch(() => [] as string[]);
   await page.keyboard.press('Escape').catch(() => {});

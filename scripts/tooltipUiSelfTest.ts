@@ -173,7 +173,7 @@ try {
         await page.mouse.move(p.x, p.y);
         await page.waitForTimeout(300);
         await page.mouse.move(2, 2);
-        await page.waitForTimeout(600);
+        await page.waitForTimeout(600); // 툴팁 닫힘 지연을 재는 곳 — 시간이 꼭 필요
         check(`[128-3] ${w}px — 0.5초 전에 지나가기만 하면 안 열림`, (await timing(page)).shown === 0 && (await tip(page)) == null);
       }
       // 화면 오른쪽 끝 — 툴팁이 화면 안 8px
@@ -199,7 +199,7 @@ try {
         const h = await hover(page, A);
         await page.mouse.down();
         await page.mouse.up();
-        await page.waitForTimeout(700);
+        await page.waitForTimeout(700); // 툴팁 지연 뒤 상태를 보는 곳 — 시간이 꼭 필요
         const after = await tip(page);
         check(`[128-1] ${w}px — 누르면 닫힘(그대로 머물러도 다시 안 열림)`, h.tip?.text === '설정' && after == null, JSON.stringify({ h: h.tip, after }));
       }
@@ -279,7 +279,7 @@ try {
           const b = document.querySelector('[data-test-c]')!;
           b.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'touch' }));
         });
-        await page.waitForTimeout(800);
+        await page.waitForTimeout(800); // 손가락 툴팁 지연 뒤 상태 — 시간이 꼭 필요
         check(`[128-1] ${w}px — 터치(마우스 아닌 포인터)에는 열지 않음`, (await tip(page)) == null);
       }
       check(`[128-3] ${w}px — 시험 대상 화면 페이지 오류 0`, errors.length === 0, errors.join(' | '));

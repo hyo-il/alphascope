@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type Browser, type Locator, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5189); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -149,7 +150,7 @@ try {
 
   // ── 빠른 주문 — 꺼진 단추(시세 없음 · 넷을 차례로 골라 잼) ──
   const off = await openQuickOrder(browser, null, 0);
-  await off.page.waitForTimeout(800);
+  await settle(off.page, 800);
   const offButtons: { disabled: boolean; opacity: string }[] = [];
   for (const l of ORDER_LABELS) {
     const b = await pickOrderButton(off.page, l);

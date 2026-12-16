@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Browser, Page } from 'playwright';
 import { stockNamesReply } from './stockNamesReply';
+import { settle } from './settle';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const API: Record<string, unknown> = JSON.parse(fs.readFileSync(path.join(root, 'scripts/fixtures/mobileExplore/api.json'), 'utf8'));
@@ -40,14 +41,14 @@ export async function runScene(browser: Browser, web: string, scene: Scene, pick
   });
   try {
     await page.goto(`${web}/#/home`);
-    await page.waitForTimeout(2500);
+    await settle(page, 2500);
     if (scene !== 'home') {
       // 보던 종목 NVDA — 종목 탐색 인기 종목 카드(옛 · 새 코드 같음)
       await page.getByRole('button', { name: /NVDA/ }).first().click();
-      await page.waitForTimeout(1200);
+      await settle(page, 1200);
       if (scene === 'compare') {
         await page.evaluate(() => (location.hash = '#/compare'));
-        await page.waitForTimeout(1500);
+        await settle(page, 1500);
       }
     }
     const searches: string[] = [];
@@ -56,7 +57,7 @@ export async function runScene(browser: Browser, web: string, scene: Scene, pick
       if (u.startsWith('/api/stocks/search')) searches.push(u);
     });
     await pick(page);
-    await page.waitForTimeout(1500);
+    await settle(page, 1500);
     return { hash: await page.evaluate(() => location.hash), title: await page.title(), searches };
   } finally {
     await ctx.close();

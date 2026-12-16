@@ -19,6 +19,7 @@ import ts from 'typescript';
 import { chromium, type Browser, type Locator, type Page } from 'playwright';
 import { DEFAULT_FOLDER_ID, DEFAULT_FOLDER_NAME } from '../src/types/watchlist';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
+import { settle, until } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5194); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -114,7 +115,7 @@ async function open(browser: Browser, hash: string, size = SIZES[1]) {
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(1200);
+  await settle(page, 1200);
   return { page, ctx, errors, seen };
 }
 
@@ -285,7 +286,8 @@ try {
       await page.getByRole('button', { name: '+ 폴더 추가' }).click();
       await page.getByPlaceholder('폴더 이름').fill('시험 폴더');
       await page.keyboard.press('Enter');
-      await page.waitForTimeout(1200);
+      // 저장은 타이머(디바운스) 뒤에 서버로 간다 — 새 폴더가 든 저장 요청이 올 때까지(길어도 5초)
+      await until(() => seen.watchPuts.at(-1)?.folders.some((f) => f.name === '시험 폴더') === true, 5000);
       const sent = seen.watchPuts.at(-1);
       const def = sent?.folders.find((f) => f.id === 'default');
       check(`[122-2] ${size.width}px — 서버로 보내는 값 그대로(기본 폴더 id · 이름 · 종목 · 새 폴더)`, def?.name === '미분류' && def.symbols.join() === 'AAPL,MSFT' && sent?.folders.some((f) => f.name === '시험 폴더') === true, JSON.stringify(sent));
@@ -423,12 +425,12 @@ try {
         await page.evaluate(() => (((document.querySelector('[role="dialog"] > div') as HTMLElement).children[1] as HTMLElement).scrollTop = 0));
         const before = await where();
         await dialog.getByRole('button', { name: '접기' }).click();
-        await page.waitForTimeout(600);
+        await page.waitForTimeout(600); // 접은 뒤 부드러운 스크롤이 없음을 보는 곳(스크롤은 화면 바뀜으로 잡히지 않음) — 시간이 꼭 필요
         const closed = await where();
         check(`[124-6] ${tag} — 접을 때 스크롤 위치 그대로(머리 자리 그대로)`, closed.scrollTop === before.scrollTop && Math.abs(closed.headTop - before.headTop) < 1, JSON.stringify({ before, closed }));
         // 다시 펼치면 또 스크롤
         await dialog.getByRole('button', { name: '고급 설정' }).click();
-        await page.waitForTimeout(900);
+        await page.waitForTimeout(900); // 다시 펼친 뒤 부드러운 스크롤이 끝날 때(스크롤은 화면 바뀜으로 잡히지 않음) — 시간이 꼭 필요
         const again = await where();
         check(`[124-6] ${tag} — 다시 펼치면 다시 그 자리로`, again.headTop >= 0 && again.headTop <= 16, JSON.stringify(again));
       }

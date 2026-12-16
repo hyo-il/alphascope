@@ -28,6 +28,7 @@ import { chromium, type BrowserContext, type Page } from 'playwright';
 import { NAV_GROUPS, PAGE_TABS } from '../src/types/nav';
 import { CHANGELOG } from '../src/data/changelog';
 import { closeLeftovers, targets, type Target } from './designCheck';
+import { settle } from './lib/settle';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BASE = process.env.BASE ?? 'http://127.0.0.1:5180';
@@ -68,7 +69,7 @@ export interface Scene {
 const slug = (s: string) => s.replace(/[\s·]/g, '');
 const tap = (name: string | RegExp, exact = true) => async (page: Page) => {
   await page.getByRole('button', { name, exact: typeof name === 'string' ? exact : undefined }).first().click({ timeout: 4000 });
-  await page.waitForTimeout(900);
+  await settle(page, 900);
 };
 const desk = (w: number) => w >= 1280;
 
@@ -137,35 +138,35 @@ const back = async (page: Page) => {
   const b = page.getByRole('button', { name: '← 계좌 모아보기' });
   if (await b.count()) {
     await b.first().click();
-    await page.waitForTimeout(800);
+    await settle(page, 800);
   }
 };
 const toDetail = async (page: Page) => {
   if ((await page.getByRole('button', { name: '← 계좌 모아보기' }).count()) === 0) {
     await page.locator('article[role="button"], tr[role="button"]').first().click({ timeout: 4000 });
-    await page.waitForTimeout(1500);
+    await settle(page, 1500);
   }
 };
 const tabTo = (label: string) => async (page: Page) => {
   await toDetail(page);
   await page.getByRole('button', { name: label, exact: true }).first().click({ timeout: 4000 });
-  await page.waitForTimeout(1200);
+  await settle(page, 1200);
 };
 const viewAs = (label: '카드' | '목록') => async (page: Page) => {
   await back(page);
   const r = page.getByRole('radio', { name: label });
   if (await r.count()) {
     await r.first().click();
-    await page.waitForTimeout(1200);
+    await settle(page, 1200);
   }
 };
 const wizardTo = (step: number) => async (page: Page) => {
   await back(page);
   await page.getByRole('button', { name: '자동매매 처음 켜기' }).first().click({ timeout: 4000 });
-  await page.waitForTimeout(900);
+  await settle(page, 900);
   if (step === 0) return;
   await page.getByRole('button', { name: /있는 계좌 고르기/ }).first().click({ timeout: 4000 });
-  await page.waitForTimeout(900);
+  await settle(page, 900);
   const cont = page.getByRole('button', { name: '이 계좌로 계속' });
   if (await cont.count()) await cont.first().click();
   for (let i = 1; i < step; i++) {
@@ -178,7 +179,7 @@ const wizardTo = (step: number) => async (page: Page) => {
       }
     }
     await page.getByRole('button', { name: '다음', exact: true }).click({ timeout: 3000 });
-    await page.waitForTimeout(900);
+    await settle(page, 900);
   }
 };
 /** 149차 padPhoneAudit — 계좌 자동매매 켜짐 · AI 검증 켬 · 최근 판단 3줄(가짜 · 읽기만 바꿈 · 저장은 그대로 서버) */
@@ -231,7 +232,7 @@ function accountScenes(): Scene[] {
         const d = p.getByRole('button', { name: /최근 판단/ });
         if (await d.count()) {
           await d.first().click();
-          await p.waitForTimeout(800);
+          await settle(p, 800);
         }
       }),
       before: autoOn,
@@ -257,10 +258,10 @@ function accountScenes(): Scene[] {
       const more = dlg.getByRole('button', { name: /^펼치기/ });
       if (await more.count()) {
         await more.first().click();
-        await p.waitForTimeout(600);
+        await settle(p, 600);
       }
       await dlg.getByRole('button', { name: /종목 추가/ }).first().click({ timeout: 3000 });
-      await p.waitForTimeout(900);
+      await settle(p, 900);
     }),
   ];
 }
@@ -280,10 +281,10 @@ function quantScenes(): Scene[] {
         const closed = page.locator('[data-date-group] > button[aria-expanded="false"]');
         if (await closed.count()) {
           await closed.first().click();
-          await page.waitForTimeout(600);
+          await settle(page, 600);
         }
         await page.getByRole('button', { name: '열기', exact: true }).first().click({ timeout: 4000 });
-        await page.waitForTimeout(2500);
+        await settle(page, 2500);
         await page.getByRole('heading', { name: '결과' }).first().scrollIntoViewIfNeeded().catch(() => {});
       },
     },
@@ -314,7 +315,7 @@ function panelScenes(): Scene[] {
       panel = page.getByTestId('watch-sheet-panel');
     }
     await panel.first().getByRole('button', { name: label, exact: true }).first().click({ timeout: 4000 });
-    await page.waitForTimeout(1500);
+    await settle(page, 1500);
   };
   const backToWatch = async (page: Page) => {
     const panel = page.getByTestId('watch-panel');
@@ -326,7 +327,7 @@ function panelScenes(): Scene[] {
 function chartScenes(): Scene[] {
   const tab = (label: string) => async (page: Page) => {
     await page.getByRole('tab', { name: label, exact: true }).first().click({ timeout: 4000 });
-    await page.waitForTimeout(1800);
+    await settle(page, 1800);
   };
   const W = '차트·비교 › 차트 › 아래 탭';
   return [
@@ -449,7 +450,7 @@ async function shoot(page: Page, scene: Scene, size: { w: number; h: number }, f
   }
   const tall = Math.min(MAX_FULL_HEIGHT, size.h + extra);
   await page.setViewportSize({ width: size.w, height: tall });
-  await page.waitForTimeout(700);
+  await settle(page, 700);
   await waitLoaded(page);
   await quiet(page);
   await page.screenshot({ path: file, fullPage: true });
@@ -522,10 +523,10 @@ async function main() {
     let errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 120)));
     await page.goto(`${BASE}/#/home`);
-    await page.waitForTimeout(2500);
+    await settle(page, 2500);
     // 종목이 있어야 하는 화면(차트 · 아래 탭) — 홈 첫 카드(애플)를 골라 둔다
     await page.getByRole('button', { name: /애플/ }).first().click().catch(() => {});
-    await page.waitForTimeout(1500);
+    await settle(page, 1500);
     if (chosen.some((s) => s.file === '퀀트-백테스트-결과')) await prepareData(page).catch((e) => console.log(`백테스트 준비 실패: ${String(e).slice(0, 100)}`));
     const resultFile = path.join(OUT, `result-${size.w}.json`);
     const prev: Row[] = fs.existsSync(resultFile) ? (JSON.parse(fs.readFileSync(resultFile, 'utf8')) as Row[]) : [];
@@ -549,7 +550,7 @@ async function main() {
           await s.before(page);
         }
         await page.evaluate((h) => (location.hash = h), s.hash);
-        await page.waitForTimeout(2200);
+        await settle(page, 2200);
         if (s.open) await s.open(page);
       } catch (e) {
         ok = false;

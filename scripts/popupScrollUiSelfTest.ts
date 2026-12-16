@@ -14,6 +14,7 @@ import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuDiff } from './lib/chasuRange';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5197); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -123,7 +124,7 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(1200);
+  await settle(page, 1200);
   // 가짜 응답 503 의 오류 토스트는 지운다(토스트 겹침은 시험이 따로 띄워 본다)
   await page.evaluate(async (url) => {
     const m = await import(/* @vite-ignore */ url);

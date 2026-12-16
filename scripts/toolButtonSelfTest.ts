@@ -333,7 +333,7 @@ try {
       await resetTiming(page);
       const c = await center(btn);
       await page.mouse.move(c.x, c.y);
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(600); // 올림 지연(툴팁 · 펼침) 시간을 재는 곳 — 시간이 꼭 필요
       check(`[130-5] ${w}px ${hash} — 마우스를 올리면 0.5초 뒤 툴팁 「조건 보기」`, (await tipText(page)) === '조건 보기');
       await btn.click();
       const dialog = page.getByRole('dialog');
@@ -355,7 +355,7 @@ try {
       await resetTiming(page);
       const q = await center(quant);
       await page.mouse.move(q.x, q.y);
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(800); // 올림 지연 시간을 재는 곳 — 시간이 꼭 필요
       const sub = nav.getByRole('button', { name: '매매 규칙', exact: true });
       check(`[130-6] ${w}px — 접힌 메뉴 「퀀트」 에 올림: 펼침 메뉴 열림 · 0.8초 지나도 툴팁 없음`, (await sub.isVisible()) && (await tipText(page)) == null, String(await tipText(page)));
       check(`[130-6] ${w}px — 펼침이 열린 동안 그 대메뉴에 툴팁 숨김 표시(data-tip-off)`, (await quant.getAttribute('data-tip-off')) != null);
@@ -363,7 +363,7 @@ try {
       await resetTiming(page);
       const t0 = await page.evaluate(() => performance.now());
       await quant.evaluate((b) => b.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })));
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(800); // 떠남 지연 시간을 재는 곳 — 시간이 꼭 필요
       const at = await shownAt(page);
       const delay = at ? Math.round(at - t0) : -1;
       check(`[130-6] ${w}px — 펼침 메뉴가 닫히면 0.5초 뒤(${delay}ms) 그 대메뉴 툴팁 「퀀트」 · 표시 떨어짐`, !(await sub.isVisible()) && (await tipText(page)) === '퀀트' && delay >= 480 && delay <= 800 && (await quant.getAttribute('data-tip-off')) == null, JSON.stringify({ delay, tip: await tipText(page) }));
@@ -374,7 +374,7 @@ try {
       const cal = nav.getByRole('button', { name: '일정', exact: true });
       const cc = await center(cal);
       await page.mouse.move(cc.x, cc.y);
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(700); // 올림 지연 시간을 재는 곳 — 시간이 꼭 필요
       check(`[130-6] ${w}px — 펼침 없는 대메뉴 「일정」 은 그대로 툴팁 「증시 일정」`, (await tipText(page)) === '증시 일정', String(await tipText(page)));
       // 넓은 메뉴 — 표시 없음 · [메뉴 접기] 툴팁 그대로
       await page.getByRole('button', { name: '메뉴 펼치기', exact: true }).click();
@@ -383,7 +383,7 @@ try {
       const fold = page.getByRole('button', { name: '메뉴 접기', exact: true });
       const fc = await center(fold);
       await page.mouse.move(fc.x, fc.y);
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(700); // 올림 지연 시간을 재는 곳 — 시간이 꼭 필요
       const offs = await page.evaluate(() => document.querySelectorAll('[data-tip-off]').length);
       check(`[130-6] ${w}px — 넓은 메뉴: 툴팁 숨김 표시 0 · [메뉴 접기] 툴팁 그대로`, offs === 0 && (await tipText(page)) === '메뉴 접기', JSON.stringify({ offs, tip: await tipText(page) }));
       check(`[130-6] ${w}px — 접힌 메뉴 페이지 오류 0`, errors.length === 0, errors.join(' | '));

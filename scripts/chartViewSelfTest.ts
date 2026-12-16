@@ -267,7 +267,7 @@ async function draw(page: Page, label: string, clicks: number, from: [number, nu
   await page.waitForTimeout(250);
   // 수평선은 그은 클릭이 그 선 위라 곧바로 선택돼 있다 — 시험마다 선택이 없는 상태에서 시작한다
   await page.mouse.click(b.x + b.w * 0.97, b.y + b.h * 0.97);
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(700); // 앞 클릭과 0.5초 넘게 띄움(두 번 누르기로 보지 않게) — 시간이 꼭 필요
 }
 
 /** 그 그림을 맞히는 자리(화면 좌표) — 도구마다 그린 자리 안쪽 */
@@ -788,7 +788,7 @@ try {
         ['휠', async () => { await page.mouse.move(b0.x + b0.w * 0.5, b0.y + b0.h * 0.5); await page.mouse.wheel(0, 40); }],
       ];
       for (const [name, act] of closes) {
-        await page.waitForTimeout(600);
+        await page.waitForTimeout(600); // 닫는 동작마다 앞 클릭과 0.5초 넘게 띄움(두 번 누르기 아님) — 시간이 꼭 필요
         await page.mouse.click(keepHit.x, keepHit.y, { button: 'right' });
         await page.waitForTimeout(200);
         const opened = await menu.isVisible();

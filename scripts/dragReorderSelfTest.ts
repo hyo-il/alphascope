@@ -18,6 +18,7 @@ import { chromium, type Browser, type Locator, type Page } from 'playwright';
 import { getDb } from '../server/db';
 import { createAccount, deleteAccount, getAccountsView, listAccounts, reorderAccounts, setAccountsView } from '../server/paperTradingService';
 import { getWatchlist, saveWatchlist } from '../server/userData';
+import { settle, until } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const API_PORT = testPort(4119); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -184,8 +185,9 @@ async function watchTests(browser: Browser, token: string) {
   await page.waitForTimeout(500);
   check('[2] 종목을 폴더 위로 — 놓으면 그 폴더로 옮겨짐', JSON.stringify(await symbolOrder(dlg)) === '["MSFT","AAPL"]', JSON.stringify(await symbolOrder(dlg)));
 
-  // 저장 — 서버(사본 DB)에 그대로 · 새로 열어도 같음
-  await page.waitForTimeout(1500);
+  // 저장 — 서버(사본 DB)에 그대로 · 새로 열어도 같음. 저장은 타이머(디바운스) 뒤에 간다 — 서버 값이 바뀔 때까지(길어도 5초 · 그 뒤 검사 줄이 판정)
+  await until(() => JSON.stringify(serverFolders().map((f) => f.id)) === '["default","drag-b","drag-c","drag-a"]', 5000, 100);
+  await settle(page, 1500);
   const saved = serverFolders();
   check('[2] 관심 목록 — 서버에 저장(폴더 순서 나 · 다 · 가 · 다폴더에 NVDA · 폴더 없음 MSFT · AAPL)',
     JSON.stringify(saved.map((f) => f.id)) === '["default","drag-b","drag-c","drag-a"]' && JSON.stringify(saved.find((f) => f.id === 'drag-c')?.symbols) === '["NVDA"]' && JSON.stringify(saved.find((f) => f.id === 'default')?.symbols) === '["MSFT","AAPL"]',
@@ -223,12 +225,12 @@ async function accountTests(browser: Browser, token: string, view: 'card' | 'lis
   await page.goto(`${WEB}/#/portfolio/paper`);
   const sel = view === 'card' ? 'article[data-reorder-item]' : 'tr[data-reorder-item]';
   await page.waitForSelector(sel, { timeout: 15000 });
-  await page.waitForTimeout(800);
+  await settle(page, 800);
   const items = page.locator(sel);
   const before = (await shownAccounts(page)).filter((id) => made.includes(id));
   const where = `계좌 모아보기 ${view === 'card' ? '카드' : '목록'}`;
   checkMid(where, await dragMeasure(page, items, 0, 2));
-  await page.waitForTimeout(800);
+  await settle(page, 800);
   const after = (await shownAccounts(page)).filter((id) => made.includes(id));
   const want = [before[1], before[2], before[0]];
   check(`[2] ${where} — 놓으면 순서 바뀜`, JSON.stringify(after) === JSON.stringify(want), `${JSON.stringify(before)} → ${JSON.stringify(after)}`);
