@@ -7,6 +7,7 @@
  * - 끄는 동안: 놓을 자리에 잡은 줄과 같은 크기의 빈 칸(`data-reorder-placeholder`) · 파란 선(높이 3px 이하 강조색 막대) 0 ·
  *   잡은 줄 사본(`data-reorder-ghost`)이 포인터를 따라옴 · 다른 줄이 비켜 줌 · 움직임 0.15초 · 끌기 아이콘 0.
  * - 놓으면 순서가 바뀌고 저장됨 — 새로 열어도 같음. 움직임 줄이기면 움직임 0.
+ * - v2.94.0(공통 6절 · 테마 10절): 잡은 줄 사본은 크기 · 기울기를 바꾸지 않음(시작 · 중간 · 끝 폭 · 높이 같음 · scale · rotate 0) · 테두리 1px 강조색 + 떠 있는 그림자.
  * 사본 DB 에 시험용 관심 목록 · 계좌를 넣고, 끝나면 원래대로 되돌린다(사본만).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -65,7 +66,35 @@ interface Mid {
   grips: number;
   shiftedTransition: string;
   dragging: boolean;
+  /** v2.94.0 — 잡은 줄 사본 모양(시작 · 중간 · 끝): 폭 · 높이 · transform 에 크기 · 기울기 바뀜 · 테두리 */
+  shapes: GhostShape[];
+  srcW: number;
 }
+interface GhostShape {
+  at: string;
+  w: number;
+  h: number;
+  /** transform 행렬의 크기 · 기울기 성분(a · b · c · d)이 1 · 0 · 0 · 1 이 아님 */
+  scaleOrRotate: boolean;
+  /** 테두리 = 1px 강조색 고리(ring) — box-shadow 안 `0 0 0 1px <강조색>` */
+  ring1Accent: boolean;
+}
+/** 지금 잡은 줄 사본의 모양 */
+const ghostShape = (page: Page, at: string) =>
+  page.evaluate((at) => {
+    const g = document.querySelector<HTMLElement>('[data-reorder-ghost]');
+    if (!g) return { at, w: -1, h: -1, scaleOrRotate: true, ring1Accent: false };
+    const r = g.getBoundingClientRect();
+    const t = getComputedStyle(g).transform;
+    const m = t === 'none' ? [1, 0, 0, 1] : (t.match(/matrix\(([^)]+)\)/)?.[1].split(',').map(Number).slice(0, 4) ?? [0, 0, 0, 0]);
+    const probe = document.createElement('div');
+    probe.style.color = 'var(--color-accent)';
+    document.body.appendChild(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    const shadow = getComputedStyle(g).boxShadow;
+    return { at, w: r.width, h: r.height, scaleOrRotate: !(m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1), ring1Accent: shadow.includes(`${accent} 0px 0px 0px 1px`) };
+  }, at);
 
 /**
  * `from` 줄을 잡아 `to` 줄 자리로 끈다(놓지 않음) — 끄는 동안 상태를 재고, `drop` 이면 놓는다.
@@ -79,6 +108,8 @@ async function dragMeasure(page: Page, items: Locator, from: number, to: number,
   await page.mouse.move(sx, sy);
   await page.mouse.down();
   await page.mouse.move(sx + 3, sy + 6, { steps: 2 });
+  await page.waitForTimeout(60); // 사본이 생기는 첫 그림 뒤 — 화면 바뀜으로 잡히지 않는 짧은 틈
+  const shapes: GhostShape[] = [await ghostShape(page, '시작')];
   let tx = dst.x + Math.min(40, dst.width / 2);
   let ty = dst.y + dst.height / 2;
   if (opts.over) {
@@ -86,9 +117,12 @@ async function dragMeasure(page: Page, items: Locator, from: number, to: number,
     tx = o.x + o.width / 2;
     ty = o.y + o.height / 2;
   }
-  await page.mouse.move(tx, ty, { steps: 12 });
+  await page.mouse.move((sx + tx) / 2, (sy + ty) / 2, { steps: 6 });
+  shapes.push(await ghostShape(page, '중간'));
+  await page.mouse.move(tx, ty, { steps: 6 });
   await page.waitForTimeout(260);
-  const mid = await page.evaluate(
+  shapes.push(await ghostShape(page, '끝'));
+  const mid: Mid = await page.evaluate(
     ({ sx, sy, tx, ty, srcH, slotTop, to }) => {
       const ph = document.querySelector<HTMLElement>('[data-reorder-placeholder]');
       const ghost = document.querySelector<HTMLElement>('[data-reorder-ghost]');
@@ -121,11 +155,15 @@ async function dragMeasure(page: Page, items: Locator, from: number, to: number,
         grips: document.querySelectorAll('.lucide-grip-vertical, .lucide-grip-horizontal, .lucide-grip').length,
         shiftedTransition: shifted ? getComputedStyle(shifted).transitionDuration : '',
         dragging: document.documentElement.hasAttribute('data-reorder-dragging'),
+        shapes: [],
+        srcW: 0,
       };
     },
     { sx, sy, tx, ty, srcH: src.height, slotTop: dst.y, to },
   );
   // 사본 위치를 원래 줄 위치와 견준다
+  mid.shapes = shapes;
+  mid.srcW = src.width;
   mid.ghostDx -= src.x;
   mid.ghostDy -= src.y;
   if (opts.drop !== false) {
@@ -140,6 +178,8 @@ function checkMid(where: string, m: Mid, opts: { expectShift?: boolean; expectSl
   if (opts.expectSlot !== false) check(`[2] ${where} — 빈 칸이 놓을 자리로 옮겨 감`, Math.abs(m.phTop - m.slotTop) <= 1, `${m.phTop} vs ${m.slotTop}`);
   check(`[2] ${where} — 잡은 줄 사본이 포인터를 따라옴(차이 1px 안)`, m.ghost && Math.abs(m.ghostDx) <= 1 && Math.abs(m.ghostDy) <= 1, `사본 ${m.ghost} · ${m.ghostDx.toFixed(1)}, ${m.ghostDy.toFixed(1)}`);
   check(`[2] ${where} — 파란 선 0 · 끌기 아이콘 0 · 잡은 손`, m.lines === 0 && m.grips === 0 && m.dragging, `선 ${m.lines} · 아이콘 ${m.grips} · 잡은 손 ${m.dragging}`);
+  const badShape = m.shapes.filter((g) => Math.abs(g.w - m.srcW) > 0.5 || Math.abs(g.h - m.srcH) > 0.5 || g.scaleOrRotate || !g.ring1Accent);
+  check(`[v2.94.0-5] ${where} — 잡은 줄 크기 · 기울기 그대로(시작 · 중간 · 끝 폭 · 높이 = 원래 줄 · transform 에 scale · rotate 0 · 테두리 1px 강조색)`, m.shapes.length === 3 && badShape.length === 0, JSON.stringify({ src: [m.srcW, m.srcH], shapes: m.shapes }));
   if (opts.expectShift !== false) check(`[2] ${where} — 다른 줄이 0.15초 동안 비켜 줌`, m.shiftedTransition.split(',').includes('0.15s'), m.shiftedTransition);
 }
 

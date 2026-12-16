@@ -29,7 +29,7 @@ const TOUCH_SLOP = 8;
 const EDGE = 32;
 
 /** 잡은 줄 사본 · 빈 칸 · 끄는 동안 모양 — 클래스 이름은 Tailwind 가 이 파일에서 찾아 만든다 */
-const GHOST_CLASS = 'shadow-2xl ring-1 ring-accent';
+const GHOST_CLASS = 'shadow-float ring-1 ring-accent';
 
 export interface DragReorderOptions {
   /** 지금 순서(열쇠 — 줄마다 하나) */
