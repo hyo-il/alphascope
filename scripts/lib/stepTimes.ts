@@ -9,13 +9,15 @@
 import fs from 'node:fs';
 
 /** `kinds` = 단계와 겹쳐 재는 종류 합(고정 기다림 · 페이지 열기 등 — `addKind`) */
-export interface StepTimes { totalMs: number; steps: { name: string; ms: number }[]; kinds?: Record<string, number> }
+/** `sites` = 고정 기다림을 부른 자리(`파일:줄`)마다 합 ms · 부른 수(`addSite`) */
+export interface StepTimes { totalMs: number; steps: { name: string; ms: number }[]; kinds?: Record<string, number>; sites?: Record<string, { ms: number; n: number }> }
 
 const started = Date.now();
 let current = '준비(불러오기 · 첫 단계 전)';
 let since = started;
 const spent = new Map<string, number>();
 const kinds: Record<string, number> = {};
+const sites: Record<string, { ms: number; n: number }> = {};
 
 function close(now: number) {
   spent.set(current, (spent.get(current) ?? 0) + (now - since));
@@ -32,10 +34,17 @@ export function addKind(kind: string, ms: number) {
   kinds[kind] = (kinds[kind] ?? 0) + ms;
 }
 
+/** 부른 자리마다 시간을 더한다(고정 기다림 줄마다 — 줄일 곳 고르기) */
+export function addSite(site: string, ms: number) {
+  const x = (sites[site] ??= { ms: 0, n: 0 });
+  x.ms += ms;
+  x.n++;
+}
+
 /** 지금까지 쌓인 단계(긴 것부터) */
 export function stepTimes(now = Date.now()): StepTimes {
   close(now);
-  return { totalMs: now - started, steps: [...spent.entries()].map(([name, ms]) => ({ name, ms })).sort((a, b) => b.ms - a.ms), ...(Object.keys(kinds).length ? { kinds: { ...kinds } } : {}) };
+  return { totalMs: now - started, steps: [...spent.entries()].map(([name, ms]) => ({ name, ms })).sort((a, b) => b.ms - a.ms), ...(Object.keys(kinds).length ? { kinds: { ...kinds } } : {}), ...(Object.keys(sites).length ? { sites: { ...sites } } : {}) };
 }
 
 /** 긴 단계 n 개 — 결과표 한 칸 글(`이름 초 · …`) */

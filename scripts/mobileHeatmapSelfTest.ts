@@ -18,6 +18,7 @@ import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuChanged, chasuDiff, chasuLabel, chasuUntracked, type Chasu } from './lib/chasuRange';
 import { stockNamesReply } from './lib/stockNamesReply';
 import { heatmapSample } from './fixtures/mobileHeatmap/sample';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5204); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -69,7 +70,7 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(o.wait ?? 3000);
+  await settle(page, o.wait ?? 3000); // 될 때까지(길어도 옛 값 — 늦게 오는 응답이 있으면 그 값을 다 기다림)
   return { page, ctx };
 }
 
@@ -208,7 +209,7 @@ await part('2. 이름 꺾임', async () => {
       const { page, ctx } = await open(browser, size, '#/heatmap', { view: MARKET_VIEW });
       if (market === 'us') {
         await guard.step('미국', () => page.getByRole('radio', { name: '미국' }).click({ timeout: 5000 }));
-        await page.waitForTimeout(1500);
+        await settle(page, 1500);
       }
       const tiles = await tileLines(page);
       const named = tiles.filter((t) => t.lines.length);
@@ -311,7 +312,7 @@ await part('4. 칸 누르기 · [보기] 아래 판', async () => {
     check(`[4] 402 이름이 안 들어간 칸(「${hidden}」)도 누르면 판에 이름`, t2.includes(hidden), t2);
   }
   await guard.step('판 [차트 보기]', () => pick.getByRole('button', { name: '차트 보기' }).tap({ timeout: 5000 }));
-  await page.waitForTimeout(800);
+  await settle(page, 800);
   const hash = await page.evaluate(() => location.hash);
   check(`[4] 402 판 [차트 보기] → 차트(${hash})`, hash.startsWith('#/chart'), hash);
   await ctx.close();

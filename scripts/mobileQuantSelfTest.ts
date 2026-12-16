@@ -16,6 +16,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuChanged, chasuLabel, chasuUntracked, type Chasu } from './lib/chasuRange';
 import { stockNamesReply } from './lib/stockNamesReply';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5202); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -80,13 +81,13 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(o.wait ?? 3000);
+  await settle(page, o.wait ?? 3000); // 될 때까지(길어도 옛 값 — 늦게 오는 응답이 있으면 그 값을 다 기다림)
   return { page, ctx, errors };
 }
 
 const tap = async (page: Page, name: string | RegExp) => {
   await guard.step(`누르기 ${String(name)}`, () => page.getByRole('button', { name, exact: typeof name === 'string' }).first().click({ timeout: 5000 }));
-  await page.waitForTimeout(900);
+  await settle(page, 900);
 };
 
 /** 누르는 칸(design:check 18 · 19 와 같은 셈) — 범위(scope) 안 · 스크롤로 가려지지 않은 것만 */
@@ -212,7 +213,7 @@ async function saveNewRule(page: Page): Promise<string | null> {
   await guard.step('익절 켜기', () => dlg.getByRole('checkbox', { name: '익절 사용' }).check({ timeout: 5000 }));
   await page.waitForTimeout(300);
   await guard.step('저장', () => dlg.getByRole('button', { name: '저장', exact: true }).click({ timeout: 5000 }));
-  await page.waitForTimeout(1200);
+  await settle(page, 1200);
   return lastPost;
 }
 let lastPost: string | null = null;
@@ -250,7 +251,7 @@ await part('1. 1280 그대로 — 1280 · 1440 은 de', async () => {
     check(`[1] 1280 그대로 — 이번 차수(${chasuLabel(root, CHASU)})에 바뀐 1280 · 1440 정답 = 목표 바꾸기 창 두 크기뿐`, changed.length === 2 && want.every((w) => changed.includes(w)), changed.join(', '));
     const { page, ctx } = await open(browser, DESK, '#/swing/list', { buyJudge: true, wait: 3500 });
     await guard.step('첫 줄 펼치기', () => page.locator('[data-buy-judge-table] tbody tr').first().click({ timeout: 5000 }));
-    await page.waitForTimeout(900);
+    await settle(page, 900);
     await tap(page, '조건 바꾸기');
     const cb = await page.getByRole('dialog').locator('input[type="checkbox"]').first().evaluate((e) => ({ pos: getComputedStyle(e).position, top: getComputedStyle(e).top, cls: e.className }));
     check('[1] 1280 목표 바꾸기 창 「목표의 절반으로 자동」 체크 — 1px 내림 없음(position static · top-px 없음 = 150차 전 맨 체크박스 자리)', cb.pos === 'static' && !/top-px/.test(cb.cls), JSON.stringify(cb));
@@ -330,7 +331,7 @@ await part('4 · 5 · 점검 165 · 패드 47 — 백테스트 ', async () => {
       check('[4] 402 결과 비교는 줄마다 쌓은 줄(9줄 · 표 아님)', stack === 9 && (await page.locator('[data-compare-list] table').count()) === 0, String(stack));
       // 히스토리 줄 — 날짜 펼치고 잼
       await guard.step('히스토리 날짜 펼치기', () => page.locator('[data-date-group] > button').first().click({ timeout: 5000 }));
-      await page.waitForTimeout(900);
+      await settle(page, 900);
       const h = await foldedTexts(page, '[data-backtest-history-row]');
       check(`[4] 402 백테스트 히스토리 줄 — 한 단어 폭으로 접힌 글 0(글 조각 ${h.seen}개)`, h.seen >= 1 && h.folded.length === 0, h.folded.join(' | '));
       const link = await hitOf(page, 'button:has-text("매매 규칙으로 가기")');
@@ -380,7 +381,7 @@ await part('점검 40 · 43 · 44 · 48 · 49 · 4(', async () => {
         const f = await foldedTexts(page, BODY);
         check(`[4] 402 검증 기록 › AI 분석 — 한 단어 폭으로 접힌 글 0(글 조각 ${f.seen}개)`, f.folded.length === 0, f.folded.join(' | '));
         await guard.step('성적표', () => page.getByRole('radio', { name: '성적표' }).click({ timeout: 5000 }));
-        await page.waitForTimeout(1500);
+        await settle(page, 1500);
         const g = await foldedTexts(page, BODY);
         const lines = await page.locator('[data-version-lines] p').count();
         check(`[4] 402 성적표 — 프롬프트 버전별 줄이 이름 위 · 버전마다 한 줄(${lines}) · 접힌 글 0`, lines >= 2 && g.folded.length === 0, g.folded.join(' | '));

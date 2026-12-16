@@ -20,6 +20,8 @@ import { stockNamesReply } from './lib/stockNamesReply';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuChanged, type Chasu } from './lib/chasuRange';
 import { calendarSample } from './fixtures/mobileSched/calendarSample';
+import { settle } from './lib/settle';
+import { settle as settleFor } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5185); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -89,7 +91,7 @@ async function open(browser: Browser, size: { width: number; height: number }, h
   await page.clock.setFixedTime(FIXED);
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(settle);
+  await settleFor(page, settle);
   await page.addStyleTag({ content: '*::-webkit-scrollbar { width: 0 !important; height: 0 !important; } * { scrollbar-width: none !important; }' });
   return { page, ctx, errors, calendar };
 }
@@ -205,7 +207,7 @@ try {
     }
     const before = o.calendar.length;
     await o.page.getByRole('button', { name: '다음 달', exact: true }).click();
-    await o.page.waitForTimeout(1200);
+    await settle(o.page, 1200);
     deskDecUrl = o.calendar.slice(before).join(' ');
     await o.ctx.close();
   }
@@ -279,14 +281,14 @@ try {
     const n0 = o.calendar.length;
     const title = () => page.getByTestId('phone-week-nav').getByRole('button', { name: /날짜 고르기$/ }).innerText();
     await page.getByRole('button', { name: '이전 주', exact: true }).click();
-    await page.waitForTimeout(800);
+    await settle(page, 800);
     const n1 = o.calendar.length;
     const t1 = (await title()).trim();
     check(`[158-3] 같은 달 안 [이전 주](11/27 → 11/20) — 요청 0 · 「2026년 11월 3주」(${t1})`, n1 === n0 && t1 === '2026년 11월 3주', `${n0} → ${n1}`);
     await page.getByRole('button', { name: '다음 주', exact: true }).click();
-    await page.waitForTimeout(600);
+    await settle(page, 600);
     await page.getByRole('button', { name: '다음 주', exact: true }).click(); // 11/27 → 12/4
-    await page.waitForTimeout(1500);
+    await settle(page, 1500);
     const decReq = o.calendar.slice(n1);
     const sel = await page.locator('[data-testid="phone-week-days"] [aria-pressed="true"]').getAttribute('data-day');
     check(`[158-3] [다음 주]로 12월이 되면 요청 한 번(1280 [다음 달] 과 같은 주소 ${deskDecUrl})`, decReq.length === 1 && decReq[0] === deskDecUrl && sel === '2026-12-04', `${decReq.join(' ')} · ${sel}`);
@@ -298,7 +300,7 @@ try {
     await page.waitForTimeout(500);
     check('[158-3] 같은 달 안 날 누름 — 요청 0', o.calendar.length === n2);
     await page.getByRole('button', { name: '오늘', exact: true }).click();
-    await page.waitForTimeout(1500);
+    await settle(page, 1500);
     const todaySel = await page.locator('[data-testid="phone-week-days"] [aria-pressed="true"]').getAttribute('data-day');
     const t2 = (await title()).trim();
     check(`[158-3] [오늘] = 이번 주 · 오늘(11/27 · 시험 시계) 고름 · 11월을 다시 받음(${t2})`, todaySel === '2026-11-27' && t2 === '2026년 11월 4주' && o.calendar.length === n2 + 1, `${todaySel} · ${o.calendar.length - n2}`);
@@ -316,7 +318,7 @@ try {
       skel: document.querySelectorAll('[data-card-skeleton]').length,
     }));
     check('[158-3] 받는 동안 7일 칸 그대로 · 주 이동 줄 인라인 스피너 · 스켈레톤 없음', mid.days === 7 && mid.spin && mid.skel === 0, JSON.stringify(mid));
-    await page.waitForTimeout(2500);
+    await settle(page, 2500);
     await page.unroute(/\/api\/calendar\?/);
     await o.ctx.close();
   }
@@ -330,7 +332,7 @@ try {
       const t = await touchIssues(page);
       if (!phone) await shot(page, '1133-calendar');
       await page.getByRole('button', { name: phone ? /날짜 고르기$/ : '2026년 11월' }).first().click();
-      await page.waitForTimeout(600);
+      await settle(page, 600);
       await shot(page, `${size.width}-calendar-picker`, false);
       const tp = await touchIssues(page);
       await page.keyboard.press('Escape');

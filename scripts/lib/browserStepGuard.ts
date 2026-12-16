@@ -7,7 +7,7 @@
  * - 60초 안에 끝나도록 감시는 조금 일찍(55초) 울린다.
  * - 단계마다 걸린 시간은 `lib/stepTimes` 에 함께 적는다(`step` = 그 단계 · `mark` 뒤 = 「<검사 줄> 다음」 — `check:all` 결과표의 「가장 오래 걸린 단계 셋」).
  */
-import { addKind, enterStep } from './stepTimes';
+import { addKind, addSite, enterStep } from './stepTimes';
 
 /**
  * 잴 때만(`STEP_TIMES_FILE` — `check:all` 이 줌) 페이지의 기다림 · 열기 · 페이지 안 실행 시간을 종류별로 더한다(`addKind`).
@@ -26,10 +26,13 @@ if (process.env.STEP_TIMES_FILE) {
       if (typeof orig !== 'function') continue;
       proto[method] = async function (this: unknown, ...args: unknown[]) {
         const t = Date.now();
+        // 고정 기다림은 부른 자리(시험 파일:줄)도 — 스택에서 scripts/ 아래 첫 줄(이 파일 빼고)
+        const site = method === 'waitForTimeout' ? (new Error().stack ?? '').split('\n').map((l) => l.match(/scripts\/([\w/.-]+\.ts):(\d+)/)).find((m) => m && !m[1].endsWith('browserStepGuard.ts')) : null;
         try {
           return await (orig as (...a: unknown[]) => Promise<unknown>).apply(this, args);
         } finally {
           addKind(kind, Date.now() - t);
+          if (site) addSite(`${site[1]}:${site[2]}`, Date.now() - t);
         }
       };
     }

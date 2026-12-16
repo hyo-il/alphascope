@@ -14,6 +14,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5195); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -69,7 +70,7 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(1500);
+  await settle(page, 1500);
   return { page, ctx, errors };
 }
 
@@ -117,7 +118,7 @@ try {
     // 퀀트 펼치기 → 매수 판단
     await drawer.getByRole('button', { name: '퀀트' }).click();
     await drawer.getByRole('button', { name: '매수 판단' }).click();
-    await page.waitForTimeout(600);
+    await settle(page, 600);
     check('[146-2] 소메뉴 → 그 화면(#/swing) · 서랍 닫힘', page.url().includes('#/swing') && (await drawer.count()) === 0, page.url());
     check('[146-2] 닫으면 초점이 [메뉴] 로', (await focusedLabel(page)) === '메뉴');
 
@@ -127,7 +128,7 @@ try {
       if (how === '덮개') await page.mouse.click(390, 400);
       else if (how === 'Esc') await page.keyboard.press('Escape');
       else await drawer.getByRole('button', { name: '닫기' }).click();
-      await page.waitForTimeout(600);
+      await settle(page, 600);
       check(`[146-2] ${how}로 닫힘 · 초점 [메뉴]`, (await drawer.count()) === 0 && (await focusedLabel(page)) === '메뉴', `서랍 ${await drawer.count()} · 초점 ${await focusedDesc(page)}`);
     }
     // 왼쪽으로 밀기
@@ -139,7 +140,7 @@ try {
       el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(250)], changedTouches: [t(250)] }));
       el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [t(120)] }));
     });
-    await page.waitForTimeout(600);
+    await settle(page, 600);
     check('[146-2] 왼쪽으로 밀면 닫힘', (await drawer.count()) === 0);
     check('[146-2] 콘솔 오류 0', errors.length === 0, errors.join(' / '));
     await ctx.close();
@@ -177,7 +178,7 @@ try {
     check('[146-4] [메뉴 펼치기] → 덮개 메뉴 200 · 본문 폭 · 자리 그대로', overlayW === 200 && JSON.stringify(before) === JSON.stringify(after), `메뉴 폭 ${overlayW} · ${JSON.stringify(before)} → ${JSON.stringify(after)}`);
     // 큰 화면 펼친 메뉴와 같은 동작 — 다른 대메뉴를 누르면 그 묶음의 화면으로 바로 간다(같은 이동 함수)
     await overlay.getByRole('button', { name: '퀀트' }).click();
-    await page.waitForTimeout(600);
+    await settle(page, 600);
     check('[146-4] 덮개 메뉴에서 고르면 그 화면 · 판 닫힘', /#\/(rules|swing|backtest|records)/.test(page.url()) && (await overlay.count()) === 0, page.url());
     await ctx.close();
   }
@@ -200,11 +201,11 @@ try {
     await page.waitForTimeout(300);
     check('[146-6] 폰 판 폭 = 화면 85%(342)', Math.round((await sheet.boundingBox())?.width ?? 0) === Math.round(402 * 0.85));
     await sheet.getByRole('button', { name: /AAPL/ }).first().click();
-    await page.waitForTimeout(700);
+    await settle(page, 700);
     check('[146-6] 종목을 누르면 판이 닫히고 차트로', (await sheet.count()) === 0 && page.url().includes('#/chart'), page.url());
     check('[146-6] 위쪽 막대 = 「차트」 + 종목 코드', (await page.getByTestId('top-bar').innerText()).replace(/\s+/g, ' ').includes('차트 AAPL'));
     await page.evaluate(() => (location.hash = '#/compare'));
-    await page.waitForTimeout(1000);
+    await settle(page, 1000);
     // 화면 밖에 살려 둔 차트(캡처용)가 폰 화면 왼쪽에 비치지 않음(−200vw 는 402 폭에서 −804px 뿐이라 960 차트 끝이 보였다 — 캡처 검토)
     const hidden = await page.evaluate(() => {
       const el = [...document.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].find((x) => String(x.getAttribute('class')).includes('w-[960px]'));
@@ -214,7 +215,7 @@ try {
     await page.getByRole('button', { name: '관심 목록', exact: true }).click();
     await sheet.waitFor({ timeout: 5000 });
     await sheet.getByRole('button', { name: /NVDA/ }).first().click();
-    await page.waitForTimeout(700);
+    await settle(page, 700);
     check('[146-6] 비교 화면 — 담기만 하고 판은 열려 있음', (await sheet.count()) === 1 && page.url().includes('#/compare'), page.url());
     await ctx.close();
   }

@@ -20,6 +20,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { stockNamesReply } from './lib/stockNamesReply';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5196); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -72,17 +73,17 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(o.wait ?? 3500);
+  await settle(page, o.wait ?? 3500); // 될 때까지(길어도 옛 값 — 늦게 오는 응답이 있으면 그 값을 다 기다림)
   return { page, ctx, errors };
 }
 
 const tapName = async (page: Page, name: string | RegExp, role: 'button' | 'radio' = 'button') => {
   await guard.step(`누르기 ${String(name)}`, () => page.getByRole(role, { name }).first().click({ timeout: 5000 }));
-  await page.waitForTimeout(900);
+  await settle(page, 900);
 };
 const openAccount = async (page: Page) => {
   await guard.step('계좌 열기', () => page.locator('article[role="button"]').first().click({ timeout: 5000 }));
-  await page.waitForTimeout(1800);
+  await settle(page, 1800);
 };
 const openWizard = async (page: Page, step: 'new' | 'existing' | 2 | 3 | 4) => {
   await tapName(page, '자동매매 처음 켜기');
@@ -216,7 +217,7 @@ try {
     // 5 카드 누름 — 손가락 누름 · Enter 가 그 종목 차트로(종목 칸 누름과 같은 일)
     const appStore = async () => storeOf(page);
     await guard.step('카드 누르기', () => page.locator('[data-card]').nth(1).tap());
-    await page.waitForTimeout(800);
+    await settle(page, 800);
     const tapped = await appStore();
     check('[149-5] 카드를 손가락으로 누르면 그 종목(NVDA) 차트로', tapped.page === 'chart' && tapped.symbol === 'NVDA', JSON.stringify(tapped));
     check('[149-2] 화면 오류 0', errors.length === 0, errors.join(' | '));
@@ -227,7 +228,7 @@ try {
       const role = await p2.getByRole('button', { name: '애플 차트로 이동' }).count();
       await p2.locator('[data-card]').first().focus();
       await p2.keyboard.press('Enter');
-      await p2.waitForTimeout(800);
+      await settle(p2, 800);
       const s = await storeOf(p2);
       check('[149-5] 카드 키보드 — 역할 button · 이름 「애플 차트로 이동」 · Enter 로 그 종목(AAPL) 차트', role === 1 && s.page === 'chart' && s.symbol === 'AAPL', `${role} ${JSON.stringify(s)}`);
       await c2.close();
@@ -250,7 +251,7 @@ try {
         override: (u) => (u === DETAIL ? (mode === 'slow' ? { delayMs: 6000, json: API[DETAIL] } : mode === 'fail' ? { status: 500, json: { error: '시험 — 실패' } } : undefined) : undefined),
       });
       await guard.step('계좌 열기', () => p4.locator('article[role="button"]').first().click({ timeout: 5000 }));
-      await p4.waitForTimeout(700);
+      await p4.waitForTimeout(700); // 늦게 오는 응답(6초) 전 스켈레톤을 보는 때 — 시간이 꼭 필요
       const sk = await p4.locator('[data-card-skeleton]').count();
       const none = await p4.getByText('보유 중인 종목이 없습니다').count();
       check('[149-7] 모의 보유 받기 전 — 카드 스켈레톤 · 「보유 중인 종목이 없습니다」 없음', sk === 1 && none === 0, `스켈레톤 ${sk} · 없음 ${none}`);
@@ -265,7 +266,7 @@ try {
       const none2 = await p5.getByText('보유 중인 종목이 없습니다').count();
       mode = 'ok';
       if (await retry.count()) await retry.first().click();
-      await p5.waitForTimeout(1500);
+      await settle(p5, 1500);
       const after = await p5.locator('[data-card]').count();
       check('[149-7] 모의 보유 받기 실패 — 오류 + [다시 시도](「없음」 아님) · 누르면 다시 받아 카드', err === 1 && none2 === 0 && after === 3, `오류 ${err} · 없음 ${none2} · 다시 받은 뒤 카드 ${after}`);
       await c5.close();
@@ -303,7 +304,7 @@ try {
     const err = await p3.getByText('보유 주식을 불러오지 못했습니다').count();
     mode = 'ok';
     await p3.getByRole('button', { name: '다시 시도' }).first().click().catch(() => {});
-    await p3.waitForTimeout(1500);
+    await settle(p3, 1500);
     check('[149-7] 실제 보유 받기 실패 — 오류 + [다시 시도] · 누르면 다시 받아 카드', err === 1 && (await p3.locator('[data-card]').count()) === 2, `오류 ${err} · 카드 ${await p3.locator('[data-card]').count()}`);
     await c3.close();
   }

@@ -19,6 +19,7 @@ import { chromium, type Browser, type CDPSession, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { stockNamesReply } from './lib/stockNamesReply';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5198); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -63,7 +64,7 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(wait);
+  await settle(page, wait);
   const cdp = mobile ? await ctx.newCDPSession(page) : null;
   return { page, ctx, errors, cdp };
 }
@@ -207,7 +208,7 @@ try {
           st.setCompareSlot(0, '005930');
           st.setCompareSlot(1, '000660');
         }, '/src/store/appStore.ts');
-        await page.waitForTimeout(3000);
+        await settle(page, 3000);
       }
       const info = await boxInfo(page, s.box);
       const body = await bodyOverflow(page);
@@ -352,7 +353,7 @@ try {
     await page.getByRole('button', { name: '새 규칙 만들기' }).first().click();
     const dialog = page.getByRole('dialog', { name: '새 규칙 만들기' });
     await dialog.waitFor({ timeout: 8000 });
-    await page.waitForTimeout(600);
+    await settle(page, 600);
     const sel = '[role="dialog"] [data-scroll-table]';
     await page.locator(sel).first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const natural = await boxInfo(page, sel);
@@ -374,7 +375,7 @@ try {
       return { x, y: Math.round(box.y + box.height / 2) };
     }, sel);
     await swipe(cdp!, pt.x, pt.y, -200, 0);
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(600); // 밀기 뒤 관성 스크롤이 끝날 때(스크롤은 화면 바뀜으로 잡히지 않음) — 시간이 꼭 필요
     const after = await dialog.boundingBox();
     const info1 = await boxInfo(page, sel);
     const same = !!before && !!after && Math.abs(before.y - after.y) < 1 && Math.abs(before.x - after.x) < 1 && Math.abs(before.height - after.height) < 1;

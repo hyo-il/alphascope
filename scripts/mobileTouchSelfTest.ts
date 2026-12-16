@@ -13,6 +13,7 @@ import path from 'node:path';
 import { chromium, type Browser, type CDPSession, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuDiff, type Chasu } from './lib/chasuRange';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5196); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -70,7 +71,7 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(1500);
+  await settle(page, 1500);
   const cdp = mobile ? await ctx.newCDPSession(page) : null;
   return { page, ctx, errors, cdp };
 }
@@ -444,7 +445,7 @@ try {
       const states: string[] = [];
       for (const p of PAGES) {
         await page.evaluate((h) => (location.hash = h), p.hash);
-        await page.waitForTimeout(700);
+        await settle(page, 700);
         states.push(`${p.title}:${await titleState(page, p.title)}`);
       }
       // 1280 이상은 v2.89.0(테마 9-3 P3)부터 앱 틀 제목 줄(`layout/DeskTitleBar` h1)이 보이고 본문 제목은 화면 읽기용(sr-only) — 폰과 같음 · 패드만 보임
@@ -453,11 +454,11 @@ try {
       check(`[147-9] ${size.width} 화면 제목 ${PAGES.length}곳(PageHeader · 직접 그린 제목) = ${hidden ? '숨김(화면 읽기용으로는 있음)' : '보임'}`, states.every((x) => x.endsWith(`:${want}`)), states.join(' · '));
       if (size === PHONE) {
         await page.evaluate(() => (location.hash = '#/rules'));
-        await page.waitForTimeout(700);
+        await settle(page, 700);
         const right = await page.getByRole('button', { name: '새 규칙 만들기' }).boundingBox();
         check('[147-9] 402 제목 옆 단추(매매 규칙 [새 규칙 만들기])는 본문 맨 위 한 줄에 보임', right != null && right.y < 160, JSON.stringify(right));
         await page.evaluate(() => (location.hash = '#/portfolio'));
-        await page.waitForTimeout(700);
+        await settle(page, 700);
         const tabs = await page.getByRole('tablist', { name: '계좌 유형' }).boundingBox();
         check('[147-9] 402 탭 줄(계좌 유형)은 그대로 보임', tabs != null && tabs.height > 20, JSON.stringify(tabs));
       }
@@ -523,7 +524,7 @@ try {
     const fake = (url: string) => (url.includes('/api/heatmap') ? HEATMAP : undefined);
     for (const size of [PHONE, PAD, { width: 1280, height: 1080 }]) {
       const { page, ctx, cdp } = await open(browser, size, '#/heatmap', fake);
-      await page.waitForTimeout(800);
+      await settle(page, 800);
       const tag = `${size.width}`;
       const map = await box(page, '[data-tiles]');
       const aside = await box(page, '[data-tiles] ~ aside, aside:has(p)');
@@ -553,7 +554,7 @@ try {
         const row = page.locator('aside').getByRole('button', { name: /에너지/ }).first();
         const rb = (await row.boundingBox())!;
         await tap(page, cdp!, rb.x + rb.width / 2, rb.y + rb.height / 2);
-        await page.waitForTimeout(900);
+        await settle(page, 900);
         const focused = await page.evaluate(() => document.querySelectorAll('[data-tiles] .ring-accent').length);
         const m2 = await box(page, '[data-tiles]');
         const root = await box(page, '[data-heatmap-root]');

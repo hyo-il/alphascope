@@ -21,6 +21,7 @@ import { stockNamesReply } from './lib/stockNamesReply';
 import { TEST_SERVER_SWITCHES, testPort } from './lib/testServerEnv';
 import { outputDirFor } from '../server/diagnose/report';
 import { briefSample, daySample, daysSample, statusSample } from './fixtures/marketBrief/screenSample';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5203); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -67,7 +68,7 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(o.wait ?? 3000);
+  await settle(page, o.wait ?? 3000); // 될 때까지(길어도 옛 값 — 늦게 오는 응답이 있으면 그 값을 다 기다림)
   return { page, ctx };
 }
 
@@ -333,7 +334,7 @@ await part('4. 실시간 순위', async () => {
     const tag = size.width;
     const { page, ctx } = await open(browser, size, '#/ranking', { override: longEarnings, wait: 3500 });
     await guard.step('미국', () => page.getByRole('radio', { name: '미국' }).click({ timeout: 5000 }));
-    await page.waitForTimeout(2500);
+    await settle(page, 2500);
     const line = await page.locator('[data-earnings-line]').first().evaluate((e) => {
       const range = document.createRange();
       range.selectNodeContents(e);
@@ -385,7 +386,7 @@ await part('5. 종목 탐색 · 종목 찾기', async () => {
     await touchCheck(page, `${tag} 종목 탐색`);
     if (tag === 402) {
       await guard.step('검색 글', () => page.locator(`${BODY} input[placeholder="종목명 또는 티커"]`).first().fill('애플'));
-      await page.waitForTimeout(1500);
+      await settle(page, 1500);
       const drop = await page.evaluate((b) => {
         const ul = document.querySelector(`${b} form + ul`) as HTMLElement | null;
         const form = document.querySelector(`${b} form`)!.getBoundingClientRect();
@@ -398,7 +399,7 @@ await part('5. 종목 탐색 · 종목 찾기', async () => {
   {
     const { page, ctx } = await open(browser, PHONE, '#/ranking', { wait: 3000 });
     await guard.step('종목 찾기 열기', () => page.getByRole('button', { name: /종목 찾기/ }).first().click({ timeout: 5000 }));
-    await page.waitForTimeout(900);
+    await settle(page, 900);
     const dlg = page.getByRole('dialog', { name: '종목 찾기' });
     check('[5] 402 종목 찾기 창이 열림', (await dlg.count()) === 1);
     await touchCheck(page, '402 종목 찾기 창(창 안만 — 창 뒤 화면은 덮개 아래라 측정 잡음)', DIALOG);

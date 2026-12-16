@@ -20,6 +20,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { stockNamesReply } from './lib/stockNamesReply';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuChanged, chasuPatch, type Chasu } from './lib/chasuRange';
+import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5184); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -84,7 +85,7 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(2500);
+  await settle(page, 2500);
   await page.addStyleTag({ content: '*::-webkit-scrollbar { width: 0 !important; height: 0 !important; } * { scrollbar-width: none !important; }' });
   return { page, ctx, errors, orders };
 }
@@ -92,12 +93,12 @@ async function open(browser: Browser, size: { width: number; height: number }, h
 async function openChart(browser: Browser, size: { width: number; height: number }, init = ''): Promise<Opened> {
   const o = await open(browser, size, '#/home', init);
   await guard.step('애플 고르기', () => o.page.getByRole('button', { name: /애플/ }).first().click({ timeout: 8000 }));
-  await o.page.waitForTimeout(3500);
+  await settle(o.page, 3500);
   return o;
 }
 const tab = async (page: Page, name: string) => {
   await guard.step(`탭 ${name}`, () => page.getByRole('tab', { name, exact: true }).first().click({ timeout: 5000 }));
-  await page.waitForTimeout(1500);
+  await settle(page, 1500);
 };
 const rect = (page: Page, sel: string) =>
   page.evaluate((s) => {
@@ -207,7 +208,7 @@ async function confirmOrder(o: Opened): Promise<{ text: string; body: string }> 
   const text = (await dlg.innerText()).replace(/\s+/g, ' ').trim();
   const before = o.orders.length;
   await guard.step('확인 창 주문', () => dlg.getByRole('button', { name: /주문$/ }).click({ timeout: 5000 }));
-  await o.page.waitForTimeout(1200);
+  await settle(o.page, 1200);
   return { text, body: o.orders.slice(before).join('\n') };
 }
 
@@ -221,7 +222,7 @@ try {
     for (const t of DESK_TABS) await tab(o.page, t);
     deskPrice = await o.page.locator('header').first().innerText();
     await guard.step('기업 비교로', () => o.page.evaluate(() => (location.hash = '#/compare')));
-    await o.page.waitForTimeout(2000);
+    await settle(o.page, 2000);
     const checked = await o.page.getByRole('radiogroup', { name: '보기' }).getByRole('radio', { checked: true }).innerText();
     const empty = await o.page.getByText('종목을 드래그하거나').count();
     check('[157-9] 1280 기업 비교 — 처음 4칸 · 안내 「종목을 드래그하거나 … 클릭하세요」 그대로', checked.trim() === '4개' && empty > 0, `${checked} · ${empty}`);
@@ -300,9 +301,9 @@ try {
     // 3 — 고른 탭 기억(폰 따로)
     await tab(page, '뉴스');
     await page.reload();
-    await page.waitForTimeout(2500);
+    await settle(page, 2500);
     await page.getByRole('button', { name: /애플/ }).first().click().catch(() => {});
-    await page.waitForTimeout(3000);
+    await settle(page, 3000);
     const again = await page.getByRole('tablist', { name: '차트 아래 탭' }).getByRole('tab', { selected: true }).innerText();
     check('[157-3] 고른 탭은 다시 열어도 같음(뉴스)', again.trim() === '뉴스', again);
     await o.ctx.close();
@@ -330,7 +331,7 @@ try {
     await guard.step('수평선 도구', () => page.getByRole('radiogroup', { name: '그리기 도구' }).getByRole('radio', { name: '수평선' }).click());
     const cb = await rect(page, 'main');
     await page.mouse.click(cb!.x + cb!.w / 3, cb!.y + cb!.h / 2);
-    await page.waitForTimeout(800);
+    await settle(page, 800);
     const countOf = () => page.evaluate(() => {
       const c = [...document.querySelectorAll('main div')].find((d) => (d as unknown as { __chartProbe?: unknown }).__chartProbe) as unknown as { __chartProbe: { drawings: { getAllDrawings: () => unknown[] } } } | undefined;
       if (c) (c as unknown as HTMLElement).dataset.probeMark = 'same';
@@ -338,7 +339,7 @@ try {
     });
     const n0 = await countOf();
     await page.setViewportSize(PHONE);
-    await page.waitForTimeout(1500);
+    await settle(page, 1500);
     const same = await page.evaluate(() => Boolean(document.querySelector('[data-probe-mark="same"]')));
     const n1 = await page.evaluate(() => {
       const c = document.querySelector('[data-probe-mark="same"]') as unknown as { __chartProbe?: { drawings: { getAllDrawings: () => unknown[] } } } | null;
@@ -416,7 +417,7 @@ try {
   for (const size of [PHONE, PAD]) {
     const o = await open(browser, size, '#/compare');
     const { page } = o;
-    await page.waitForTimeout(1000);
+    await settle(page, 1000);
     const checked = await page.getByRole('radiogroup', { name: '보기' }).getByRole('radio', { checked: true }).innerText();
     const hint = await page.getByText('눌러서 종목을 고르세요').count();
     check(`[157-9] ${size.width} 기업 비교 — 처음 2칸 · 「눌러서 종목을 고르세요」 [점검 55]`, checked.trim() === '2개' && hint === 2, `${checked} · ${hint}`);
@@ -428,7 +429,7 @@ try {
     // 기억된 값이 있으면 그대로
     await page.getByRole('radiogroup', { name: '보기' }).getByRole('radio', { name: '4개' }).click();
     await page.reload();
-    await page.waitForTimeout(2000);
+    await settle(page, 2000);
     const kept = await page.getByRole('radiogroup', { name: '보기' }).getByRole('radio', { checked: true }).innerText();
     check(`[157-9] ${size.width} 이 기기에 기억된 값(4개)은 그대로`, kept.trim() === '4개', kept);
     await o.ctx.close();
@@ -473,7 +474,7 @@ try {
         const s = page.getByRole('tab', { name: st, exact: true });
         if (await s.count()) {
           await s.first().click();
-          await page.waitForTimeout(1500);
+          await settle(page, 1500);
           widths.push(...(await page.evaluate(() => [...document.querySelectorAll('[data-phone-chart] [data-scroll-table]')].map((e) => Math.round(e.getBoundingClientRect().width)))));
         }
       }
@@ -482,7 +483,7 @@ try {
       // 56 — AI 분석 붙여넣기 칸 폭 전체
       await tab(page, 'AI 분석');
       await guard.step('분석 방식 보기', () => page.getByRole('button', { name: '분석 방식·프롬프트 수정 보기' }).click({ timeout: 5000 }));
-      await page.waitForTimeout(1500);
+      await settle(page, 1500);
       const ta = await rect(page, '[data-phone-chart] textarea');
       check('[157-56] 402 AI 분석 붙여넣기 칸 폭 전체(탭 내용 폭 338 · 고정 폭 320 아님) [점검 56]', Boolean(ta && ta.w >= 337), JSON.stringify(ta));
     }
@@ -490,9 +491,9 @@ try {
     await tab(page, 'AI 분석');
     const detail = page.getByRole('button', { name: /상세 캡처/ });
     if (!(await detail.count())) await page.getByRole('button', { name: '분석 방식·프롬프트 수정 보기' }).click().catch(() => {});
-    await page.waitForTimeout(1000);
+    await settle(page, 1000);
     await guard.step('상세 캡처', () => page.getByRole('button', { name: /상세 캡처/ }).first().click({ timeout: 5000 }));
-    await page.waitForTimeout(2500);
+    await settle(page, 2500);
     const dlg = await rect(page, '[role="dialog"][aria-modal="true"] > div');
     const ok54 = phone ? Boolean(dlg && Math.abs(dlg.b - size.height) <= 1 && Math.round(dlg.w) === size.width) : Boolean(dlg && dlg.w <= size.width - 48 + 1 && dlg.h <= size.height - 48 + 1);
     check(`[157-54] ${size.width} 캡처 창 = 공용 Dialog(${phone ? '폰 아래 판' : '패드 크기 제한'}) [점검 54]`, ok54, JSON.stringify(dlg));

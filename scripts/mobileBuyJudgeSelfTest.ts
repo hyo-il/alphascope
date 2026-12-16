@@ -25,6 +25,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { chasuChanged, chasuDeleted, chasuDiff, chasuEnd, chasuLabel, chasuUntracked, type Chasu } from './lib/chasuRange';
 import { stockNamesReply } from './lib/stockNamesReply';
+import { settle, until } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5197); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
@@ -98,25 +99,25 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     return r.fulfill({ status: 503, json: { error: '시험 — 없음' } });
   });
   await guard.step(`페이지 열기(${size.width}×${size.height} ${hash})`, () => page.goto(`${WEB}/${hash}`));
-  await page.waitForTimeout(o.wait ?? 3500);
+  await settle(page, o.wait ?? 3500); // 될 때까지(길어도 옛 값 — 늦게 오는 응답이 있으면 그 값을 다 기다림)
   return { page, ctx, errors };
 }
 
 const tapName = async (page: Page, name: string | RegExp) => {
   await guard.step(`누르기 ${String(name)}`, () => page.getByRole('button', { name }).first().click({ timeout: 5000 }));
-  await page.waitForTimeout(900);
+  await settle(page, 900);
 };
 const openFirstRow = async (page: Page) => {
   await guard.step('첫 줄 펼치기', () => page.locator('[data-buy-judge-table] tbody tr').first().click({ timeout: 5000 }));
-  await page.waitForTimeout(900);
+  await settle(page, 900);
 };
 const openHistory = async (page: Page) => {
   await guard.step('첫 날짜 펼치기', () => page.locator('[data-date-group] > button').first().click({ timeout: 5000 }));
-  await page.waitForTimeout(600);
+  await settle(page, 600);
   await guard.step('종목별 이유 펼치기', () => page.locator('[aria-controls="buy-judge-reasons"]').first().click({ timeout: 5000 }));
-  await page.waitForTimeout(600);
+  await settle(page, 600);
   await guard.step('첫 종목 펼치기', () => page.locator('#buy-judge-reasons button[aria-expanded]').first().click({ timeout: 5000 }));
-  await page.waitForTimeout(1200);
+  await settle(page, 1200);
 };
 
 /** 폰 카드 글 — 카드마다 [이름, 판단, 손절가, 목표가, 손익비, 비중, 참고 점수 줄] */
@@ -299,7 +300,7 @@ try {
     await card('AAPL').click();
     await page.waitForTimeout(400);
     await cardBox('AAPL').getByRole('button', { name: '목표 수익 가능성' }).click();
-    await page.waitForTimeout(800);
+    await settle(page, 800);
     const afterTarget = await card('AAPL').getAttribute('aria-expanded');
     const progressText = await cardBox('AAPL').locator('[data-card-detail]').innerText().catch(() => '');
     check('[150-5] 펼친 카드의 [목표 수익 가능성](바꿔치기 응답) — 카드가 접히지 않음 · 그 종목 하나로 분석 시작(POST 1번 · 표와 같은 몸통) · 진행 글',
@@ -307,7 +308,8 @@ try {
     // 접힌 카드의 삭제 — 펼쳐지지 않고 표와 같은 일(목록에서 그 종목만 빼고 저장)
     const nvBefore = await card('NVDA').getAttribute('aria-expanded');
     await cardBox('NVDA').getByRole('button', { name: 'NVDA 목록에서 삭제' }).click();
-    await page.waitForTimeout(1200);
+    await until(() => puts.length > 0, 1200); // 저장 요청(PUT)이 올 때까지(길어도 옛 값)
+    await settle(page, 1200);
     const sent = puts[0] ? (JSON.parse(puts[0]) as { symbols: string[] }).symbols : [];
     check('[150-5] 접힌 카드의 삭제 — 카드가 펼쳐지지 않음 · 목록에서 그 종목만 뺀 저장(PUT 1번)',
       nvBefore === 'false' && (await page.locator('[data-card-detail]').count()) <= 1 && puts.length === 1 && JSON.stringify(sent) === JSON.stringify(STATE.symbols.filter((s) => s !== 'NVDA')), `${nvBefore} · PUT ${puts.length} ${JSON.stringify(sent)}`);
@@ -315,7 +317,7 @@ try {
     await ctx.close();
     const t2 = await open(browser, PHONE, '#/swing/list', { override: (u, m, b) => (u === '/api/target-analysis' && m === 'POST' ? { json: { progress: { running: true, total: 1, done: 0, current: 'TSLA', startedAt: FIXED.toISOString(), finishedAt: null, results: [] } } } : override(u, m, b)) });
     await t2.page.locator('[data-card]').filter({ has: t2.page.getByRole('button', { name: 'TSLA 판단 자세히' }) }).getByRole('button', { name: '목표 수익 가능성' }).click();
-    await t2.page.waitForTimeout(800);
+    await settle(t2.page, 800);
     check('[150-5] 접힌 카드의 [목표 수익 가능성] — 표와 같은 일(그 종목을 펼쳐 진행을 보임 · 카드 누름으로 번지지 않음)', (await t2.page.getByRole('button', { name: 'TSLA 판단 자세히' }).getAttribute('aria-expanded')) === 'true');
     await t2.ctx.close();
   }
@@ -345,7 +347,7 @@ try {
     check('[150-7] 실패 — 오류 글 + [다시 시도](빈 목록 · 스켈레톤으로 두지 않음)', /시험 — 실패/.test(err) && hasRetry === 1 && (await f.page.locator('[data-card-skeleton]').count()) === 0, `${hasRetry} · ${err.slice(0, 80)}`);
     failNow = false;
     await retry.click();
-    await f.page.waitForTimeout(1500);
+    await settle(f.page, 1500);
     check('[150-7] [다시 시도] → 다시 받아 카드가 그려짐', (await f.page.locator('[data-card]').count()) === STATE.rows.length);
     await f.ctx.close();
   }
@@ -368,7 +370,7 @@ try {
       const { page, ctx } = await open(browser, size, '#/swing/list', { override: withRecord });
       if (phone) await page.getByRole('button', { name: 'AAPL 판단 자세히' }).click();
       else await openFirstRow(page);
-      await page.waitForTimeout(600);
+      await settle(page, 600);
       const edit = await hitOf(page, `${BODY} button:has-text("조건 바꾸기")`);
       check(`[150-8] 155줄 — ${S} 「조건 바꾸기」 글자 단추(공용 LinkButton) 누르는 칸 44`, edit.h >= 44 && edit.w >= 44, JSON.stringify(edit));
       const why = await hitOf(page, `${BODY} button:has-text("근거·위험 보기")`);
@@ -411,7 +413,7 @@ try {
     {
       const { page, ctx } = await open(browser, size, '#/swing/list', { wait: 3000 });
       await tapName(page, /종목 추가/);
-      await page.waitForTimeout(2500);
+      await settle(page, 2500);
       const dlg = page.locator(DIALOG).last();
       if (phone) {
         const g = await dlg.evaluate((d) => {
@@ -440,7 +442,7 @@ try {
     const phone = size === PHONE;
     const scenes: { name: string; hash: string; scope: string; act?: (p: Page) => Promise<void>; override?: Override }[] = [
       { name: '판단 처음', hash: '#/swing/list', scope: BODY },
-      { name: '판단 펼침(결과 있음)', hash: '#/swing/list', scope: BODY, override: withRecord, act: async (p) => { if (phone) await p.getByRole('button', { name: 'AAPL 판단 자세히' }).click(); else await openFirstRow(p); await p.waitForTimeout(600); } },
+      { name: '판단 펼침(결과 있음)', hash: '#/swing/list', scope: BODY, override: withRecord, act: async (p) => { if (phone) await p.getByRole('button', { name: 'AAPL 판단 자세히' }).click(); else await openFirstRow(p); await settle(p, 600); } },
       { name: '판단 기록 펼침', hash: '#/swing/history', scope: BODY, act: openHistory },
       { name: '목표 바꾸기 창', hash: '#/swing/list', scope: DIALOG, act: async (p) => { if (phone) await p.getByRole('button', { name: 'AAPL 판단 자세히' }).click(); else await openFirstRow(p); await tapName(p, '조건 바꾸기'); } },
     ];
