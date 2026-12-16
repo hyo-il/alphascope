@@ -339,7 +339,9 @@ try {
         gap: Math.round(q('icon-b').getBoundingClientRect().left - q('icon-a').getBoundingClientRect().right),
       };
     });
-    check(`[147-5] ${tag} 보이는 단추 크기 그대로(sm 28 · md 32 · 아이콘 28 · 24 · 묶음 32)`, vis.btnSm === 28 && vis.btnMd === 32 && vis.icon === '28x28' && vis.iconSm === '24x24' && vis.seg === 32, JSON.stringify(vis));
+    // v2.94.0 공통 9-1 — 보이는 크기: 작은 28 · 보통 32 · 아이콘 32(폰 모양 44) · 보기 바꾸기 28(누르는 자리만 44)
+    const iconWant = tag === '402' ? '44x44' : '32x32';
+    check(`[147-5] ${tag} 보이는 단추 크기 = 단추 종류(sm 28 · md 32 · 아이콘 ${iconWant} · 보기 바꾸기 28)`, vis.btnSm === 28 && vis.btnMd === 32 && vis.icon === iconWant && vis.iconSm === iconWant && vis.seg === 28, JSON.stringify(vis));
     check(`[147-5] ${tag} 입력 칸 · 숫자 칸 · 드롭다운 높이 44 · 글 16`, vis.input === '44/16px' && vis.number === '44/16px' && vis.select === '44/16px', JSON.stringify(vis));
     check(`[147-5] ${tag} 목록 줄 · 표 줄 높이 44`, vis.listRow === 44 && vis.tableRow === 44, JSON.stringify(vis));
     const a = await hitArea(page, '[data-testid="icon-a"]');

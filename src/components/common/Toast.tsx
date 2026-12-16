@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 import { useUiStore, type ToastItem, type ToastType } from '../../store/uiStore';
 import { ICON } from '../ui/icon';
@@ -65,16 +65,55 @@ const TOAST_MAX_SHOWN = 5;
 
 /**
  * 앱 공통 알림 (브라우저 alert 대체) — **아래 가운데**(테마 10절 틀 5: PC 아래 32 · 폰 아래 안전 여백 위 16)에 쌓이고 새 것이 맨 아래.
- * 확인 클릭이 필요 없는 소식은 3초 뒤 스스로 사라지고, 오류는 [×] 로 닫을 때까지 남는다.
+ * 확인 클릭이 필요 없는 소식은 3초 뒤 스스로 사라지고, 오류는 [×] 로 닫을 때까지 남는다. 창 아래 단추 줄이 있으면 그 위로 비켜 선다.
  */
+/** 창 아래 단추 줄(`ui/Dialog` 의 `data-dialog-foot`)과 알림 사이 틈 */
+const FOOT_GAP = 8;
+
+/**
+ * 열린 창의 아래 단추 줄 윗변에서 화면 아래까지(px) — 알림이 [취소] · [저장] 을 덮지 않게 그 위로 비켜 선다(오류 알림은 닫을 때까지 남아서 · v2.94.0).
+ * 창이 없으면 0(기본 자리).
+ */
+function useDialogFootLift(active: boolean): number {
+  const [lift, setLift] = useState(0);
+  useLayoutEffect(() => {
+    if (!active) return;
+    const measure = () => {
+      let top = Infinity;
+      for (const f of document.querySelectorAll<HTMLElement>('[data-dialog-foot]')) {
+        const r = f.getBoundingClientRect();
+        if (r.height > 0 && r.bottom > window.innerHeight / 2) top = Math.min(top, r.top);
+      }
+      const next = top === Infinity ? 0 : Math.max(0, Math.round(window.innerHeight - top + FOOT_GAP));
+      setLift((v) => (v === next ? v : next));
+    };
+    measure();
+    const mo = new MutationObserver(measure);
+    mo.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', measure);
+    // 폰 아래 판은 아래에서 올라온다 — 움직임이 끝난 자리로 다시 잰다(DOM 바뀜 없이 자리만 바뀜)
+    document.addEventListener('transitionend', measure, true);
+    document.addEventListener('animationend', measure, true);
+    return () => {
+      mo.disconnect();
+      window.removeEventListener('resize', measure);
+      document.removeEventListener('transitionend', measure, true);
+      document.removeEventListener('animationend', measure, true);
+    };
+  }, [active]);
+  return active ? lift : 0;
+}
+
 export default function ToastHost() {
   const toasts = useUiStore((s) => s.toasts);
+  const lift = useDialogFootLift(toasts.length > 0);
   if (!toasts.length) return null;
   const shown = toasts.slice(-TOAST_MAX_SHOWN);
 
   return (
     <div
       className="pointer-events-none fixed inset-x-0 bottom-8 z-[110] flex flex-col items-center gap-2 px-4 phone:bottom-[calc(env(safe-area-inset-bottom)+16px)]"
+      style={lift ? { bottom: lift } : undefined}
       data-toast-host
     >
       {shown.map((item) => (
