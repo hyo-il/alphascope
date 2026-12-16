@@ -13,3 +13,5 @@ __pycache__/
 *.pyc
 reports/
 db/backup/
+# 시험이 잠깐 만드는 가짜 화면 파일(design:lint 시험 — 끝나면 지움)
+/.lint-fake-*/

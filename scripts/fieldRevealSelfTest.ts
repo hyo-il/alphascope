@@ -48,7 +48,8 @@ const noComments = (t: string) => t.split('\n').filter((l) => !/^\s*(\*|\/\/|\/\
 {
   const now = lint({});
   check('[141-4] design:lint 지금 코드 0개', now.status === 0, (now.stdout ?? '').slice(-400));
-  const fake = path.join(root, 'scripts', '.lint-fake-141', 'Red.tsx');
+  // 가짜 화면 파일은 저장소 맨 위의 따로 만든 폴더(.gitignore `/.lint-fake-*/`)에 — `scripts/` 안에 두면 함께 도는 시험(deploy · removal · tossguard 등)이 훑다가 지워진 파일을 만난다(v2.93.3)
+  const fake = path.join(fs.mkdtempSync(path.join(root, '.lint-fake-141-')), 'Red.tsx');
   try {
     fs.mkdirSync(path.dirname(fake), { recursive: true });
     // 글자를 이어 붙여 이 시험 파일 자체는 검사에 걸리지 않게(scripts/ 는 화면 검사 대상이 아니지만 같은 모양으로)
@@ -56,7 +57,7 @@ const noComments = (t: string) => t.split('\n').filter((l) => !/^\s*(\*|\/\/|\/\
     fs.writeFileSync(
       fake,
       [
-        "import { Input } from '../../src/components/ui';",
+        "import { Input } from '../src/components/ui';",
         'export function Red({ bad }: { bad: boolean }) {',
         '  return (',
         '    <div className="space-y-2">',

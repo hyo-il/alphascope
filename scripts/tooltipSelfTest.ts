@@ -285,13 +285,13 @@ check(
 
 // ── [128-6] design:lint — 툴팁용 title 하나 더하면 · 정해진 밖 크기면 실패(시험용 가짜 파일 · 끝나면 지운다 · 커밋 안 함) ──
 {
-  const dir = path.join(root, 'scripts', '.lint-fake-128');
+  // 가짜 화면 파일은 저장소 맨 위의 따로 만든 폴더(.gitignore `/.lint-fake-*/`)에 — `scripts/` 안에 두면 함께 도는 시험(deploy · removal · tossguard 등)이 훑다가 지워진 파일을 만난다(v2.93.3)
+  const dir = fs.mkdtempSync(path.join(root, '.lint-fake-128-'));
   const bad = path.join(dir, 'bad.tsx');
   const good = path.join(dir, 'good.tsx');
   const lint = (file: string) => spawnSync(process.execPath, [path.join(root, 'node_modules/tsx/dist/cli.mjs'), 'scripts/designLint.ts'], { cwd: root, env: { ...process.env, DESIGN_LINT_EXTRA: file }, encoding: 'utf8' });
   try {
-    fs.mkdirSync(dir, { recursive: true });
-    const head = "import { X } from 'lucide-react';\nimport { IconButton } from '../../src/components/ui';\n";
+    const head = "import { X } from 'lucide-react';\nimport { IconButton } from '../src/components/ui';\n";
     fs.writeFileSync(bad, `${head}export function Bad() {\n  return (\n    <div>\n      <span title="가짜 툴팁">a</span>\n      <IconButton icon={X} label="x" size={'lg' as 'md'} />\n      <IconButton icon={X} label="y" className="h-9 w-9" />\n    </div>\n  );\n}\n`);
     fs.writeFileSync(good, `${head}export function Good() {\n  return (\n    <div>\n      <span data-tip="앱 툴팁">a</span>\n      <IconButton icon={X} label="x" size="sm" />\n      <IconButton icon={X} label="y" className="ml-auto" />\n    </div>\n  );\n}\n`);
     const b = lint(bad);

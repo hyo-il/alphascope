@@ -36,7 +36,8 @@ function check(name: string, ok: boolean, detail = '') {
   else fail++;
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? ` — ${detail}` : ''}`);
 }
-const run = (command: string) => spawnSync('bash', [HOOK], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), encoding: 'utf8' });
+// 「캡처 안 돎」 가짜 프로세스 목록으로 — 진짜 목록을 읽으면 함께 도는 브라우저 시험(v2.93.3 함께 돌리기) 때문에 읽기 아닌 명령이 막힌다
+const run = (command: string) => spawnSync('bash', [HOOK], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), encoding: 'utf8', env: { ...process.env, ALPHASCOPE_HOOK_TEST: '1', ALPHASCOPE_CAPTURE_PROCS: '' } });
 
 /** 막을 명령 — 검사 · 시험 · 빌드 출력을 파이프로 자름 */
 const BLOCK = [

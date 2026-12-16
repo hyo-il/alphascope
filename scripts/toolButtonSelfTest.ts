@@ -53,7 +53,8 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
   check('[130-1] [130-3] design:lint 지금 코드 0개(시험 찾는 방법 · 음수 여백 포함)', now.status === 0, (now.stdout ?? '').slice(-500));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'alphascope-lint-130-'));
   const fakeScript = path.join(dir, 'fakeFind.ts');
-  const fakeScreen = path.join(root, 'scripts', '.lint-fake-130', 'Neg.tsx');
+  // 가짜 화면 파일은 저장소 맨 위의 따로 만든 폴더(.gitignore `/.lint-fake-*/`)에 — `scripts/` 안에 두면 함께 도는 시험(deploy · removal · tossguard 등)이 훑다가 지워진 파일을 만난다(v2.93.3)
+  const fakeScreen = path.join(fs.mkdtempSync(path.join(root, '.lint-fake-130-')), 'Neg.tsx');
   try {
     // 툴팁 글로 찾는 줄 셋(속성 · 다른 속성 · getByTitle) — 글자를 이어 붙여 이 파일 자체는 검사에 걸리지 않게
     const q = (attr: string) => `await page.locator('[${attr}` + `="설정"]').click();`;
