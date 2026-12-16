@@ -300,7 +300,6 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
           {/* 보기 고르기 — 맨 위 오른쪽(사용자 결정). 계좌가 없거나 목록을 불러오지 못한 화면에서는 숨긴다 */}
           {accountsView.view && (overview.items?.length ?? 0) > 0 && (
             <Segmented
-              size="sm"
               label="계좌 보기"
               value={accountsView.view}
               onChange={(v) => void accountsView.change(v)}

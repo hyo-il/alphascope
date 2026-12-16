@@ -26,7 +26,6 @@ export default function ListRemoveButton({
 }) {
   return (
     <IconButton
-      size="sm"
       icon={X}
       onClick={(e) => {
         e.stopPropagation();

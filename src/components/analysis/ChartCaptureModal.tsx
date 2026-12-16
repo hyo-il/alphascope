@@ -378,7 +378,6 @@ export default function ChartCaptureModal({
               */}
               <Segmented
                 label="해상도"
-                size="sm"
                 value={quality}
                 onChange={setQuality}
                 options={[

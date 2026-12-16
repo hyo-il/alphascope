@@ -7,7 +7,7 @@ import { SkeletonList } from './SkeletonLoader';
 import { Button, ListRemoveButton, RemoveAllButton, Tabs } from '../ui';
 import Dialog, { DialogCancel } from '../ui/Dialog';
 import { ICON_SM } from '../ui/icon';
-import { CONTROL_H, LIST_ROW, TOUCH_FIELD_H, TOUCH_FIELD_TEXT, TOUCH_LIST_ROW, TOUCH_SIDE_GAP } from '../ui/tokens';
+import { FIELD_H, LIST_ROW, TOUCH_FIELD_TEXT, TOUCH_LIST_ROW, TOUCH_SIDE_GAP } from '../ui/tokens';
 import { useBacktestUniverse } from '../../hooks/useBacktest';
 import { useWatchlist } from '../../hooks/useWatchlist';
 import { useStockNames } from '../../hooks/useStockNames';
@@ -317,7 +317,7 @@ function CatalogPickerDialog({
         )}
         {leftTab === 'list' && (
           <>
-        <label className={`flex items-center gap-2 rounded-md bg-bg-tertiary px-2 ${CONTROL_H.md} ${TOUCH_FIELD_H} phone:shrink-0`}>
+        <label data-size="field" className={`flex items-center gap-2 rounded-md bg-bg-tertiary px-2 ${FIELD_H} phone:shrink-0`}>
           <Search {...ICON_SM} className="shrink-0 text-text-muted" aria-hidden />
           {/* design-lint-ignore: 아이콘과 한 상자인 검색칸 — 바깥 상자가 입력칸 모양(높이·바탕)을 맡는다 */}
           <input

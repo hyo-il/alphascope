@@ -244,7 +244,7 @@ export default function SideNav({
           >
             <LogoMark size={22} />
           </button>
-          <IconButton size="sm" icon={ChevronRight} label="메뉴 펼치기" onClick={() => setCollapsed(false)} />
+          <IconButton icon={ChevronRight} label="메뉴 펼치기" onClick={() => setCollapsed(false)} />
         </div>
         )}
 
@@ -310,7 +310,7 @@ export default function SideNav({
     );
   }
 
-  return expandedNav('flex w-[156px] shrink-0 flex-col border-r border-border bg-bg-secondary', <IconButton size="sm" icon={ChevronLeft} label="메뉴 접기" onClick={() => setCollapsed(true)} />);
+  return expandedNav('flex w-[156px] shrink-0 flex-col border-r border-border bg-bg-secondary', <IconButton icon={ChevronLeft} label="메뉴 접기" onClick={() => setCollapsed(true)} />);
 
   /** 펼친 메뉴 — 큰 화면 왼쪽 156 메뉴와 패드 덮개 메뉴가 같은 것(머리 오른쪽 단추만 다름: 접기 · 닫기) */
   /** `touchRows` = 패드 덮개 메뉴 — 줄 · 머리 높이 44(테마 6절). 1280 이상 왼쪽 메뉴는 그대로 */

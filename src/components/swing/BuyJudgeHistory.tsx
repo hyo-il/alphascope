@@ -268,7 +268,6 @@ export default function BuyJudgeHistory() {
           <span className="ml-auto flex shrink-0 items-center gap-2">
             <Segmented
               label="삭제할 범위"
-              size="sm"
               value={scope}
               onChange={setScope}
               options={[

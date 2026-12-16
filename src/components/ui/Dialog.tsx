@@ -375,7 +375,7 @@ export default function Dialog({
           {titleAside != null && <span className="min-w-0 text-caption text-text-muted">{titleAside}</span>}
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {headerRight}
-            {onClose && <IconButton icon={X} label="닫기" size="sm" onClick={requestClose} />}
+            {onClose && <IconButton icon={X} label="닫기" onClick={requestClose} />}
           </div>
         </div>
         <div className={`min-h-0 flex-1 overflow-y-auto ${bodyClassName}`}>{children}</div>

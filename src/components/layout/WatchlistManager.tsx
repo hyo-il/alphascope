@@ -241,7 +241,7 @@ export default function WatchlistManager({
                     className={`border-b border-border/70 ${dropFolderId === f.id ? 'bg-accent/15 ring-1 ring-accent' : ''}`}
                   >
                     {renaming === f.id ? (
-                      <Input size="sm"
+                      <Input
                         autoFocus
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
@@ -305,7 +305,6 @@ export default function WatchlistManager({
                         */}
                         {!isDefault && (
                           <IconButton
-                            size="sm"
                             icon={Pencil}
                             label="이름 바꾸기"
                             onClick={() => {
@@ -317,7 +316,6 @@ export default function WatchlistManager({
                         )}
                         {!isDefault && (
                           <IconButton
-                            size="sm"
                             icon={Trash2}
                             label="폴더 삭제 (종목은 폴더 밖으로)"
                             aria-label={`${f.name} 폴더 삭제`}

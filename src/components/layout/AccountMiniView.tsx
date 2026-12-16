@@ -109,7 +109,7 @@ export default function AccountMiniView({
               그래서 상태를 **글자 기호**로 앞에 붙인다 — 드롭다운을 펼치면 어느 계좌가
               돌고 있는지 한눈에 보인다. 모르는 계좌(조회 전)는 기호 없이 이름만 나온다.
             */}
-            <Select size="sm"
+            <Select
               value={selectedId ?? ''}
               onChange={(e) => changeAccount(Number(e.target.value))}
               aria-label="모의투자 계좌 선택"

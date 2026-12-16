@@ -146,7 +146,6 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
       <header className={`mb-2 flex shrink-0 flex-wrap items-center ${touch ? 'gap-x-2 gap-y-6' : 'gap-2'}`}>
         <Segmented
           label="시장"
-          size="sm"
           value={market}
           onChange={setMarket}
           options={[
@@ -154,7 +153,7 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
             { value: 'kr', label: '국내' },
           ]}
         />
-        <Segmented label="순위 종류" size="sm" value={kind} onChange={setKind} options={LIVE_RANKING_KINDS.map((k) => ({ value: k.id, label: k.label }))} />
+        <Segmented label="순위 종류" value={kind} onChange={setKind} options={LIVE_RANKING_KINDS.map((k) => ({ value: k.id, label: k.label }))} />
         {data && (
           <span className="flex items-center gap-1 text-caption text-text-muted">
             {data.rankedAt
@@ -244,7 +243,6 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
                     <td className="text-center">
                       {/* 담긴 별은 누를 것이 없다 — disabled(흐리게) 대신 aria-disabled 로 둔다(채운 노랑 별을 흐리지 않게) */}
                       <IconButton
-                        size="sm"
                         icon={starIconOf(watched)}
                         label={watched ? '관심 종목' : '관심 목록에 추가'}
                         aria-label={watched ? `${row.symbol} 관심 종목` : `${row.symbol} 관심 목록에 추가`}

@@ -117,6 +117,30 @@
   --size-popup-wide: 880px;
   --size-popup-large: 90vw;
   --size-popup-full: 100vw;
+  /*
+   * 단추 종류 여섯(v2.94.0 · 공통 `공통_화면부품.md` 9-1 · 사용자 결정 2026-12-15 · PC 포함 2026-12-16) — 종류마다 높이 하나 · 화면 코드는 이 이름만(`ui/tokens.ts` 「단추 크기」).
+   * 큰 단추 44 · 보통 32 · 작은 28 · 아이콘 32(폰 44) · 보기 바꾸기 28 · 입력 칸 · 드롭다운 · 폼 고르기 32(손가락 화면 44). 폰 · 손가락 값은 아래 :root 에서 바꾼다.
+   * 보이는 높이가 44 보다 낮은 단추는 손가락 화면에서 **누르는 자리만** 44(`touch-hit`).
+   */
+  --size-button-lg: 44px;
+  --size-button: 32px;
+  --size-button-sm: 28px;
+  --size-icon-button: 32px;
+  --size-view-pick: 28px;
+  --size-field: 32px;
+  /* 떠 있는 것(알림 한 줄 · 끌어서 잡은 줄)의 그림자 — 테마 10절 */
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.6);
+}
+/*
+ * 단추 크기 — 폰 · 손가락 화면 값(9-1 「휴대폰」 칸). 아이콘 단추는 폰 모양에서 보이는 크기 44 · 입력 칸 · 드롭다운 · 폼 고르기는 손가락 화면에서 44(v2.74.0 그대로 — 패드 손가락 포함).
+ */
+:root {
+  @variant phone {
+    --size-icon-button: 44px;
+  }
+  @variant touch {
+    --size-field: 44px;
+  }
 }
 
 /*

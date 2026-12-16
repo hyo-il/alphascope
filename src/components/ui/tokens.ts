@@ -1,29 +1,31 @@
 /**
  * 디자인 기준표의 크기 값 — 한 곳. 글자 크기·색은 `index.css` 의 `@theme`, **높이·폭**은 여기다.
- * **조작 부품 높이는 이 이름 하나**(`CONTROL_H`) — 버튼 · 묶음 버튼 · 입력칸 · 드롭박스 · 아이콘 버튼이 모두 여기서 높이를 받는다
- * (다른 파일에 높이 숫자를 따로 적지 않는다 — 같은 줄에 섞여도 높이가 갈리지 않게):
- *   `md` 32px 기본 · `sm` 28px **도구 줄**(= 아이콘 버튼 md · 버튼 sm · 묶음 버튼 sm · 입력칸 sm) · `xs` 24px **표 안**(= 아이콘 버튼 sm).
- * ⚠️ Tailwind 는 소스의 글자 그대로를 찾아 클래스를 만든다 — 클래스 이름 자체(`h-7` 등)는 여기 통째로 적고, 다른 정의는 이 값을 가져다 쓴다.
+ * **단추 크기는 공통 여섯 가지**(v2.94.0 · `공통_화면부품.md` 9-1 · 값은 `index.css` `--size-button*` · `--size-icon-button` · `--size-view-pick` · `--size-field` 한 곳).
+ * 부품(`Button` · `IconButton` · `Segmented` · `Input` · `Select` · `NumberField`)만 아래 이름을 쓴다 — 화면 코드에 단추 · 입력 칸 높이 숫자를 적지 않는다(`design:lint` 「단추 높이 숫자」).
+ * ⚠️ Tailwind 는 소스의 글자 그대로를 찾아 클래스를 만든다 — 클래스 이름 자체는 여기 통째로 적는다.
  */
-export const CONTROL_H = { md: 'h-8', sm: 'h-7', xs: 'h-6' } as const;
+/** 글 단추(`Button`) — 큰 44(화면 하나에 하나뿐인 주 동작) · 보통 32 · 작은 28 */
+export const BUTTON_H = { lg: 'h-(--size-button-lg)', md: 'h-(--size-button)', sm: 'h-(--size-button-sm)' } as const;
+export type ButtonSize = keyof typeof BUTTON_H;
+/** 아이콘 단추(`IconButton`) — 32 × 32 · 폰 모양 44 × 44 · 아이콘 16 */
+export const ICON_BUTTON_SIZE = 'h-(--size-icon-button) w-(--size-icon-button)';
+/** 보기 바꾸기(여럿 중 하나 고르기 · `Segmented kind="view"`) — 28 */
+export const VIEW_PICK_H = 'h-(--size-view-pick)';
+/** 입력 칸 · 드롭다운 · 폼 고르기(`Input` · `Select` · `NumberField` · `Segmented kind="field"`) — 32 · 손가락 화면 44 */
+export const FIELD_H = 'h-(--size-field)';
+/** 재는 이름(`data-size` — 단추 크기 시험 `buttonsize:test` 가 종류마다 높이를 잰다) */
+export type SizeKind = 'button-lg' | 'button' | 'button-sm' | 'icon-button' | 'view-pick' | 'field';
 /**
  * 손가락 화면(v2.74.0 · 테마 6절 · `touch:` = `pointer: coarse` · 폭과 상관없음) — 보이는 크기는 그대로, **누르는 칸**만 키운다.
  * - `TOUCH_MIN` 44 — 누르는 칸 최소(px). 공용 단추 · 묶음 단추 · 아이콘 단추 · 탭 · 체크 · [ⓘ] 은 `TOUCH_HIT`(`index.css` `touch-hit` — 보이지 않는 바깥 칸).
  * - `TOUCH_HIT_GAP` — 아이콘 단추끼리 바로 붙어 있으면 사이를 넓힌다(누르는 칸이 서로 겹치지 않게).
- * - `TOUCH_FIELD` — 입력 칸 · 드롭박스는 높이 44 · 글 16(사파리는 16 보다 작은 입력 글을 누르면 화면을 확대한다 — 입력 칸 글만 글자 4단계 예외).
+ * - `TOUCH_FIELD_TEXT` — 입력 칸 · 드롭박스 글 16(사파리는 16 보다 작은 입력 글을 누르면 화면을 확대한다 — 입력 칸 글만 글자 4단계 예외) · 높이 44 는 `--size-field`(`index.css`).
  * - 목록 줄(`LIST_ROW`) · 표 줄(`LIST_TABLE_ROW`)은 44 — 각 이름에 함께 적었다. 표 머리 줄은 그대로.
  */
 export const TOUCH_MIN = 44;
 export const TOUCH_HIT = 'touch-hit';
 export const TOUCH_HIT_GAP = 'touch-hit-gap';
-export const TOUCH_FIELD_H = 'touch:h-11';
 export const TOUCH_FIELD_TEXT = 'touch:text-sm';
-export const TOUCH_FIELD = `${TOUCH_FIELD_H} ${TOUCH_FIELD_TEXT}`;
-/** 버튼 · 입력칸 · 드롭박스 · 묶음 버튼의 크기(2가지) — `xs` 는 아이콘 버튼 sm 전용 */
-export type ControlSize = 'md' | 'sm';
-
-/** 묶음 버튼(Segmented) 안 칸 높이 — 바깥 틀 p-0.5(2px) 안이라 한 단계 아래(md 틀 32 → 칸 28 · sm 틀 28 → 칸 24) */
-export const SEGMENT_H = { md: CONTROL_H.sm, sm: CONTROL_H.xs } as const;
 
 /**
  * 폼 줄(`FormRow`)의 이름 칸·값 칸 폭 — **같은 묶음은 같은 폭**이라 입력칸의 왼쪽·오른쪽 끝이 맞는다(사용자: "끝부분이 맞아떨어져야 깔끔").
@@ -123,8 +125,7 @@ export const ORDER_TRAIL_W = 'w-[4.5rem]';
 /** 빠른주문 — 입력칸 아래 줄(프리셋 버튼)을 입력칸 왼쪽 끝에서 시작하게: `ORDER_LABEL_W`(2rem) + 간격(0.375rem) */
 export const ORDER_INDENT = 'pl-[2.375rem]';
 /**
- * 주 단추 바탕(테마 9-1 R1 — 모든 화면 · 모든 크기에서 하나) — 진한 파랑 + 흰 글. `Button` 의 `primary` 와,
- * 크기가 공용 단추와 달라 직접 그리는 주 단추(종목 검색 [조회])가 함께 쓴다. 밝은 파랑 `bg-accent` 는 단추 바탕에 쓰지 않는다(`design:lint`).
+ * 주 단추 바탕(테마 9-1 R1 — 모든 화면 · 모든 크기에서 하나) — 진한 파랑 + 흰 글. `Button` 의 `primary` 가 쓴다. 밝은 파랑 `bg-accent` 는 단추 바탕에 쓰지 않는다(`design:lint`).
  */
 export const PRIMARY_BUTTON_COLOR = 'bg-accent-button text-white hover:bg-accent-button-hover active:bg-accent-button-hover';
 /**
@@ -184,13 +185,6 @@ export const TOOLTIP_EDGE = 8;
 export const TOOLTIP_BOX = 'fixed z-[120] w-max rounded-lg border border-border bg-bg-elevated px-2.5 py-1.5 text-xs leading-relaxed whitespace-pre-line text-text-primary shadow-lg';
 
 /**
- * 아이콘 버튼(`ui/IconButton`) 크기 — **두 가지만**(사용자 결정 2026-11-10 · 다른 크기 금지 · `design:lint`).
- * `md` 도구 줄 = 28px 상자(`CONTROL_H.sm` — 버튼 sm · 묶음 버튼 sm 과 같은 줄 높이) · 16px 아이콘 / `sm` 표 안 = 24px 상자(`CONTROL_H.xs`) · 14px 아이콘.
- */
-export const ICON_BUTTON_BOX = { md: `${CONTROL_H.sm} w-7`, sm: `${CONTROL_H.xs} w-6` } as const; // 높이는 CONTROL_H(도구 줄 · 표 안) — 폭만 여기
-export type IconButtonSize = keyof typeof ICON_BUTTON_BOX;
-
-/**
  * 폰 창(아래에서 올라오는 판 · v2.74.0 · 테마 3-5 — `ui/Dialog`) — 최대 높이 = 보이는 높이 − 64(`100dvh` — 키보드가 올라오면 판도 준다).
  * 손잡이 · 머리를 `DIALOG_SWIPE_CLOSE_PX` 넘게 아래로 밀면 닫는다(그보다 짧으면 제자리).
  */
@@ -225,13 +219,11 @@ export const TOUCH_FIELD_INNER = 'touch:-my-px touch:h-[calc(100%+2px)]';
  * 고르기 칩(v2.76.0 · `ui/Chip` — 하나를 고르는 작은 글자 단추: 초기 자금 · 거래 거르기 · 성과 기간 · 계좌 아래 탭).
  * 크기는 쓰던 모양 그대로(1280 이상 그대로) — xs 22 · sm · md 26 · tab(px 10). 손가락 화면 누르는 칸 44 는 `TOUCH_HIT`.
  */
-export const CHIP_SIZE = { xs: 'px-2 py-0.5 text-caption', sm: 'px-2 py-1 text-caption', md: 'px-2 py-1 text-xs', tab: 'px-2.5 py-1 text-xs', /** 폰 차트 주기 칩 32(테마 5-2) */ lg: `${CONTROL_H.md} shrink-0 whitespace-nowrap px-3 text-xs` } as const;
+export const CHIP_SIZE = { xs: 'px-2 py-0.5 text-caption', sm: 'px-2 py-1 text-caption', md: 'px-2 py-1 text-xs', tab: 'px-2.5 py-1 text-xs', /** 폰 차트 주기 칩 32(테마 5-2) */ lg: `${BUTTON_H.md} shrink-0 whitespace-nowrap px-3 text-xs` } as const;
 /** 손가락 화면에서 위 탭 줄 바로 밑에 붙은 단추 줄의 위아래 안 여백(누르는 칸이 위 탭과 겹치지 않게) */
 export const TOUCH_BAR_PAD = 'touch:py-3';
 /** 손가락 화면 표 줄 44(v2.76.0) — 높이를 `LIST_TABLE_ROW` 로 정하지 않은 표에서 줄 안 단추(종목 이름)의 누르는 칸 44 가 위아래 줄끼리 겹치지 않게 · 마우스 화면 그대로 */
 export const TOUCH_TABLE_ROW = 'touch:h-11';
-/** 입력 칸 · 드롭박스 옆 아이콘 단추(v2.77.0 규칙 고르기 [조건 보기]) — 손가락 화면은 칸(`TOUCH_FIELD` 44)과 같은 높이 · 폭 44(같은 줄 높이) */
-export const TOUCH_FIELD_SIDE = 'touch:h-11 touch:w-11';
 /** 줄 단추 바로 옆 아이콘 단추(v2.77.0 종목 추가 창 「직접 추가」 줄 삭제) — 손가락 화면은 사이 12(아이콘 단추 바깥 칸 10 + 여유 — 누르는 칸 겹침 0) */
 export const TOUCH_SIDE_GAP = 'touch:gap-x-3';
 /**

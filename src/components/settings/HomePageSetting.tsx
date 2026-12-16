@@ -39,6 +39,7 @@ export default function HomePageSetting() {
         <div className="flex items-center gap-2">
           <Segmented
             label="홈 화면"
+            kind="field"
             value={value}
             onChange={(v) => void change(v)}
             options={HOME_PAGES.map((id) => ({ value: id, label: pageMeta(id)!.label, disabled: saving != null }))}

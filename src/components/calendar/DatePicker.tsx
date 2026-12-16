@@ -47,13 +47,13 @@ export default function DatePicker({
   return (
     <Popover anchorRef={anchorRef} onClose={onClose} width={touch ? DATE_PICKER_TOUCH_W : DATE_PICKER_W} label="날짜 고르기">
       <div className="mb-2 flex items-center justify-center gap-1">
-        <IconButton icon={ChevronsLeft} label="1년 전" size="sm" onClick={() => move(-12)} />
-        <IconButton icon={ChevronLeft} label="이전 달" size="sm" onClick={() => move(-1)} />
+        <IconButton icon={ChevronsLeft} label="1년 전" onClick={() => move(-12)} />
+        <IconButton icon={ChevronLeft} label="이전 달" onClick={() => move(-1)} />
         <span className="w-28 text-center text-xs font-medium tabular-nums text-text-primary">
           {view.y}년 {view.m}월
         </span>
-        <IconButton icon={ChevronRight} label="다음 달" size="sm" onClick={() => move(1)} />
-        <IconButton icon={ChevronsRight} label="1년 뒤" size="sm" onClick={() => move(12)} />
+        <IconButton icon={ChevronRight} label="다음 달" onClick={() => move(1)} />
+        <IconButton icon={ChevronsRight} label="1년 뒤" onClick={() => move(12)} />
       </div>
       <div className="grid grid-cols-7 gap-0.5 text-center text-caption">
         {WEEKDAYS.map((w) => (

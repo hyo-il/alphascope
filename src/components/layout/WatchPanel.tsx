@@ -1,7 +1,7 @@
 import { confirmClearRecent } from '../common/confirmClearRecent';
 import { ICON_LG, ICON_SM } from '../ui/icon';
 import { IconButton, ListRemoveButton, RemoveAllButton } from '../ui';
-import { ICON_BUTTON_BOX } from '../ui/tokens';
+import { ICON_BUTTON_SIZE } from '../ui/tokens';
 import { Check, ChevronLeft, ChevronRight, Clock, Settings, Star, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import SymbolSearch from '../common/SymbolSearch';
@@ -193,11 +193,11 @@ export default function WatchPanel({
         {/* 톱니는 관심 탭에만 — 다른 탭에서는 같은 폭의 빈 자리(보이지 않음 · 누를 수 없음 · 화면 읽기에 안 읽힘)를 두어 탭 줄이 옆으로 움직이지 않게 */}
         {tab === 'watch' ? (
           // 옆 판은 탭과 톱니 사이 12 · 오른쪽 끝 8 — 톱니 누르는 칸 44 가 탭 · 판 끝과 겹치지 않게
-          <IconButton size="md" icon={Settings} label="관심 목록 관리 (폴더·순서)" onClick={() => setManaging(true)} className={inSheet ? 'ml-3 mr-2' : ''} />
+          <IconButton icon={Settings} label="관심 목록 관리 (폴더·순서)" onClick={() => setManaging(true)} className={inSheet ? 'ml-3 mr-2' : ''} />
         ) : (
-          <span aria-hidden="true" data-testid="watch-gear-slot" className={`shrink-0 ${ICON_BUTTON_BOX.md} ${inSheet ? 'ml-3 mr-2' : ''}`} />
+          <span aria-hidden="true" data-testid="watch-gear-slot" className={`shrink-0 ${ICON_BUTTON_SIZE} ${inSheet ? 'ml-3 mr-2' : ''}`} />
         )}
-        {!inSheet && <IconButton size="sm" icon={ChevronRight} label="접기" aria-label="관심 목록 패널 접기" onClick={onToggleCollapse} className="mr-1" />}
+        {!inSheet && <IconButton icon={ChevronRight} label="접기" aria-label="관심 목록 패널 접기" onClick={onToggleCollapse} className="mr-1" />}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">

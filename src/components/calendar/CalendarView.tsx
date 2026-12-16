@@ -362,7 +362,7 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
         <PageTitle className="text-base font-semibold text-text-primary">증시 일정</PageTitle>
         <header className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 touch:gap-3">
-            <IconButton icon={ChevronLeft} label="이전 달" size="sm" onClick={() => move(-1)} />
+            <IconButton icon={ChevronLeft} label="이전 달" onClick={() => move(-1)} />
             {/* 제목 = 날짜 고르기 창 버튼 */}
             <Button variant="secondary" size="sm"
               ref={titleRef}
@@ -373,7 +373,7 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
               className="w-24">
               {month.y}년 {month.m}월
             </Button>
-            <IconButton icon={ChevronRight} label="다음 달" size="sm" onClick={() => move(1)} />
+            <IconButton icon={ChevronRight} label="다음 달" onClick={() => move(1)} />
             <Button variant="secondary" size="sm"
               onClick={() => {
                 setMonth({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) });

@@ -74,7 +74,7 @@ export default function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
 
         {error && <p data-tone="invalid" className="mt-2 text-xs leading-relaxed text-danger">{error}</p>}
 
-        <Button busy={busy} variant="primary" size="md"
+        <Button busy={busy} variant="primary" size="lg"
           type="submit"
           disabled={busy || !password}
           className="mt-4 w-full">

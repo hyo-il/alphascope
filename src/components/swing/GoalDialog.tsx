@@ -54,7 +54,6 @@ export default function GoalDialog({ goal, onSave, onClose }: { goal: SwingGoal;
           <div className="flex flex-wrap items-center gap-2">
             <Segmented
               label="목표 수익률"
-              size="sm"
               value={targetIsChoice ? String(draft.targetPct) : 'custom'}
               onChange={(v) => {
                 if (v === 'custom') return setCustom(true);
@@ -74,7 +73,7 @@ export default function GoalDialog({ goal, onSave, onClose }: { goal: SwingGoal;
         </div>
         <div>
           <p className="mb-1 text-caption text-text-primary">보유 기간</p>
-          <Segmented label="보유 기간" size="sm" value={draft.days} onChange={(days) => set({ days })} options={GOAL_PERIOD_CHOICES.map((p) => ({ value: p.days, label: p.label }))} />
+          <Segmented label="보유 기간" value={draft.days} onChange={(days) => set({ days })} options={GOAL_PERIOD_CHOICES.map((p) => ({ value: p.days, label: p.label }))} />
         </div>
         <div>
           <p className="mb-1 text-caption text-text-primary">손절</p>

@@ -219,7 +219,6 @@ export default function AutoTradeBar({ accountId }: { accountId: number | null }
             {notesOpen && (
               <Segmented
                 label="최근 판단 보기 범위"
-                size="sm"
                 value={noteFilter}
                 onChange={setNoteFilter}
                 options={FILTER_OPTIONS}

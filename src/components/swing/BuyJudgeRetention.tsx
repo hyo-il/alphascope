@@ -67,7 +67,7 @@ export default function BuyJudgeRetention() {
       ) : value == null ? (
         <p className="text-caption text-text-muted">불러오는 중…</p>
       ) : (
-        <Segmented label="매수 판단 기록 보관 기간" value={value} onChange={(v) => void change(v)} options={RETENTIONS.map((r) => ({ value: r.id, label: r.label, disabled: busy }))} />
+        <Segmented label="매수 판단 기록 보관 기간" kind="field" value={value} onChange={(v) => void change(v)} options={RETENTIONS.map((r) => ({ value: r.id, label: r.label, disabled: busy }))} />
       )}
       <p className="text-caption text-text-muted">서버가 매일 기록하는 매수 판단 중 「사도 됨」 이 아닌 기록을 이 기간이 지나면 하루 한 번 지웁니다. 「사도 됨」 기록과 그 뒤 성과는 계속 남습니다.</p>
     </div>

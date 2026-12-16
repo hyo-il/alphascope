@@ -97,7 +97,6 @@ export default function SectorComparison({ symbol, sector, peers, loading, error
           {fxError && <span className="text-caption text-text-muted">{fxError} — 원래 통화로 보입니다</span>}
           <Segmented
             label="시가총액 통화"
-            size="sm"
             value={money}
             onChange={setMoney}
             options={[

@@ -41,7 +41,6 @@ export default function ChartToolbar({
       {/* 봉 = 회색 묶음 버튼 (공용 Segmented) */}
       <Segmented
         label="봉 단위"
-        size="sm"
         value={timeframe}
         onChange={onTimeframeChange}
         options={TIMEFRAME_ITEMS.map((tf) => ({ value: tf.value, label: tf.short, title: tf.label }))}

@@ -254,7 +254,7 @@ export default function AnalysisTimeline({
           />
           현재 종목만 {symbol ? `(${symbol})` : ''}
         </label>
-        <Select size="sm"
+        <Select
           value={source}
           onChange={(e) => setSource(e.target.value as SourceFilter)}
           aria-label="분석 출처">

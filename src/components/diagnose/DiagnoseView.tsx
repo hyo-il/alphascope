@@ -440,7 +440,6 @@ export default function DiagnoseView() {
           <div className="ml-auto flex items-center gap-2">
             {reports.length > 0 && (
               <Select
-                size="sm"
                 value={selected?.id ?? ''}
                 onChange={(e) => select(Number(e.target.value))}
                 aria-label="과거 리포트">
@@ -453,7 +452,7 @@ export default function DiagnoseView() {
               </Select>
             )}
             {selected && (
-              <IconButton size="md" icon={Trash2} label="이 리포트 삭제 (웹 목록에서만)" aria-label="이 리포트 삭제" onClick={confirmDelete} disabled={running} />
+              <IconButton icon={Trash2} label="이 리포트 삭제 (웹 목록에서만)" aria-label="이 리포트 삭제" onClick={confirmDelete} disabled={running} />
             )}
             <Button busy={running} variant="primary" size="sm"
               onClick={() => void run()}

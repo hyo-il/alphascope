@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { InlineSpinner } from './LoadingOverlay';
-import { CONTROL_H, PRIMARY_BUTTON_COLOR, TOUCH_FIELD, TOUCH_FIELD_H, TOUCH_LIST_ROW } from '../ui/tokens';
+import { FIELD_H, TOUCH_FIELD_TEXT, TOUCH_LIST_ROW } from '../ui/tokens';
 import Button from '../ui/Button';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import type { StockSearchResult } from '../../types/toss';
@@ -65,11 +65,9 @@ export default function SymbolSearch({
 }: Props) {
   const [value, setValue] = useState(symbol);
   /**
-   * 폰 · 패드(v2.85.0 · 점검 84 · 91 · 93 · 99): [조회] 는 공용 `Button`(입력 칸과 같은 44 · 누르는 칸 44) · 폰은 검색 목록 · 안내 상자가 폭 전체(고정 320 대신).
-   * 1280 은 그대로(직접 그린 단추 · 고정 폭 — 1280 정답 비교가 클래스까지 본다).
+   * [조회] 는 모든 크기에서 공용 `Button`(공통 9-1 단추 종류 높이 · 손가락 화면은 누르는 자리 44 · v2.94.0) · 폰은 검색 목록 · 안내 상자가 폭 전체(고정 320 대신 · 점검 84).
    */
   const mode = useLayoutMode();
-  const touch = mode !== 'desk';
   const dropW = mode === 'phone' ? 'w-full' : 'w-80';
   const [results, setResults] = useState<StockSearchResult[]>([]);
   const [open, setOpen] = useState(false);
@@ -232,17 +230,17 @@ export default function SymbolSearch({
           autoFocus={autoFocus}
           placeholder={placeholder}
           spellCheck={false}
-          className={`rounded-md border bg-bg-tertiary text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none ${hideSubmit ? 'border-transparent' : 'border-border'} ${TOUCH_FIELD} ${
+          className={`rounded-md border bg-bg-tertiary text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none ${hideSubmit ? 'border-transparent' : 'border-border'} ${FIELD_H} ${TOUCH_FIELD_TEXT} ${
             /*
              * 폭은 **바깥 래퍼가 정한다.** 여기서 w-48 로 고정하면 탐색 홈처럼 가운데
              * 정렬된 자리(max-w-md)에서 입력만 왼쪽에 쏠려 축이 어긋나 보인다.
              * 헤더는 감싸는 div 가 w-48 shrink-0 으로 폭을 잡아 준다.
              */
             hideSubmit
-              ? `min-w-0 flex-1 pl-2 text-xs ${searching ? 'pr-6' : 'pr-2'} ${CONTROL_H.md}`
+              ? `min-w-0 flex-1 pl-2 text-xs ${searching ? 'pr-6' : 'pr-2'}`
               : compact
-                ? 'min-w-0 flex-1 py-1 pl-2 pr-6 text-xs'
-                : 'min-w-0 flex-1 py-1.5 pl-3 pr-8 text-sm'
+                ? 'min-w-0 flex-1 pl-2 pr-6 text-xs'
+                : 'min-w-0 flex-1 pl-3 pr-8 text-sm'
           }`}
         />
         {/* 음수 마진으로 맞추면 compact(pr-6)와 기본(pr-7)에서 자리가 달라진다 */}
@@ -253,22 +251,11 @@ export default function SymbolSearch({
             }`}
           />
         )}
-        {!hideSubmit && touch && (
-          <Button type="submit" variant={compact ? 'secondary' : 'primary'} className={TOUCH_FIELD_H} data-search-submit>
+        {/* [조회] — 공용 단추(공통 9-1 · v2.94.0 — 전에는 마우스 화면만 직접 그린 단추라 높이가 따로였다) · 좁은 자리는 작은 단추 */}
+        {!hideSubmit && (
+          <Button type="submit" variant={compact ? 'secondary' : 'primary'} size={compact ? 'sm' : 'md'} data-search-submit>
             {submitLabel}
           </Button>
-        )}
-        {!hideSubmit && !touch && (
-          <button
-            type="submit"
-            className={
-              compact
-                ? 'shrink-0 rounded border border-border px-2 py-1 text-xs text-text-secondary transition-colors hover:bg-bg-tertiary hover:text-text-primary'
-                : `shrink-0 rounded-md px-3.5 py-1.5 text-sm transition-colors ${PRIMARY_BUTTON_COLOR}`
-            }
-          >
-            {submitLabel}
-          </button>
         )}
       </form>
 

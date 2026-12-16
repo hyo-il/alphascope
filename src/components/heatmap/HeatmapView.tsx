@@ -583,9 +583,7 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
   // 폰 · 패드는 입력 칸 줄 높이(손가락 화면 44 — `fieldRow`) · [보기 ▾] 도 같은 높이
   const marketSeg = (
     <Segmented
-      label="시장"
-      size="sm"
-      fieldRow={stack}
+      label="시장" kind={stack ? 'field' : 'view'}
       value={market}
       onChange={setMarket}
       options={[
@@ -594,7 +592,7 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
       ]}
     />
   );
-  const periodSeg = <Segmented label="기간" size="sm" fieldRow={stack} value={period} onChange={setPeriod} options={HEATMAP_PERIODS.map((p) => ({ value: p.id, label: p.label }))} />;
+  const periodSeg = <Segmented label="기간" kind={stack ? 'field' : 'view'} value={period} onChange={setPeriod} options={HEATMAP_PERIODS.map((p) => ({ value: p.id, label: p.label }))} />;
   const viewMenu = (
     <HeatmapViewMenu
       mode={mode}

@@ -1,4 +1,4 @@
-import { CONTROL_H, ORDER_BUY_COLOR, ORDER_SELL_COLOR, SEGMENT_H, TOUCH_FIELD_H, TOUCH_HIT } from './tokens';
+import { FIELD_H, ORDER_BUY_COLOR, ORDER_SELL_COLOR, TOUCH_HIT, VIEW_PICK_H } from './tokens';
 import type { ReactNode } from 'react';
 
 export interface SegmentedOption<T extends string | number> {
@@ -27,32 +27,31 @@ const ACTIVE: Record<NonNullable<SegmentedOption<string>['activeTone']> | 'defau
  *
  * 회색 바탕 묶음 안에서 **고른 칸만 한 단계 밝은 바탕 + 흰 글자**. 테두리·파란색을 쓰지 않는다 —
  * 고른 버튼마다 파란 테두리 + 파란 글자면 화면이 파란 상자로 어지럽다.
- * 색·굵기는 바꿀 수 없다(크기만 sm/md) — 예외는 칸의 `activeTone`. 키보드: radiogroup 이라 Tab 으로 들어와 각 칸을 누른다.
+ * 색·굵기는 바꿀 수 없다 — 예외는 칸의 `activeTone`. 높이는 종류(`kind`)로만(공통 9-1 · v2.94.0):
+ *   `view` 보기 바꾸기 28(도구 줄 · 카드 머리 — 기본) / `field` 폼 고르기 = 입력 칸과 같은 32 · 손가락 화면 44(폼 줄 · 입력 칸과 같은 줄). 키보드: radiogroup 이라 Tab 으로 들어와 각 칸을 누른다.
  */
 export default function Segmented<T extends string | number>({
   options,
   value,
   onChange,
-  size = 'md',
+  kind = 'view',
   label,
-  fieldRow = false,
   full = false,
 }: {
   options: SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  size?: 'sm' | 'md';
+  /** 종류 — `view` 보기 바꾸기(28) · `field` 폼 고르기(입력 칸과 같은 높이) */
+  kind?: 'view' | 'field';
   /** 화면 읽기용 이름(예: "시장") — 글자로는 보이지 않는다 */
   label: string;
-  /** 입력 칸과 같은 줄(v2.82.0) — 손가락 화면에서 입력 칸(44)과 같은 높이(같은 줄 높이 · 테마 6) · 마우스 화면은 그대로 */
-  fieldRow?: boolean;
   /** 줄 폭 전체 · 칸은 같은 폭으로 나눔(v2.82.0 폰 빠른 주문) */
   full?: boolean;
 }) {
-  // 높이는 기준표(tokens) — 바깥 틀 = 버튼·입력칸과 같은 높이(32/28px), 안 칸 = 그 안에서 2px 씩 여백
-  const pad = `${SEGMENT_H[size]} ${size === 'sm' ? 'px-2.5' : 'px-3'}${fieldRow ? ' touch:h-10' : ''}${full ? ' flex-1' : ''}`;
+  // 높이는 바깥 틀 하나(종류의 높이) — 안 칸은 틀 안 여백(2px)을 뺀 높이를 채운다(self-stretch · 숫자 없음)
+  const pad = `self-stretch ${kind === 'view' ? 'px-2.5' : 'px-3'}${full ? ' flex-1' : ''}`;
   return (
-    <div role="radiogroup" aria-label={label} className={`${full ? 'flex w-full' : 'inline-flex shrink-0'} items-center gap-0.5 rounded-lg bg-bg-tertiary p-0.5 ${CONTROL_H[size]}${fieldRow ? ` ${TOUCH_FIELD_H}` : ''}`}>
+    <div role="radiogroup" aria-label={label} data-size={kind === 'view' ? 'view-pick' : 'field'} className={`${full ? 'flex w-full' : 'inline-flex shrink-0'} items-stretch gap-0.5 rounded-lg bg-bg-tertiary p-0.5 ${kind === 'view' ? VIEW_PICK_H : FIELD_H}`}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -65,7 +64,7 @@ export default function Segmented<T extends string | number>({
             data-tone={on && o.activeTone === 'sell' ? 'sell' : undefined}
             disabled={o.disabled}
             onClick={() => !on && onChange(o.value)}
-            className={`whitespace-nowrap rounded-md text-xs transition-colors disabled:opacity-40 ${pad} ${TOUCH_HIT} ${
+            className={`inline-flex items-center justify-center whitespace-nowrap rounded-md text-xs transition-colors disabled:opacity-40 ${pad} ${TOUCH_HIT} ${
               on ? ACTIVE[o.activeTone ?? 'default'] : 'text-text-secondary hover:text-text-primary'
             }`}
           >

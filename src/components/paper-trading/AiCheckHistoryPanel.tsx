@@ -94,7 +94,6 @@ export default function AiCheckHistoryPanel({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
         <Segmented
           label="채점 기간"
-          size="sm"
           value={days}
           onChange={setDays}
           options={AI_CHECK_OUTCOME_DAYS.map((d) => ({ value: d, label: `${d}거래일` }))}

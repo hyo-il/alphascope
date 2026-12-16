@@ -1,5 +1,5 @@
 import { createContext, forwardRef, useContext, useEffect, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
-import { CONTROL_H, FIELD_W, TOUCH_FIELD_H, TOUCH_FIELD_INNER, TOUCH_FIELD_TEXT, UNIT_W, type ControlSize, type FieldKind } from './tokens';
+import { FIELD_H, FIELD_W, TOUCH_FIELD_INNER, TOUCH_FIELD_TEXT, UNIT_W, type FieldKind } from './tokens';
 import { useFieldInvalid } from './fieldReveal';
 
 /** 같은 묶음의 단위 열 폭 — 묶음을 이것으로 감싸면 안의 모든 단위 열(`FormRow` · `NumberField`)이 같은 폭이다 */
@@ -51,7 +51,6 @@ export function groupNumber(raw: string): string {
  *   `decimals` — 원화 0(정수) · 달러 2.
  */
 type Common = {
-  size?: ControlSize;
   kind?: FieldKind;
   unit?: string;
   /** 틀림 — 빨간 테두리는 `fieldReveal` 규칙의 때에만(칸을 떠난 뒤 · [저장] 을 누른 뒤) */
@@ -87,7 +86,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'type' | 'valu
   };
 
 const NumberField = forwardRef<HTMLInputElement, Props>(function NumberField(
-  { size = 'md', kind = 'short', unit, invalid = false, rejected = false, changed = false, unitW, className = '', boxClassName = '', onKeyDown, onWheel, thousands = false, decimals = 0, onValue, max, maxText, text, value, onChange, onBlur, ...rest },
+  { kind = 'short', unit, invalid = false, rejected = false, changed = false, unitW, className = '', boxClassName = '', onKeyDown, onWheel, thousands = false, decimals = 0, onValue, max, maxText, text, value, onChange, onBlur, ...rest },
   ref,
 ) {
   const { show: showInvalid, touch } = useFieldInvalid(invalid, rejected);
@@ -126,7 +125,8 @@ const NumberField = forwardRef<HTMLInputElement, Props>(function NumberField(
   const widthClass = /\b(w-|flex-1|min-w-)/.test(`${className} ${boxClassName}`) ? '' : FIELD_W[kind];
   const box = (
     <span
-      className={`relative flex min-w-0 items-center rounded-md border bg-bg-tertiary focus-within:border-accent ${CONTROL_H[size]} ${TOUCH_FIELD_H} ${widthClass} ${
+      data-size="field"
+      className={`relative flex min-w-0 items-center rounded-md border bg-bg-tertiary focus-within:border-accent ${FIELD_H} ${widthClass} ${
         showInvalid ? 'border-danger' : changed ? 'border-text-primary/70' : 'border-transparent'
       } ${className} ${boxClassName}`}
     >

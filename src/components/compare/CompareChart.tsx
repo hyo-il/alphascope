@@ -76,7 +76,7 @@ export default function CompareChart({
           </span>
         )}
 
-        <Select size="sm"
+        <Select
           value={timeframe}
           onChange={(e) => onTimeframeChange(e.target.value as Timeframe)}
           className="ml-auto shrink-0">

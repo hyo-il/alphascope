@@ -1,4 +1,4 @@
-import { PANEL_PAD, TOUCH_FIELD_H, TOUCH_INFO_GAP } from '../ui/tokens';
+import { PANEL_PAD, TOUCH_INFO_GAP } from '../ui/tokens';
 import Select from '../ui/Select';
 import InfoTip from '../ui/InfoTip';
 import PageTitle from '../ui/PageTitle';
@@ -85,9 +85,7 @@ export default function CompareView({ currentSymbol }: Props) {
         <PageTitle className="text-base font-semibold">기업 비교</PageTitle>
         <InfoTip label="기업 비교 쓰는 법">{touchScreen ? '2개부터 비교됩니다 · 관심 목록에서 누르거나 빈 칸의 [종목 검색]으로 고르세요' : '2개부터 비교됩니다 · 오른쪽 관심 목록에서 클릭하거나 원하는 칸으로 드래그'}</InfoTip>
         <Segmented
-          label="보기"
-          fieldRow
-          size="sm"
+          label="보기" kind="field"
           value={String(layout) as '2' | '4'}
           onChange={(v) => setLayout(v === '2' ? 2 : 4)}
           options={[
@@ -96,7 +94,7 @@ export default function CompareView({ currentSymbol }: Props) {
           ]}
         />
         {canAddCurrent && (
-          <Button size="sm" onClick={() => addSymbol(currentSymbol!)} className={`shrink-0 whitespace-nowrap ${TOUCH_FIELD_H}`}>
+          <Button size="sm" onClick={() => addSymbol(currentSymbol!)} className="shrink-0 whitespace-nowrap">
             보던 종목 추가
           </Button>
         )}
@@ -104,7 +102,7 @@ export default function CompareView({ currentSymbol }: Props) {
         {chartsVisible && (
           <label className="ml-auto flex w-fit items-center gap-1.5 text-caption text-text-secondary">
             전체
-            <Select size="sm"
+            <Select
               defaultValue=""
               onChange={(e) => {
                 if (e.target.value) setAllTimeframes(e.target.value as Timeframe);
@@ -124,13 +122,12 @@ export default function CompareView({ currentSymbol }: Props) {
           onClick={refresh}
           disabled={!symbols.length}
           title="비교 화면은 실시간 폴링하지 않습니다 — 이 버튼으로 갱신하세요"
-          className={`${chartsVisible ? '' : 'ml-auto'} ${TOUCH_FIELD_H}`}
+          className={chartsVisible ? undefined : 'ml-auto'}
         >
           새로고침
         </Button>
         <Button variant="secondary" size="sm"
-          onClick={() => setChartsVisible((v) => !v)}
-          className={TOUCH_FIELD_H}>
+          onClick={() => setChartsVisible((v) => !v)}>
           {chartsVisible ? '차트 숨기기' : '차트 보기'}
         </Button>
       </header>

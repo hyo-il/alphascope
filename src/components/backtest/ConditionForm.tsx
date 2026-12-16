@@ -64,8 +64,7 @@ export default function ConditionForm({
       <div className="space-y-2">
         <SectionTitle>③ 기간</SectionTitle>
         <Segmented
-          label="기간"
-          size="md"
+          label="기간" kind="field"
           value={String(draft.years)}
           onChange={(v) => patch({ years: Number(v) as BacktestDraft['years'] })}
           options={BACKTEST_YEARS.map((y) => ({ value: String(y), label: `${y}년` }))}

@@ -331,7 +331,6 @@ export default function RuleDialog({
                     <td className="py-1.5 pr-4">
                       <div className="flex">
                         <NumberField
-                          size="sm"
                           unit="점"
                           unitW="sm"
                           aria-label={`${NAMES[key]} 점수`}
@@ -363,7 +362,6 @@ export default function RuleDialog({
                 <td className="py-2 pr-4">
                   <div className="flex">
                     <NumberField
-                      size="sm"
                       unit="점"
                       unitW="sm"
                       aria-label="매수 기준 점수"
@@ -734,7 +732,6 @@ function BuyCards({
                   <Rec show={nameRecommended(key, body.buy)} />
                 </label>
                 <NumberField
-                  size="sm"
                   unit="점"
                   unitW="sm"
                   aria-label={`${NAMES[key]} 점수`}
@@ -757,7 +754,6 @@ function BuyCards({
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-text-primary">매수 기준</span>
             <NumberField
-              size="sm"
               unit="점"
               unitW="sm"
               aria-label="매수 기준 점수"

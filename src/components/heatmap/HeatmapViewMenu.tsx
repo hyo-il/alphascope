@@ -3,7 +3,6 @@ import Checkbox from '../ui/Checkbox';
 import Dialog from '../ui/Dialog';
 import Segmented from '../ui/Segmented';
 import { ICON_SM } from '../ui/icon';
-import { TOUCH_FIELD_H } from '../ui/tokens';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { LayoutMode } from '../../hooks/useLayoutMode';
@@ -113,9 +112,7 @@ export default function HeatmapViewMenu({ mode = 'desk', top, onTopChange, secto
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1.5 font-medium text-text-primary">종목 수 (시총 순)</legend>
             <Segmented
-              label="종목 수"
-              size="sm"
-              fieldRow
+              label="종목 수" kind="field"
               full
               value={top}
               onChange={onTopChange}
@@ -127,9 +124,7 @@ export default function HeatmapViewMenu({ mode = 'desk', top, onTopChange, secto
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1.5 font-medium text-text-primary">칸 크기</legend>
             <Segmented
-              label="칸 크기"
-              size="sm"
-              fieldRow
+              label="칸 크기" kind="field"
               full
               value={watchSize}
               onChange={(v) => onWatchSizeChange?.(v)}
@@ -178,7 +173,6 @@ export default function HeatmapViewMenu({ mode = 'desk', top, onTopChange, secto
       <div ref={rootRef} className={mode === 'phone' ? 'shrink-0' : 'relative'}>
         <Button
           variant="secondary"
-          className={TOUCH_FIELD_H}
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-haspopup="dialog"

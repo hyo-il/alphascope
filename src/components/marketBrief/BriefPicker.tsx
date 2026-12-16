@@ -31,7 +31,7 @@ export default function BriefPicker({
   const fit = (desk: string) => (mode === 'phone' ? 'w-full' : mode === 'pad' ? 'w-auto' : desk);
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
-      <Select size="sm" aria-label="날짜" data-brief-date className={fit('w-52')} value={date ?? ''} disabled={!dateOptions.length} onChange={(e) => onPickDate(e.target.value)}>
+      <Select aria-label="날짜" data-brief-date className={fit('w-52')} value={date ?? ''} disabled={!dateOptions.length} onChange={(e) => onPickDate(e.target.value)}>
         {dateOptions.map((d) => (
           <option key={d.date} value={d.date}>
             {d.date} {dayLabel(d.date).slice(5)}
@@ -40,7 +40,7 @@ export default function BriefPicker({
         ))}
       </Select>
       {day && day.items.length > 0 && (
-        <Select size="sm" aria-label="판 · 만든 시각" className={fit('w-60')} value={selected?.id ?? ''} onChange={(e) => onPickBrief(Number(e.target.value))}>
+        <Select aria-label="판 · 만든 시각" className={fit('w-60')} value={selected?.id ?? ''} onChange={(e) => onPickBrief(Number(e.target.value))}>
           {day.items.map((i) => (
             <option key={i.id} value={i.id}>
               {formatTime(i.createdAt)} {EDITION_LABEL[i.edition]} · {i.trigger === 'auto' ? '자동' : '직접'}

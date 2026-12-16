@@ -76,7 +76,7 @@ export function ResultCard({
           +{record.targetPct}% / −{record.stopPct}% · {record.days}거래일 · 기준 {record.baseDate} 종가{' '}
           {formatPrice(record.entryPrice, currencyOfSymbol(record.symbol))}
         </span>
-        <IconButton size="sm" icon={Trash2} label="이 결과 삭제" onClick={() => onDelete(record)} className="ml-auto" />
+        <IconButton icon={Trash2} label="이 결과 삭제" onClick={() => onDelete(record)} className="ml-auto" />
       </div>
 
       <div className="space-y-1">
@@ -207,7 +207,7 @@ export function TargetHistorySection({
       <section className="space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <h3 className="font-medium text-text-secondary">분석 히스토리 (모든 조건)</h3>
-          <Select size="sm" value={symbolFilter} onChange={(e) => setSymbolFilter(e.target.value)} aria-label="종목">
+          <Select value={symbolFilter} onChange={(e) => setSymbolFilter(e.target.value)} aria-label="종목">
             <option value="all">모든 종목</option>
             {symbols.map((s) => (
               <option key={s} value={s}>
@@ -215,7 +215,7 @@ export function TargetHistorySection({
               </option>
             ))}
           </Select>
-          <Select size="sm" value={outcomeFilter} onChange={(e) => setOutcomeFilter(e.target.value as typeof outcomeFilter)} aria-label="결과">
+          <Select value={outcomeFilter} onChange={(e) => setOutcomeFilter(e.target.value as typeof outcomeFilter)} aria-label="결과">
             <option value="all">모든 결과</option>
             <option value="pending">채점 대기</option>
             <option value="target">목표 도달</option>

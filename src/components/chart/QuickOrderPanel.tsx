@@ -1,7 +1,7 @@
 import Button from '../ui/Button';
 import { convertAmount } from '../../utils/fx';
 import Segmented from '../ui/Segmented';
-import { ORDER_INDENT, ORDER_LABEL_W, ORDER_TRAIL_W, TOUCH_FIELD_H, PANEL_X } from '../ui/tokens';
+import { ORDER_INDENT, ORDER_LABEL_W, ORDER_TRAIL_W, PANEL_X } from '../ui/tokens';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import Select from '../ui/Select';
 import NumberField from '../ui/NumberField';
@@ -224,7 +224,7 @@ export default function QuickOrderPanel({
    * [매수 | 매도] · [지정가 | 시장가] 를 고르고 **주문 단추 하나**(글 = 고른 것 「지정가 매수」 · 처음 = 매수 · 지정가).
    * 요청 몸 · 확인 창은 `order(side, orderType)` 한 곳(`quickorderui:test` 가 6063ab6 · 6e6f5ff 의 옛 단추 넷과 바이트 비교).
    * 크기마다 다른 것은 틀만 — 1280 이상 = 호가 카드 아래 카드 한 장(sm) · 패드 = 차트 오른쪽 칸(sm · 주문 단추는 판 아래에 붙음 — 점검 74) ·
-   * 폰 = 탭 내용(기본 크기 · 폭 전체). 손가락 화면의 누르는 칸 44 는 공용 부품 · `TOUCH_FIELD_H`.
+   * 폰 = 탭 내용(기본 크기 · 폭 전체). 손가락 화면의 누르는 칸 44 는 공용 부품(단추 종류 높이 · 공통 9-1).
    */
   const layout = useLayoutMode();
   const phone = layout === 'phone';
@@ -393,7 +393,7 @@ export default function QuickOrderPanel({
   );
 
   // 모든 크기 — 위 → 아래: 계좌 → [매수 | 매도] → [지정가 | 시장가] → 가격(지정가만) → 수량 → 가능 · 예상 줄 → 주문 단추 하나(색 = 고른 쪽)
-  // 패드 · 1280 이상은 작은 크기(sm — 차트 오른쪽 248 칸) · 폰은 기본 크기 · 손가락 화면은 모두 44(TOUCH_FIELD_H · 공용 부품)
+  // 패드 · 1280 이상은 작은 크기(sm — 차트 오른쪽 248 칸) · 폰은 기본 크기 · 입력 칸은 손가락 화면 44 · 단추는 누르는 자리만 44(공용 부품 · 공통 9-1)
   const compact = !phone;
   const sm = compact ? ('sm' as const) : undefined;
   const sideLabel = pickSide === 'BUY' ? '매수' : '매도';
@@ -401,15 +401,13 @@ export default function QuickOrderPanel({
   const pickedQuantity = pickType === 'LIMIT' ? (pickSide === 'BUY' ? buyQuantity : sellQuantity) : pickSide === 'BUY' ? marketBuyQuantity : marketSellQuantity;
   const pickedAt = pickType === 'LIMIT' ? limitPrice : price;
   const presetButton = (key: string | number, text: string, onClick: () => void, pressed?: boolean) => (
-    <Button key={key} variant="secondary" size={sm} aria-pressed={pressed} onClick={onClick} className={`w-full ${TOUCH_FIELD_H} ${pressed ? '!bg-bg-elevated' : ''}`}>
+    <Button key={key} variant="secondary" size={sm} aria-pressed={pressed} onClick={onClick} className={`w-full ${pressed ? '!bg-bg-elevated' : ''}`}>
       {text}
     </Button>
   );
   const unitPicker = (
     <Segmented
-      label="수량 단위"
-      fieldRow
-      size={sm}
+      label="수량 단위" kind="field"
       value={unit}
       onChange={(v) => {
         setUnit(v);
@@ -424,9 +422,7 @@ export default function QuickOrderPanel({
   const sidePicker = (
     <Segmented
       label="매수 · 매도"
-      size={sm}
-      full
-      fieldRow
+      full kind="field"
       value={pickSide}
       onChange={setPickSide}
       options={[
@@ -438,9 +434,7 @@ export default function QuickOrderPanel({
   const typePicker = (
     <Segmented
       label="주문 종류"
-      size={sm}
-      full
-      fieldRow
+      full kind="field"
       value={pickType}
       onChange={setPickType}
       options={[
@@ -454,7 +448,7 @@ export default function QuickOrderPanel({
       variant={pickSide === 'BUY' ? 'buy' : 'sell'}
       onClick={() => order(pickSide, pickType)}
       disabled={orderDisabled(pickSide, pickType)}
-      className={`w-full ${TOUCH_FIELD_H}`}
+      className="w-full"
     >
       {typeLabel} {sideLabel}
     </Button>
@@ -465,7 +459,7 @@ export default function QuickOrderPanel({
       {header}
       {/* 폰 탭 내용 왼쪽 끝 = 탭 줄 글자(PANEL_X) */}
       <div className={compact ? 'space-y-2 px-2.5 py-2' : `space-y-3 py-3 ${PANEL_X}`}>
-        <Select size={sm} value={accountId ?? ''} onChange={(e) => selectAccount(Number(e.target.value))} className="w-full" aria-label="계좌">
+        <Select value={accountId ?? ''} onChange={(e) => selectAccount(Number(e.target.value))} className="w-full" aria-label="계좌">
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
@@ -492,7 +486,6 @@ export default function QuickOrderPanel({
             <span className={`shrink-0 text-caption text-text-muted ${ORDER_LABEL_W}`}>가격</span>
             {/* 금액 칸 — 입력하는 동안에도 천 단위 쉼표(thousands). limitText 는 쉼표 없는 숫자 문자열 그대로(주문 가격에 쉼표 없음) */}
             <NumberField
-              size={sm}
               thousands
               decimals={currency === 'KRW' ? 0 : 2}
               value={limitText}
@@ -512,7 +505,7 @@ export default function QuickOrderPanel({
                 setTouched(false);
               }}
               disabled={price == null}
-              className={compact ? `shrink-0 ${ORDER_TRAIL_W} ${TOUCH_FIELD_H}` : TOUCH_FIELD_H}
+              className={compact ? `shrink-0 ${ORDER_TRAIL_W}` : undefined}
             >
               현재가
             </Button>
@@ -523,7 +516,6 @@ export default function QuickOrderPanel({
           <div className={compact ? 'flex items-center gap-1.5' : 'flex items-center gap-2'}>
             <span className={`shrink-0 text-caption text-text-muted ${ORDER_LABEL_W}`}>수량</span>
             <NumberField
-              size={sm}
               min={0}
               max={unit === 'percent' ? 100 : undefined}
               value={unit === 'shares' ? quantity : percent}
@@ -588,7 +580,7 @@ export default function QuickOrderPanel({
         )}
 
         {pending.length > 0 && (
-          <Button variant="secondary" onClick={cancelAll} className={`w-full ${TOUCH_FIELD_H}`}>
+          <Button variant="secondary" onClick={cancelAll} className="w-full">
             {symbol} 대기 주문 취소 ({pending.length})
           </Button>
         )}

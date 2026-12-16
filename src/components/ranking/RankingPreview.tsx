@@ -303,7 +303,7 @@ export default function RankingPreview({
             )}
           </p>
         )}
-        <Segmented label="봉" size="sm" value={timeframe} onChange={onTimeframeChange} options={PREVIEW_TIMEFRAMES.map((t) => ({ value: t.id, label: t.label }))} />
+        <Segmented label="봉" value={timeframe} onChange={onTimeframeChange} options={PREVIEW_TIMEFRAMES.map((t) => ({ value: t.id, label: t.label }))} />
         {phone && row && <EarningsLine info={earnings} symbol={row.symbol} line />}
       </header>
       {/* 범례 — 아래 여백 = 헤더 위 여백(EDGE_Y · 차트에 붙지 않게). 이름은 그리는 봉 간격으로(분봉 = 5봉선) — 메인 차트 · 기업 비교와 같은 함수 */}

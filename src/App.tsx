@@ -700,7 +700,6 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
             <>
               {/* 종목 해제 — 홈의 탐색 화면으로 돌아간다 */}
               <IconButton
-                size="sm"
                 icon={X}
                 label="종목 선택 해제"
                 onClick={() => {
@@ -709,7 +708,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
                 }}
               />
 
-              <IconButton size="sm" icon={starIconOf(isWatched)} label={isWatched ? '관심 목록에서 삭제' : '관심 목록에 추가'} aria-pressed={isWatched} onClick={() => toggle(symbol)} />
+              <IconButton icon={starIconOf(isWatched)} label={isWatched ? '관심 목록에서 삭제' : '관심 목록에 추가'} aria-pressed={isWatched} onClick={() => toggle(symbol)} />
 
               {/* 종목명이 먼저다 — 헤더에서 가장 먼저 읽히는 값이어야 한다 */}
               <span className="shrink-0 whitespace-nowrap text-base font-semibold">{stockInfo?.name || symbol}</span>

@@ -105,6 +105,7 @@ export default function ApplyRuleButton({ options, rules }: { options: BacktestC
             <div className="mb-3 space-y-1.5">
               <Segmented
                 label="적용할 방법"
+                kind="field"
                 options={options.map((o) => ({ value: o.label, label: methodName(o.label) }))}
                 value={label}
                 onChange={setLabel}

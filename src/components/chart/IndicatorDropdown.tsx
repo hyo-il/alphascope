@@ -1,5 +1,5 @@
 import { ICON_SM } from '../ui/icon';
-import { CONTROL_H, TOUCH_HIT, TOUCH_LIST_ROW } from '../ui/tokens';
+import { BUTTON_H, TOUCH_HIT, TOUCH_LIST_ROW } from '../ui/tokens';
 import Popover from '../ui/Popover';
 import { SquareCheck, Square, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -121,8 +121,9 @@ export default function IndicatorDropdown({ toggles, onChange, loading, floating
         ref={buttonRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        // 손가락 화면 도구 줄(패드)은 옆 묶음 단추와 같은 28 · 폰 칩 줄은 칩과 같은 32
-        className={`rounded-md px-2.5 py-1 text-xs transition-colors ${TOUCH_HIT}${floating ? ` whitespace-nowrap ${CONTROL_H.md}` : ' touch:h-7'} ${
+        // 도구 줄은 작은 단추(28 · 옆 보기 바꾸기와 같은 높이) · 폰 칩 줄은 보통 단추(32 · 칩과 같은 높이) — 공통 9-1
+        data-size={floating ? 'button' : 'button-sm'}
+        className={`inline-flex items-center whitespace-nowrap rounded-md px-2.5 text-xs transition-colors ${TOUCH_HIT} ${floating ? BUTTON_H.md : BUTTON_H.sm} ${
           open ? 'bg-bg-tertiary text-text-primary' : 'text-text-secondary hover:text-text-primary'
         }`}
       >

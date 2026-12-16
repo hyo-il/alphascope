@@ -476,7 +476,7 @@ export default function CustomResult({
           aside={mode === 'phone' ? undefined : SYMBOL_TABLE_ASIDE}
           right={
             many ? (
-              <Segmented label="종목별 표의 방법" size="sm" options={cs.map((c) => ({ value: c.label, label: methodName(c.label) }))} value={picked.label} onChange={setPick} />
+              <Segmented label="종목별 표의 방법" options={cs.map((c) => ({ value: c.label, label: methodName(c.label) }))} value={picked.label} onChange={setPick} />
             ) : undefined
           }
         >
