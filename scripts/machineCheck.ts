@@ -803,7 +803,8 @@ async function main() {
   if (!bad.length && sameCode) {
     const full = fullCovered(ledger.entries, [...HEAD_STEPS, ...tests], endState!.key);
     if (full.ok) {
-      const seconds = [...HEAD_STEPS, ...tests].reduce((a, n) => a + (ledger.entries[n]?.seconds ?? 0), 0);
+      // 한 번에 돈 전부는 벽시계(함께 돌리면 시험 시간 합이 실제보다 길다 · v2.93.3) · 나눠 돌린 묶음은 그 시간 합
+      const seconds = fullRun ? (Date.now() - t0) / 1000 : [...HEAD_STEPS, ...tests].reduce((a, n) => a + (ledger.entries[n]?.seconds ?? 0), 0);
       const marked = markPassed(ROOT, endState, 'full', Math.round(seconds));
       console.log(`\n${reportLine('full', seconds, recordFor(ROOT).rec)}${marked ? ` · 전체 통과 기록 남김${fullRun ? '' : '(나눠 돌린 묶음 합침)'}` : ' · 전체 통과 기록 못 남김'}`);
     } else if (!fullRun && !opt.quick) console.log(`\n전체 통과까지 남은 것 ${full.missing.length}개(같은 코드에서 아직 통과 안 함)${full.missing.length <= 8 ? `: ${full.missing.join(', ')}` : ''}`);
