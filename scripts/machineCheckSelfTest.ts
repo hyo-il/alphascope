@@ -233,12 +233,17 @@ const split = splitTests(root, names);
       const dirFiles = (d: string) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => path.join(d, f)) : []);
       const pool = new Set<string>();
       for (const f of [md, ...ruleFiles, ...dirFiles(path.join(mgmt, 'docs', 'rules')), ...dirFiles(path.join(mgmt, 'docs', '일지'))]) for (const l of fs.readFileSync(f, 'utf8').split('\n')) pool.add(norm(l));
-      // 이번 지시서가 뜻을 바꾼 두 줄(푸시 · 크기 한도)은 새 글로 본다 · v2.93.2(맥 토스 발급 끄기)가 뜻을 바꾼 두 줄(시험 둘째 import = 가짜 토스 · 모의 데이터 모드 조건)도
+      // 이번 지시서가 뜻을 바꾼 두 줄(푸시 · 크기 한도)은 새 글로 본다 · v2.93.2(맥 토스 발급 끄기)가 뜻을 바꾼 두 줄(시험 둘째 import = 가짜 토스 · 모의 데이터 모드 조건) · v2.93.3 네 줄도
       const changed: Record<number, RegExp> = {
         27: /`git push` 는 사용자만 한다\(금지 규칙/,
         97: /150줄 · 15,360바이트 안/,
         44: /시험은 `DB_PATH=<사본>` 으로만 — `\*:test` 전부와 `design:check` 는 첫 import 가 사용자 DB 면 멈춘다/,
         122: /`\.env` 는 이름만 적는다 · `TOSS_TOKEN_SOURCE=file`\(오라클\) 말고는 모의 데이터 모드/,
+        // v2.93.3(검사 시간 줄이기)이 뜻을 바꾼 네 줄 — 등급 3 의 전체 검사 · 「하나씩 — 토큰 429」 · 전체 검사 조건 · 빠른 검사 범위
+        70: /\| 3 매매 판단 \|[^\n]*\| 1 \+ 바이트 비교\(2-3\) \+ 「꼭 지킬 동작」 테스트/,
+        75: /1\. 작업 중: 바뀐 곳 시험만\(`check:\*` 는 함께 돎\)/,
+        80: /`check:all` 은 전체 검사 뒤 5버전 · 지시서 머리 「전체 검사」 때만/,
+        76: /`npm run check:quick`\(타입 · 린트 · 빌드 · 늘 도는 시험 · 바뀐 곳이 닿는 시험\)/,
       };
       const oldLines = old.split('\n');
       const ruleNos = oldLines.map((l, i) => (isRule(l) ? i + 1 : 0)).filter(Boolean);

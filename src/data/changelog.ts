@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.93.3',
+    date: '2026-12-16',
+    title: '보이는 변화 없음 — 검사 시간 줄이기',
+    description: '',
+    changes: [],
+  },
+  {
     version: 'v2.93.2',
     date: '2026-12-15',
     title: '보이는 변화 없음 — 맥 · 시험에서 토스 토큰을 발급하지 않게(운영 시세 끊김 고침)',
