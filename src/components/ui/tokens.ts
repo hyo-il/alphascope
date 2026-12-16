@@ -13,6 +13,20 @@ export const ICON_BUTTON_SIZE = 'h-(--size-icon-button) w-(--size-icon-button)';
 export const VIEW_PICK_H = 'h-(--size-view-pick)';
 /** 입력 칸 · 드롭다운 · 폼 고르기(`Input` · `Select` · `NumberField` · `Segmented kind="field"`) — 32 · 손가락 화면 44 */
 export const FIELD_H = 'h-(--size-field)';
+/**
+ * 줄 · 칸 모양 단추의 높이(v2.94.0) — 메뉴 줄 · 탭 줄 · 달력 칸 · 목록 머리 줄처럼 **단추 종류(9-1)가 아닌** 누르는 줄 · 칸.
+ * 화면 코드는 단추 · 입력 칸 태그에 높이 숫자를 적지 않으므로(`design:lint` 「단추 높이 숫자」) 이 이름을 쓴다 — 값은 그대로(모양 바뀜 없음).
+ * - `touch` 손가락 메뉴 줄 · 탭 줄 · 띠 44 / `touchMin` 최소 44(글이 두 줄이 될 수 있는 줄) / `settingsNav` 설정 왼쪽 묶음 줄 최소 36
+ * - `manager` 관심 목록 관리 창 폴더 머리 48 / `calendarDay` 증시 일정 달력 칸 64 / `dateCell` 날짜 고르기 칸 32(손가락 44)
+ */
+export const ROW_BUTTON_H = {
+  touch: 'h-11',
+  touchMin: 'min-h-11',
+  settingsNav: 'min-h-9',
+  manager: 'h-12',
+  calendarDay: 'h-16',
+  dateCell: 'h-8 touch:h-11',
+} as const;
 /** 재는 이름(`data-size` — 단추 크기 시험 `buttonsize:test` 가 종류마다 높이를 잰다) */
 export type SizeKind = 'button-lg' | 'button' | 'button-sm' | 'icon-button' | 'view-pick' | 'field';
 /**

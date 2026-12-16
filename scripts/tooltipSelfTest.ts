@@ -20,7 +20,7 @@ import { serverSharedSrc } from './lib/serverSharedSrc';
 import { appProgram, iconTextButtons, screenFiles, titleAttrs } from './lib/tooltipTitles';
 import { createTipController, type TipClock } from '../src/components/ui/tooltip/hover';
 import { placeTip, tipMaxWidth } from '../src/components/ui/tooltip/place';
-import { ICON_BUTTON_BOX, TOOLTIP_BOX, TOOLTIP_CLOSE_MS, TOOLTIP_EDGE, TOOLTIP_GAP, TOOLTIP_LONG_PRESS_MS, TOOLTIP_MAX_W, TOOLTIP_OPEN_MS, TOOLTIP_TOUCH_MOVE_PX } from '../src/components/ui/tokens';
+import { ICON_BUTTON_SIZE, TOOLTIP_BOX, TOOLTIP_CLOSE_MS, TOOLTIP_EDGE, TOOLTIP_GAP, TOOLTIP_LONG_PRESS_MS, TOOLTIP_MAX_W, TOOLTIP_OPEN_MS, TOOLTIP_TOUCH_MOVE_PX } from '../src/components/ui/tokens';
 
 const root = path.resolve(import.meta.dirname, '..');
 let pass = 0;
@@ -276,11 +276,11 @@ check(
   check('[128-1] 마우스 올림만 연다(터치 올림 pointerover 는 무시 — 손가락은 누르기 · 길게 누르기 [147-C]) · 마우스 누름은 닫기', /e\.pointerType !== 'mouse'\) return/.test(host) && /pointerdown', onDown, true/.test(host));
 }
 
-// ── [128-5] 아이콘 버튼 두 크기 ──
+// ── [128-5] 아이콘 버튼 크기 하나(v2.94.0 공통 9-1 — 32 · 폰 44 · 아이콘 16) ──
 {
   const ib = code('src/components/ui/IconButton.tsx');
-  check('[128-5] 아이콘 버튼 크기 두 가지만 — md 28px(h-7 w-7) · sm 24px(h-6 w-6)', JSON.stringify(ICON_BUTTON_BOX) === JSON.stringify({ md: 'h-7 w-7', sm: 'h-6 w-6' }));
-  check('[128-5] IconButton — 브라우저 title 없음 · data-tip = label · aria-label = label · 아이콘 md 16 · sm 14 · busy 회전', !/\btitle=/.test(ib) && /data-tip=\{label\}/.test(ib) && /aria-label=\{label\}/.test(ib) && /size === 'sm' \? ICON_SM : ICON/.test(ib) && /ICON_BUTTON_BOX\[size\]/.test(ib) && /animate-spin/.test(ib));
+  check('[128-5] 아이콘 버튼 크기 하나 — --size-icon-button(32 · 폰 44)', ICON_BUTTON_SIZE === 'h-(--size-icon-button) w-(--size-icon-button)');
+  check('[128-5] IconButton — 브라우저 title 없음 · data-tip = label · aria-label = label · 아이콘 16 하나 · busy 회전', !/\btitle=/.test(ib) && /data-tip=\{label\}/.test(ib) && /aria-label=\{label\}/.test(ib) && /\{\.\.\.ICON\}/.test(ib) && !/ICON_SM/.test(ib) && /\$\{ICON_BUTTON_SIZE\}/.test(ib) && /animate-spin/.test(ib));
 }
 
 // ── [128-6] design:lint — 툴팁용 title 하나 더하면 · 정해진 밖 크기면 실패(시험용 가짜 파일 · 끝나면 지운다 · 커밋 안 함) ──
@@ -293,13 +293,13 @@ check(
   try {
     const head = "import { X } from 'lucide-react';\nimport { IconButton } from '../src/components/ui';\n";
     fs.writeFileSync(bad, `${head}export function Bad() {\n  return (\n    <div>\n      <span title="가짜 툴팁">a</span>\n      <IconButton icon={X} label="x" size={'lg' as 'md'} />\n      <IconButton icon={X} label="y" className="h-9 w-9" />\n    </div>\n  );\n}\n`);
-    fs.writeFileSync(good, `${head}export function Good() {\n  return (\n    <div>\n      <span data-tip="앱 툴팁">a</span>\n      <IconButton icon={X} label="x" size="sm" />\n      <IconButton icon={X} label="y" className="ml-auto" />\n    </div>\n  );\n}\n`);
+    fs.writeFileSync(good, `${head}export function Good() {\n  return (\n    <div>\n      <span data-tip="앱 툴팁">a</span>\n      <IconButton icon={X} label="x" />\n      <IconButton icon={X} label="y" className="ml-auto" />\n    </div>\n  );\n}\n`);
     const b = lint(bad);
     const g = lint(good);
     const out = b.stdout ?? '';
     check('[128-6] [129-2] design:lint — 툴팁용 title 하나 넣으면 실패(기준 목록 없음 — 하나라도 있으면)', b.status === 1 && /bad\.tsx:6 {2}\[툴팁용 title\]/.test(out), out.slice(-600));
-    check('[128-6] design:lint — IconButton 정해진 밖 크기(size) · className 높이 · 폭이면 실패', /bad\.tsx:7 {2}\[아이콘 버튼 크기\]/.test(out) && /bad\.tsx:8 {2}\[아이콘 버튼 크기\]/.test(out), out.slice(-600));
-    check('[128-6] design:lint — data-tip · 두 크기만 쓴 파일은 통과(지금 코드도 통과)', g.status === 0, (g.stdout ?? '').slice(-400));
+    check('[128-6] design:lint — IconButton 에 크기(size) · className 높이 · 폭을 주면 실패(크기는 하나 — v2.94.0)', /bad\.tsx:7 {2}\[아이콘 버튼 크기\]/.test(out) && /bad\.tsx:8 {2}\[아이콘 버튼 크기\]/.test(out), out.slice(-600));
+    check('[128-6] design:lint — data-tip · 크기를 주지 않은 아이콘 단추 파일은 통과(지금 코드도 통과)', g.status === 0, (g.stdout ?? '').slice(-400));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

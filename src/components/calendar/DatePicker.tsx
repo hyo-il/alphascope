@@ -2,7 +2,7 @@ import { useState, type RefObject } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import Popover from '../ui/Popover';
 import IconButton from '../ui/IconButton';
-import { DATE_PICKER_TOUCH_W, DATE_PICKER_W } from '../ui/tokens';
+import { DATE_PICKER_TOUCH_W, DATE_PICKER_W, ROW_BUTTON_H } from '../ui/tokens';
 import { useTouchScreen } from '../../hooks/useLayoutMode';
 
 /**
@@ -68,7 +68,7 @@ export default function DatePicker({
             onClick={() => onPick(day)}
             aria-current={day === today ? 'date' : undefined}
             aria-pressed={day === selected}
-            className={`h-8 touch:h-11 rounded-md tabular-nums transition-colors ${
+            className={`${ROW_BUTTON_H.dateCell} rounded-md tabular-nums transition-colors ${
               day === selected
                 ? 'bg-bg-tertiary font-medium text-text-primary'
                 : inMonth

@@ -1,4 +1,5 @@
 import Input from '../ui/Input';
+import { ROW_BUTTON_H } from '../ui/tokens';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import Dialog, { useDialogEsc } from '../ui/Dialog';
@@ -210,7 +211,7 @@ export default function WatchlistManager({
                   <button
                     type="button"
                     onClick={() => setSelectedFolderId(LOOSE)}
-                    className="flex h-12 w-full items-center gap-2 px-3 text-left"
+                    className={`flex ${ROW_BUTTON_H.manager} w-full items-center gap-2 px-3 text-left`}
                   >
                     <span
                       className={`min-w-0 flex-1 truncate text-sm font-semibold ${

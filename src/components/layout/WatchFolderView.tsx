@@ -1,4 +1,5 @@
 import { ICON_SM } from '../ui/icon';
+import { ROW_BUTTON_H } from '../ui/tokens';
 import { ListRemoveButton } from '../ui';
 import { ChevronRight, ChevronDown, Check } from 'lucide-react';
 import type { WatchFolder } from '../../types/watchlist';
@@ -63,7 +64,7 @@ export default function WatchFolderView({
         <button
           type="button"
           onClick={() => onToggle(folder.id)}
-          className={`flex w-full items-center gap-1 bg-bg-tertiary/40 px-2 ${inSheet ? 'min-h-11' : 'py-1.5'} text-left text-caption font-medium text-text-secondary transition-colors hover:text-text-primary`}
+          className={`flex w-full items-center gap-1 bg-bg-tertiary/40 px-2 ${inSheet ? ROW_BUTTON_H.touchMin : 'py-1.5'} text-left text-caption font-medium text-text-secondary transition-colors hover:text-text-primary`}
         >
           <span className="w-3 shrink-0">{folder.collapsed ? <ChevronRight {...ICON_SM} /> : <ChevronDown {...ICON_SM} />}</span>
           <span className="min-w-0 truncate">{folder.name}</span>

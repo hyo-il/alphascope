@@ -1,7 +1,7 @@
 import { confirmClearRecent } from '../common/confirmClearRecent';
 import { ICON_LG, ICON_SM } from '../ui/icon';
 import { IconButton, ListRemoveButton, RemoveAllButton } from '../ui';
-import { ICON_BUTTON_SIZE } from '../ui/tokens';
+import { ICON_BUTTON_SIZE, ROW_BUTTON_H } from '../ui/tokens';
 import { Check, ChevronLeft, ChevronRight, Clock, Settings, Star, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import SymbolSearch from '../common/SymbolSearch';
@@ -181,7 +181,7 @@ export default function WatchPanel({
             /* 글자 탭 (디자인 규칙 2) — 아이콘 없이, 고른 탭만 흰 글자 + 밑줄. 파란 밑줄을 쓰지 않는다 */
             // 옆 판(폰 · 패드)은 손가락 누르는 칸 44(테마 6절) — 1280 이상 오른쪽 패널은 그대로
             // 위 여백을 밑줄(2px)보다 1px 더 — 글이 탭 칸 가운데(공통 0절 가운데 맞춤 · 높이 그대로 · v2.93.1)
-            className={`flex flex-1 items-center justify-center border-b-2 ${inSheet ? 'h-11 pt-0.5' : 'pt-2.75 pb-2.25'} text-xs transition-colors ${
+            className={`flex flex-1 items-center justify-center border-b-2 ${inSheet ? `${ROW_BUTTON_H.touch} pt-0.5` : 'pt-2.75 pb-2.25'} text-xs transition-colors ${
               tab === id
                 ? 'border-text-primary font-medium text-text-primary'
                 : 'border-transparent text-text-secondary hover:text-text-primary'

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ROW_BUTTON_H } from '../ui/tokens';
 import Dialog from '../ui/Dialog';
 import { Skeleton } from '../common/SkeletonLoader';
 import { useMarketOverview } from '../../hooks/useMarketOverview';
@@ -56,7 +57,7 @@ export default function MarketStrip() {
         aria-label="시황 펼치기"
         onClick={() => setOpen(true)}
         // 겉모양은 띠 40(테마 3-4 그대로 · 바탕은 띠가 그림) · 누르는 칸만 44(테마 6절 · 점검 126 — v2.88.0): 40 띠 안 가운데(self-center)라 위아래 2씩 넘친다. 글은 가운데라 자리 그대로
-        className={`flex h-11 min-w-0 flex-1 items-center gap-4 self-center overflow-x-auto whitespace-nowrap ${desk ? 'pl-4 pr-6' : 'pl-2 pr-4'} text-caption [scrollbar-width:none]`}
+        className={`flex ${ROW_BUTTON_H.touch} min-w-0 flex-1 items-center gap-4 self-center overflow-x-auto whitespace-nowrap ${desk ? 'pl-4 pr-6' : 'pl-2 pr-4'} text-caption [scrollbar-width:none]`}
       >
         {!loaded &&
           Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-2.5 w-24 shrink-0" />)}

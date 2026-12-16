@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import { FIELD_H } from '../ui/tokens';
 import { ICON } from '../ui/icon';
 
 /** 맥이면 ⌘K, 아니면 Ctrl K — 칸 오른쪽 끝 작은 글(단축키는 둘 다 받는다 · `App` 의 keydown) */
@@ -23,7 +24,8 @@ export default function DeskTitleBar({ heading, onSearch, slotRef }: { heading: 
         aria-keyshortcuts="Meta+K Control+K"
         aria-haspopup="dialog"
         data-testid="title-search"
-        className="flex h-8 w-[260px] shrink-0 items-center gap-2 rounded-md border border-border bg-bg-tertiary px-3 text-xs text-text-muted transition-colors hover:border-text-muted hover:text-text-secondary"
+        data-size="field"
+        className={`flex ${FIELD_H} w-[260px] shrink-0 items-center gap-2 rounded-md border border-border bg-bg-tertiary px-3 text-xs text-text-muted transition-colors hover:border-text-muted hover:text-text-secondary`}
       >
         <Search {...ICON} />
         <span className="min-w-0 flex-1 truncate text-left">종목 찾기</span>

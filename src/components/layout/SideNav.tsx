@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { ROW_BUTTON_H } from '../ui/tokens';
 import { NAV_GROUPS, type NavGroup, type NavGroupId, type NavPageId } from '../../types/nav';
 import { ChevronDown, ChevronLeft, ChevronRight, Search, Star, X } from 'lucide-react';
 import Sheet from '../ui/Sheet';
@@ -171,7 +172,7 @@ export default function SideNav({
             else selectGroup(item.id);
           }}
           aria-expanded={single ? undefined : open}
-          className={`flex w-full items-center gap-1.5 rounded-md border-l-2 px-2.5 ${touchRows ? 'h-11' : 'py-2'} text-left text-xs transition-colors ${
+          className={`flex w-full items-center gap-1.5 rounded-md border-l-2 px-2.5 ${touchRows ? ROW_BUTTON_H.touch : 'py-2'} text-left text-xs transition-colors ${
             folded
               ? 'border-transparent bg-bg-tertiary font-medium text-text-primary'
               : open
@@ -199,7 +200,7 @@ export default function SideNav({
               key={sub.id}
               type="button"
               onClick={() => selectPage(sub.id)}
-              className={`block w-full whitespace-nowrap rounded-md ${touchRows ? 'h-11' : 'py-1.5'} pl-10 pr-2 text-left text-xs transition-colors ${
+              className={`block w-full whitespace-nowrap rounded-md ${touchRows ? ROW_BUTTON_H.touch : 'py-1.5'} pl-10 pr-2 text-left text-xs transition-colors ${
                 page === sub.id
                   ? 'bg-bg-tertiary font-medium text-text-primary'
                   : 'text-text-muted hover:bg-bg-tertiary/60 hover:text-text-primary'
@@ -228,7 +229,7 @@ export default function SideNav({
             <div className="flex h-11 items-center justify-center">
               <IconButton icon={ChevronRight} label="메뉴 펼치기" onClick={() => setOverlayOpen(true)} />
             </div>
-            <button type="button" onClick={goHome} data-tip="홈으로" aria-label="홈으로" className="flex h-11 w-full items-center justify-center text-accent">
+            <button type="button" onClick={goHome} data-tip="홈으로" aria-label="홈으로" className={`flex ${ROW_BUTTON_H.touch} w-full items-center justify-center text-accent`}>
               <LogoMark size={22} />
             </button>
           </div>
@@ -292,7 +293,7 @@ export default function SideNav({
               onClick={onLogout}
               data-tip="로그아웃"
               aria-label="로그아웃"
-              className={`flex w-full flex-col items-center gap-0.5 border-l-2 border-transparent ${pad ? 'h-11 justify-center' : 'py-2.5'} text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary`}
+              className={`flex w-full flex-col items-center gap-0.5 border-l-2 border-transparent ${pad ? `${ROW_BUTTON_H.touch} justify-center` : 'py-2.5'} text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary`}
             >
               <LogoutIcon {...ICON_LG} />
               {!pad && <span className="text-caption leading-tight">로그아웃</span>}
@@ -324,7 +325,7 @@ export default function SideNav({
           onClick={goHome}
           data-tip="홈으로"
           aria-label="홈으로"
-          className={`${touchRows ? 'h-11 flex' : 'flex'} min-w-0 items-center gap-1.5 text-sm font-semibold text-text-primary transition-opacity hover:opacity-80`}
+          className={`${touchRows ? `${ROW_BUTTON_H.touch} flex` : 'flex'} min-w-0 items-center gap-1.5 text-sm font-semibold text-text-primary transition-opacity hover:opacity-80`}
         >
           <span className="text-accent">
             <LogoMark size={18} />
@@ -344,7 +345,7 @@ export default function SideNav({
           <button
             type="button"
             onClick={onLogout}
-            className={`flex w-full items-center gap-1.5 rounded-md border-l-2 border-transparent px-2.5 ${touchRows ? 'h-11' : 'py-2'} text-left text-xs text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary`}
+            className={`flex w-full items-center gap-1.5 rounded-md border-l-2 border-transparent px-2.5 ${touchRows ? ROW_BUTTON_H.touch : 'py-2'} text-left text-xs text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary`}
           >
             <span className={ICON_SLOT}>
               <LogoutIcon {...ICON} />

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ROW_BUTTON_H } from '../ui/tokens';
 import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import type { NavGroup, NavGroupId, NavPageId } from '../../types/nav';
 import { LOGOUT_ICON, NAV_ICON } from './navIcons';
@@ -57,7 +58,7 @@ export default function NavDrawer({
               onClose();
               onLogout();
             }}
-            className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-text-secondary"
+            className={`flex ${ROW_BUTTON_H.touch} w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-text-secondary`}
           >
             <LOGOUT_ICON {...ICON_XL} />
             로그아웃
@@ -106,7 +107,7 @@ function DrawerGroup({
         }}
         aria-expanded={single ? undefined : open}
         aria-current={single && current ? 'page' : undefined}
-        className={`flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm ${
+        className={`flex ${ROW_BUTTON_H.touch} w-full items-center gap-3 rounded-lg px-3 text-left text-sm ${
           single && current ? 'bg-bg-elevated font-semibold text-text-primary' : 'text-text-primary'
         }`}
       >
@@ -127,7 +128,7 @@ function DrawerGroup({
               onSelectPage(sub.id);
               onClose();
             }}
-            className={`flex h-11 w-full items-center rounded-lg pl-12 pr-3 text-left text-xs ${
+            className={`flex ${ROW_BUTTON_H.touch} w-full items-center rounded-lg pl-12 pr-3 text-left text-xs ${
               page === sub.id ? 'bg-bg-elevated font-semibold text-text-primary' : 'text-text-secondary'
             }`}
           >

@@ -1,4 +1,4 @@
-import { DATA_CARD, DATA_CARD_LIST, PANEL_PAD, PHONE_CHIP_GAP, PHONE_CHIP_ROW_H, PHONE_WEEK_DATE, PHONE_WEEK_DAY, PHONE_WEEK_GRID } from '../ui/tokens';
+import { DATA_CARD, DATA_CARD_LIST, PANEL_PAD, PHONE_CHIP_GAP, PHONE_CHIP_ROW_H, PHONE_WEEK_DATE, PHONE_WEEK_DAY, PHONE_WEEK_GRID, ROW_BUTTON_H } from '../ui/tokens';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { IconButton, InfoTip, Button, PageTitle, Chip, Checkbox, ScrollRow, DataCardSkeleton } from '../ui';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
@@ -438,7 +438,7 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
                     type="button"
                     data-day={day}
                     onClick={() => setSelected(day)}
-                    className={`flex h-16 flex-col items-start rounded p-1 text-left transition-colors ${
+                    className={`flex ${ROW_BUTTON_H.calendarDay} flex-col items-start rounded p-1 text-left transition-colors ${
                       isSelected ? 'bg-bg-elevated' : 'hover:bg-bg-tertiary/60'
                     } ${inMonth ? '' : 'opacity-40'}`}
                   >

@@ -1,5 +1,6 @@
 import { formatTime } from '../../utils/dateFormat';
 import Button from '../ui/Button';
+import { BUTTON_H, TOUCH_HIT } from '../ui/tokens';
 import { useEffect, useRef, useState } from 'react';
 import {
   copyBlobToClipboard,
@@ -9,6 +10,9 @@ import {
 import { useCaptureStore } from '../../store/captureStore';
 import { copyText } from '../../services/clipboard';
 import CopyPreview from './CopyPreview';
+
+/** 복사 단계 단추(폭 가득 · 밝은 바탕) — 높이는 작은 단추(공통 9-1 · v2.94.0 — 전에는 위아래 여백으로 약 26 · 손가락 화면 44) · 손가락 화면은 누르는 자리만 44 */
+const STEP_BUTTON = `inline-flex w-full items-center justify-center rounded-md bg-bg-elevated px-2 text-xs font-medium ${BUTTON_H.sm} ${TOUCH_HIT}`;
 
 interface Props {
   symbol: string;
@@ -235,7 +239,8 @@ export default function CopySteps({
                         <button
                           type="button"
                           onClick={handleDownload}
-                          className="w-full rounded-md bg-bg-elevated px-2 py-1.5 text-xs font-medium touch:min-h-11 text-text-primary transition-colors hover:bg-bg-elevated/70"
+                          data-size="button-sm"
+                          className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70`}
                         >
                           PNG로 저장해서 첨부하기
                         </button>
@@ -250,7 +255,8 @@ export default function CopySteps({
                           type="button"
                           onClick={() => void handleImage()}
                           disabled={busy}
-                          className="w-full rounded-md bg-bg-elevated px-2 py-1.5 text-xs font-medium touch:min-h-11 text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-40"
+                          data-size="button-sm"
+                          className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-40`}
                         >
                           {captureLabel}
                         </button>
@@ -273,7 +279,8 @@ export default function CopySteps({
                         type="button"
                         onClick={onOpenCapture}
                         disabled={capturePending}
-                        className="w-full rounded-md bg-bg-elevated px-2 py-1.5 text-xs font-medium touch:min-h-11 text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-50"
+                        data-size="button-sm"
+                        className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-50`}
                       >
                         {capturePending ? '캡처 준비 중…' : '차트 캡처하기'}
                       </button>
@@ -294,7 +301,8 @@ export default function CopySteps({
                   <button
                     type="button"
                     onClick={handleDownload}
-                    className="w-full rounded-md bg-bg-elevated px-2 py-1.5 text-xs font-medium touch:min-h-11 text-text-primary transition-colors hover:bg-bg-elevated/70"
+                    data-size="button-sm"
+                    className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70`}
                   >
                     PNG로 저장해서 첨부하기
                   </button>
@@ -309,7 +317,8 @@ export default function CopySteps({
                     type="button"
                     onClick={() => void handleImage()}
                     disabled={busy}
-                    className="w-full rounded-md bg-bg-elevated px-2 py-1.5 text-xs font-medium touch:min-h-11 text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-40"
+                    data-size="button-sm"
+                    className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-40`}
                   >
                     {captureLabel}
                   </button>
@@ -332,7 +341,8 @@ export default function CopySteps({
                   type="button"
                   onClick={onOpenCapture}
                   disabled={capturePending}
-                  className="w-full rounded-md bg-bg-elevated px-2 py-1.5 text-xs font-medium touch:min-h-11 text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-50"
+                  data-size="button-sm"
+                  className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-50`}
                 >
                   {capturePending ? '캡처 준비 중…' : '차트 캡처하기'}
                 </button>
@@ -353,7 +363,8 @@ export default function CopySteps({
               type="button"
               onClick={() => void handleText()}
               disabled={!promptReady}
-              className="w-full rounded-md bg-bg-elevated px-2 py-1.5 text-xs font-medium touch:min-h-11 text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-50"
+              data-size="button-sm"
+              className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-50`}
             >
               {promptReady ? `${promptLabel}` : '데이터 불러오는 중…'}
             </button>
@@ -367,7 +378,8 @@ export default function CopySteps({
           <button
             type="button"
             onClick={() => window.open('https://claude.ai/new', '_blank', 'noopener')}
-            className="w-full rounded-md bg-bg-elevated px-2 py-1.5 text-xs font-medium touch:min-h-11 text-text-primary transition-colors hover:bg-bg-elevated/70"
+            data-size="button-sm"
+            className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70`}
           >
             Claude 대화 열기
           </button>,

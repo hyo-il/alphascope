@@ -822,6 +822,7 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
                 className={`absolute flex flex-col items-center justify-center overflow-hidden border border-bg-primary/70 text-center transition-[filter,opacity] hover:brightness-125 ${colorOf(cell.changeRate, period)} ${
                   cell.watch && !watchView ? 'ring-1 ring-inset ring-accent/70' : ''
                 } ${dimmed ? 'opacity-25' : ''}${stack ? ' keep-all' : ''}${picked?.symbol === cell.symbol ? ' z-[2] ring-2 ring-inset ring-text-primary' : ''}`}
+                // design-lint-ignore: 종목 지도 칸 — 자리 · 크기는 칸 배치 계산(squarified)이 정한다(단추 종류 높이 아님)
                 style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, textShadow: TILE_TEXT_SHADOW }}
                 aria-label={`${cell.name ?? cell.symbol} ${pct(cell.changeRate)}`}
               >

@@ -8,7 +8,8 @@
  *   5. lg·2xl 글자(`text-lg`·`text-2xl`) — 기준표에 없는 크기
  *   6. 툴팁용 `title=`(브라우저 기본 툴팁) — 앱 툴팁 `data-tip`(설명) · `data-tip-clip`(잘렸을 때만)을 쓴다. **하나라도 있으면 실패.**
  *      툴팁인지는 형 정보로 가린다(`scripts/lib/tooltipTitles.ts` — 우리 부품의 `title` 속성 · `iframe` 은 툴팁이 아님).
- *   7. `IconButton` 의 정해진 두 크기 밖(`size` 가 md · sm 아님 · `className` 에 높이 · 폭)
+ *   7. `IconButton` 에 크기를 줌(`size` · `className` 에 높이 · 폭 — 크기는 하나 · v2.94.0)
+ *  7-1. 단추 · 입력 칸 태그의 높이 숫자(v2.94.0 · 공통 9-1 — 판단 규칙은 `scripts/lib/tooltipTitles.ts` `controlHeightHits`)
  *   8. 음수 여백(`-m-` · `-mt-` · `-mx-` …) — 부모 간격(`space-y` 등)을 덮어 모양이 어긋난다(127차 「첫 카드 위 테두리 가림」).
  *      지금 있는 곳은 아래 `NEGATIVE_MARGIN_OK`(이름 붙은 허용 목록 — 파일 · 그 줄 클래스 · 까닭)와 그 줄 위 한 줄 주석으로만 둔다.
  *   9. `scripts/` 의 시험 · 점검이 툴팁 글로 요소를 찾음(`[title=` · `[data-tip=` · `[data-tip-clip=` · `getByTitle(`) — 툴팁 글이 바뀌면
@@ -33,7 +34,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { appProgram, iconButtonSizeHits, titleAttrs } from './lib/tooltipTitles';
+import { appProgram, controlHeightHits, iconButtonSizeHits, titleAttrs } from './lib/tooltipTitles';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const FILES: string[] = [];
@@ -239,6 +240,7 @@ for (const file of FILES) {
     hits.push({ file: a.file, line: a.line, id: '툴팁용 title', text: a.text, why: '브라우저 기본 툴팁 — data-tip(설명) · data-tip-clip(잘렸을 때만)을 쓴다' });
   }
   for (const h of iconButtonSizeHits(scan, program)) hits.push({ file: h.file, line: h.line, id: '아이콘 버튼 크기', text: h.text, why: h.why });
+  for (const h of controlHeightHits(scan, program)) hits.push({ file: h.file, line: h.line, id: '단추 높이 숫자', text: h.text, why: h.why });
 }
 
 const by = new Map<string, number>();

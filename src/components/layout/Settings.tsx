@@ -8,7 +8,7 @@ import { InlineSpinner } from '../common/LoadingOverlay';
 import { SkeletonTable } from '../common/SkeletonLoader';
 import Badge from '../ui/Badge';
 import PageTitle from '../ui/PageTitle';
-import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL } from '../ui/tokens';
+import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, ROW_BUTTON_H } from '../ui/tokens';
 // 키 문자열을 여기에 다시 적지 않는다 — 옛 키만 지워 '비우기' 가 동작하지 않던 원인이다.
 import { RECENT_KEY, WATCHLIST_KEYS } from '../../hooks/useWatchlist';
 import { CHANGELOG } from '../../data/changelog';
@@ -216,7 +216,7 @@ export default function Settings({ isMock, engineDown, section }: Props) {
               type="button"
               aria-current={g.id === picked.id ? 'true' : undefined}
               onClick={() => setGroup(g.id)}
-              className={`flex min-h-9 w-full items-center rounded-lg px-3 py-1.5 text-left text-sm leading-snug transition-colors ${
+              className={`flex ${ROW_BUTTON_H.settingsNav} w-full items-center rounded-lg px-3 py-1.5 text-left text-sm leading-snug transition-colors ${
                 g.id === picked.id ? 'bg-bg-elevated font-medium text-text-primary' : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
               }`}
             >
