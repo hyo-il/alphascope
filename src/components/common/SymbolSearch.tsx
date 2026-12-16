@@ -218,6 +218,7 @@ export default function SymbolSearch({
       <form onSubmit={submit} className="flex items-center gap-1.5">
         {/* design-lint-ignore: 아이콘과 한 상자인 검색칸 — 바깥 상자가 입력칸 모양(높이·바탕)을 맡는다 */}
         <input
+          data-size="field"
           value={value}
           onChange={(e) => {
             setValue(e.target.value);
