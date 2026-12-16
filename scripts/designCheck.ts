@@ -21,7 +21,7 @@
  *  17. 화면 가로 넘침 — 문서 폭 > 화면 폭(폰 · 패드에서 화면이 옆으로 밀림 · v2.73.0)
  *  18. 누르는 칸 44 미만 · 19. 누르는 칸 겹침 — 손가락 화면(폰 · 패드 크기 · `pointer: coarse`)에서만(v2.74.0 · 테마 6절). 누르는 칸 = 요소 + 보이지 않는 바깥 칸(`touch-hit` 의 ::after) · 겹침은 스크롤 · 잘림 상자 안 보이는 부분끼리(v2.91.0)
  *  16. 차트 축 숫자 잘림 — 칸이 여럿인 차트의 오른쪽 축 글자가 칸 위아래 끝에 닿음 0(가격 칸 맨 아래 · 거래량 칸 맨 위 숫자가 경계에서 맞붙지 않게)
- *  `[data-measure-skip]` 안(업데이트 내역 같은 기록 글)은 12~14 를 재지 않는다
+ *  `[data-measure-skip]` 안(업데이트 내역 같은 기록 글)은 12~14 를 재지 않는다 · 요소마다 뺀 항목은 `measure` 의 `EXEMPT` 한 곳(종목 지도 칸 — 3 말줄임 · 18)
  * 결과: `<OUT>/report.md`(화면별 표) · `<OUT>/{1280,1920}/<이름>.png` · `<OUT>/result.json`.
  * v2.92.1 — 1440 에서 기본 장면(화면 id — `scripts/lib/sceneList.ts` `planScenes`)을 찍으면 `<OUT>/scene-<화면 id>.png` + `<OUT>/장면목록.json`
  *   (AgentOffice 기획서 그림) · OUT 이 버전 폴더면 새 폴더에 없는 장면을 옛 버전 폴더에서 복사해 합친다(옛 폴더 지우기는 `npm run design:prune`).
@@ -1477,6 +1477,13 @@ export function measure() {
   };
   const label = (el: Element) => ((el as HTMLElement).innerText || el.getAttribute('aria-label') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 24);
   const offscreen = (el: Element) => Boolean(el.closest('[aria-hidden="true"]'));
+  /**
+   * 점검 예외 목록 — 이 한 곳(요소 + 그 요소에서 재지 않는 항목). 예외는 요소 하나로 좁혀 둔다(그 둘레 단추 · 탭 · 범례는 그대로 잰다).
+   * 종목 지도 칸(폰 · 패드 — 지도 안 종목 칸 · 업종 칸 이름): 칸 크기는 시세(시가총액) 크기로 정해지는 그림이라 44 로 키우거나
+   * 이름을 다 보이게 넓힐 수 없다(사용자 결정 2026-12-16). 작은 칸을 눌러도 옆 칸이 열리지 않는지는 `mobileheatmap:test` [v2.94.1] 이 잰다.
+   */
+  const EXEMPT: { sel: string; kinds: string[] }[] = [{ sel: '[data-tiles] [data-heatmap-tile], [data-tiles] [data-sector-name]', kinds: ['누르는 칸 44 미만', '말줄임'] }];
+  const exempt = (el: Element, kind: string) => EXEMPT.some((x) => x.kinds.includes(kind) && el.matches(x.sel));
 
   // 1. 같은 줄 높이
   const controls = [...document.querySelectorAll('button, input:not([type=checkbox]):not([type=radio]):not([type=range]), select, [role=radiogroup]')]
@@ -1580,6 +1587,7 @@ export function measure() {
     if (!(cs.overflowX === 'hidden' || cs.overflowX === 'clip') || he.scrollWidth <= he.clientWidth + 1) continue;
     // 말줄임(…)도 센다 — 「글자를 줄이거나 말줄임으로 숨기지 않는다」. 다만 긴 종목명·문장처럼 의도한 말줄임이 있어 따로 센다
     const ellipsis = cs.textOverflow === 'ellipsis' || /truncate|line-clamp/.test(he.className);
+    if (ellipsis && exempt(el, '말줄임')) continue;
     issues.push({ kind: ellipsis ? '말줄임' : '글자 잘림', detail: `${label(el)} (${he.scrollWidth}>${he.clientWidth})` });
   }
 
@@ -1970,7 +1978,7 @@ export function measure() {
       const w = Math.max(r.width, on ? parseFloat(after.width) || 0 : 0);
       const h = Math.max(r.height, on ? parseFloat(after.height) || 0 : 0);
       hits.push({ el, x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - h / 2, w, h });
-      if (Math.min(w, h) < MIN - 0.5) issues.push({ kind: '누르는 칸 44 미만', detail: `${label(el)} ${Math.round(w)}×${Math.round(h)}` });
+      if (Math.min(w, h) < MIN - 0.5 && !exempt(el, '누르는 칸 44 미만')) issues.push({ kind: '누르는 칸 44 미만', detail: `${label(el)} ${Math.round(w)}×${Math.round(h)}` });
     }
     /*
      * v2.91.0 — 겹침은 **보이는 부분끼리만** 잰다: 스크롤 · 잘림 상자(overflow ≠ visible) 밖으로 밀려 가려진 부분은 손가락이 닿지 않는다

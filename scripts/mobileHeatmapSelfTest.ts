@@ -8,6 +8,7 @@
  * 모르는 주소 · 쓰기는 503(사용자 서버로 가지 않음 · 토스 세션 실제 호출 0). 시계는 고정(12:00 KST — 지도 시장 = 국내).
  * 폰 · 패드는 `isMobile` · `hasTouch`(손가락 화면). 누르는 칸 · 겹침은 `design:check` 18 · 19 와 같은 셈을 그 화면 본문 · 열린 판 안으로만 잰다 —
  * **지도 종목 칸은 뺀다**(칸 크기 = 시가총액 그림 · 44 로 키우면 지도가 깨짐 — 지시서 「제가 정한 것」 · 점검 88 · 95). 뺀 것은 줄 이름에 적는다.
+ * v2.94.1 [v2.94.1-2]: 그 대신 402 에서 가장 작은 지도 칸 셋을 가운데 · 네 경계 2px 안쪽에서 눌러 그 종목만 고르는지 잰다(`design:check` 도 지도 칸을 `EXEMPT` 로 뺌).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { testPort } from './lib/testServerEnv';
@@ -380,6 +381,64 @@ await part('5. 누르는 칸', async () => {
       await ctx.close();
     }
   }
+});
+
+/*
+ * v2.94.1 — 지도 칸은 `design:check` 누르는 칸 44 에서 뺀다(시세 크기로 정해지는 칸 · 사용자 결정 2026-12-16). 대신 402 에서 가장 작은 칸 셋을
+ * 가운데 · 네 경계 2px 안쪽에서 눌러 **그 종목만** 고르는지 잰다(옆 칸 0). 누르기 전마다 다른 칸(가장 큰 칸)을 먼저 골라, 누름이 빗나가 옛 고름이 남은 것을 통과로 세지 않는다.
+ */
+await part('v2.94.1. 작은 칸 누르기', async () => {
+  const { page, ctx } = await open(browser, PHONE, '#/heatmap', { view: MARKET_VIEW });
+  const tiles = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-heatmap-tile]')].map((b) => {
+      const r = b.getBoundingClientRect();
+      return { label: b.dataset.tileLabel ?? '', area: r.width * r.height, w: r.width, h: r.height };
+    }),
+  );
+  const bySize = [...tiles].sort((a, b) => a.area - b.area);
+  const small = bySize.slice(0, 3);
+  const big = bySize[bySize.length - 1];
+  check(`[v2.94.1-2] 402 지도 칸 ${tiles.length}개 중 가장 작은 셋(${small.map((t) => `${t.label} ${Math.round(t.w)}×${Math.round(t.h)}`).join(' · ')})`, small.length === 3 && !!big && small.every((t) => t.label && t.label !== big.label));
+  /** 지금 고른 칸 — 눌린 칸(aria-pressed) 이름들 · 판 글 */
+  const picked = () =>
+    page.evaluate(() => ({
+      pressed: [...document.querySelectorAll<HTMLElement>('[data-heatmap-tile][aria-pressed="true"]')].map((b) => b.dataset.tileLabel ?? ''),
+      pick: (document.querySelector<HTMLElement>('[data-heatmap-pick]')?.innerText ?? '').replace(/\s+/g, ' '),
+    }));
+  const tapPoint = async (label: string, where: 'center' | 'left' | 'right' | 'top' | 'bottom') => {
+    const p = await page.evaluate(
+      ([l, w]) => {
+        const b = [...document.querySelectorAll<HTMLElement>('[data-heatmap-tile]')].find((x) => x.dataset.tileLabel === l);
+        if (!b) return null;
+        const r = b.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const pt = { center: [cx, cy], left: [r.left + 2, cy], right: [r.right - 2, cy], top: [cx, r.top + 2], bottom: [cx, r.bottom - 2] }[w]!;
+        const hit = document.elementFromPoint(pt[0], pt[1])?.closest<HTMLElement>('[data-heatmap-tile]')?.dataset.tileLabel ?? null;
+        return { x: pt[0], y: pt[1], hit };
+      },
+      [label, where] as const,
+    );
+    if (!p) return null;
+    await page.touchscreen.tap(p.x, p.y);
+    await page.waitForTimeout(250); // 고름은 화면 상태만 바뀜(요청 없음) — 그리기 한 번 기다림
+    return p;
+  };
+  for (const t of small) {
+    for (const where of ['center', 'left', 'right', 'top', 'bottom'] as const) {
+      await tapPoint(big.label, 'center');
+      const before = await picked();
+      const p = await tapPoint(t.label, where);
+      const after = await picked();
+      const name = { center: '가운데', left: '왼쪽 경계 2px 안', right: '오른쪽 경계 2px 안', top: '위 경계 2px 안', bottom: '아래 경계 2px 안' }[where];
+      check(
+        `[v2.94.1-2] 402 작은 칸 「${t.label}」 ${name} 누르기 → 그 종목만(눌린 칸 ${after.pressed.join(' · ') || '없음'})`,
+        before.pressed.length === 1 && before.pressed[0] === big.label && !!p && after.pressed.length === 1 && after.pressed[0] === t.label && after.pick.includes(t.label),
+        JSON.stringify({ before: before.pressed, at: p, after }),
+      );
+    }
+  }
+  await ctx.close();
 });
 
 await part('B. 실시간 순위 손가락 안내(R9)', async () => {

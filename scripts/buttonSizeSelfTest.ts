@@ -8,6 +8,7 @@
  *   4 메뉴 · 설정 지금 고른 줄 앞 막대 3 × 24 강조색 · 불러오기 실패 · 알림 한 줄 빨강 0 · 매수 초록 / 매도 빨강 그대로
  *   6 설정은 화면(주소 `#/settings…` · 창 아님)
  *   7 서버 · 지표 엔진 · DB 정의 바뀐 줄 0(v2.94.0 동안만)
+ * v2.94.1 [v2.94.1-3]: 목록 줄 · 칩 · 카드(여백으로 높이를 정한 맨 `<button>`)는 단추 여섯 밖 — `design:lint` 「단추 높이 숫자」 가 세지 않음(가짜 파일 세 줄)
  * 화면은 Vite + Playwright, `/api` 는 모두 `page.route` 가짜(만든 값 · 대부분 503 — 불러오기 실패 줄이 뜨게) — 구글 · 토스 · 서버 호출 0.
  * 요소는 역할 + 이름(`getByRole`) · `data-testid` · 재는 이름(`data-size`)으로 찾는다.
  */
@@ -67,11 +68,13 @@ const WANT: Record<string, { desk: number; phone: number }> = {
   const dir = fs.mkdtempSync(path.join(root, '.lint-fake-940-'));
   const fake = path.join(dir, 'Fake.tsx');
   try {
-    fs.writeFileSync(fake, "import { Button } from '../src/components/ui';\nexport function Fake() {\n  return (\n    <div className=\"h-8\">\n      <button type=\"button\" className=\"h-8 px-2\">a</button>\n      <Button className=\"touch:h-11\">b</Button>\n      <input className=\"min-h-9\" />\n    </div>\n  );\n}\n");
+    fs.writeFileSync(fake, "import { Button } from '../src/components/ui';\nexport function Fake() {\n  return (\n    <div className=\"h-8\">\n      <button type=\"button\" className=\"h-8 px-2\">a</button>\n      <Button className=\"touch:h-11\">b</Button>\n      <input className=\"min-h-9\" />\n      <button type=\"button\" className=\"flex w-full items-center px-3 py-2\">row</button>\n      <button type=\"button\" className=\"rounded-full px-2.5 py-1 text-caption\">chip</button>\n      <button type=\"button\" className=\"rounded-xl p-4 text-left\">card</button>\n    </div>\n  );\n}\n");
     const r = spawnSync(process.execPath, [tsx, 'scripts/designLint.ts'], { cwd: root, env: { ...process.env, DESIGN_LINT_EXTRA: fake }, encoding: 'utf8' });
     const out = r.stdout ?? '';
     const hit = (line: number) => new RegExp(`Fake\\.tsx:${line} {2}\\[단추 높이 숫자\\]`).test(out);
     check('[v2.94.0-2] design:lint — 단추 · 입력 칸 태그의 높이 숫자 3줄 실패 · 단추가 아닌 div 높이는 통과', r.status === 1 && hit(5) && hit(6) && hit(7) && !hit(4), out.slice(-600));
+    // v2.94.1 — 목록 줄 · 칩 · 카드(여백으로 높이를 정한 맨 <button>)는 단추 여섯 밖 — 「단추 높이 숫자」 로 세지 않음(사용자 결정 2026-12-16)
+    check('[v2.94.1-3] design:lint — 목록 줄 · 칩 · 카드(여백 py · p 로 높이) 맨 <button> 은 단추 높이 숫자로 세지 않음', !hit(8) && !hit(9) && !hit(10) && !/Fake\.tsx:(8|9|10) /.test(out), out.slice(-600));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

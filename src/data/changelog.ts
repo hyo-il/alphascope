@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.94.1',
+    date: '2026-12-16',
+    title: '보이는 변화 없음 — 종목 지도 점검 예외 · 규칙 정리',
+    description: '',
+    changes: [],
+  },
+  {
     version: 'v2.94.0',
     date: '2026-12-16',
     title: '단추 크기 · 화면 틀 맞춤',
