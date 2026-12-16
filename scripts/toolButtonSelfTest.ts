@@ -4,7 +4,7 @@
  *
  * 130차 지시서 「꼭 지킬 동작」(시험 이름 앞의 [130-n]):
  *   1 시험 · 점검이 툴팁 글로 찾는 곳 0(허용 목록 밖) · 가짜로 넣으면 `design:lint` 실패
- *   2 조작 부품 높이 = `tokens.CONTROL_H` 하나(소스) · 아이콘 버튼과 글자 버튼이 같이 있는 대표 3줄 높이 같음(1280 · 1440)
+ *   2 조작 부품 높이 = 단추 종류 이름(소스 · v2.94.0 공통 9-1) · 아이콘 버튼과 글자 버튼이 같이 있는 대표 줄 — 종류마다 제 높이 · 세로 가운데 1px 안(1280 · 1440)
  *   3 음수 여백 — 새로 넣으면 lint 실패 · 남은 곳은 허용 목록 · 주석
  *   4 `deploy:test` 는 저장소 `docs/` 가 없어도 멈추지 않고 「건너뜀」 을 적음(소스 확인) · docs 를 뺀 임시 사본에서 돌림 — v2.92.4 부터 `deploy.sh` 가
  *     `docs/토스토큰공유.md` 를 설치하므로 사본에는 `deploy.sh` 가 쓰는 docs 파일만 남긴다(목록은 `deploy.sh` 에서 읽음 · 원래 확인 줄 그대로)
@@ -211,12 +211,12 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
   // 로고 [홈으로] 셋 — 펼친 메뉴 · 접힌 메뉴 · 패드 접힌 메뉴 두 줄 머리(187f597)
   check(`[130-5] 그대로 둔 ${kept.length + 3}곳 — 맨 button 그대로(보이는 글자 · 로고 · 사진이 그 버튼의 내용)`, keptBad.length === 0 && logo === 3, `${keptBad.map(([f]) => f).join(', ')} · 로고 ${logo}`);
   // 「조건 보기」 2곳 — 아이콘만(md) · 툴팁 「조건 보기」
-  const cond = [`${C}rules/RuleSelect.tsx`, `${C}rules/RulesView.tsx`].map((f) => ({ f, icon: /<IconButton size="md" icon=\{Eye\} label="조건 보기"/.test(code(f)), text: />\s*조건 보기\s*</.test(code(f)) }));
-  check('[130-5] 「조건 보기」 2곳 아이콘만(IconButton md · 툴팁 「조건 보기」 · 글자 0)', cond.every((c) => c.icon && !c.text), JSON.stringify(cond));
+  const cond = [`${C}rules/RuleSelect.tsx`, `${C}rules/RulesView.tsx`].map((f) => ({ f, icon: /<IconButton icon=\{Eye\} label="조건 보기"/.test(code(f)), text: />\s*조건 보기\s*</.test(code(f)) }));
+  check('[130-5] 「조건 보기」 2곳 아이콘만(IconButton · 툴팁 「조건 보기」 · 글자 0)', cond.every((c) => c.icon && !c.text), JSON.stringify(cond));
   // 글자 그대로 — 규칙 [복사]
   check('[130-5] 규칙 [복사] 글자 그대로', /icon=\{Copy\}[\s\S]{0,160}?>\s*\{busyId === rule\.id \? '복사 중…' : '복사'\}/.test(code(`${C}rules/RulesView.tsx`)));
   check('[130-5] 옛 관심 별 부품(StarIcon 기본 내보내기) 지움(A-11) — 별은 IconButton 의 아이콘(starIconOf)', !/export default/.test(code(`${C}ui/StarIcon.tsx`)) && /export const starIconOf/.test(code(`${C}ui/StarIcon.tsx`)));
-  check('[130-2] ListRemoveButton 에 따로 적은 높이 숫자 0(IconButton sm)', !/\bh-(?:6|7|8)\b/.test(code(`${C}ui/ListRemoveButton.tsx`)) && /<IconButton\s+size="sm"/.test(code(`${C}ui/ListRemoveButton.tsx`)));
+  check('[130-2] ListRemoveButton 에 따로 적은 높이 숫자 0(IconButton 한 크기 — v2.94.0)', !/\bh-(?:6|7|8)\b/.test(code(`${C}ui/ListRemoveButton.tsx`)) && /<IconButton\s/.test(code(`${C}ui/ListRemoveButton.tsx`)) && !/<IconButton[^>]*\bsize=/.test(code(`${C}ui/ListRemoveButton.tsx`)));
 }
 
 // ── [130-6] 접힌 메뉴 — 툴팁 숨김 표시는 공용 툴팁이 판단(메뉴 쪽 툴팁 코드 없음) ──
@@ -288,7 +288,9 @@ const rowControls = async (anchor: Locator, row: Locator) =>
       .map(({ e, r }) => ({
         kind: e.getAttribute('role') === 'radiogroup' ? '묶음 버튼' : e.tagName === 'SELECT' ? '드롭박스' : e.tagName === 'INPUT' ? '입력칸' : (e.textContent ?? '').trim() ? '글자 버튼' : '아이콘 버튼',
         name: e.getAttribute('aria-label') ?? (e.textContent ?? '').trim().slice(0, 12),
+        size: e.closest('[data-size]')?.getAttribute('data-size') ?? '',
         h: Math.round(r.height * 10) / 10,
+        mid: Math.round((r.top + r.height / 2) * 10) / 10,
       }));
   }, (await anchor.elementHandle())!);
 
@@ -312,9 +314,12 @@ try {
       const { page, ctx, errors } = await open(browser, size, r.hash, r.anchor);
       const anchor = r.anchor(page);
       const ctrls = await rowControls(anchor, r.row(page, anchor));
-      const hs = [...new Set(ctrls.map((c) => c.h))];
+      // v2.94.0 공통 9-1 — 같은 줄이어도 종류마다 제 높이(보통 32 · 작은 28 · 아이콘 32 · 보기 바꾸기 28 · 입력 칸 32) · 세로 가운데 차이 1px 이하
+      const want: Record<string, number> = { 'button-lg': 44, button: 32, 'button-sm': 28, 'icon-button': 32, 'view-pick': 28, field: 32 };
+      const bad = ctrls.filter((c) => want[c.size] !== c.h);
+      const mids = ctrls.map((c) => c.mid);
       const kinds = new Set(ctrls.map((c) => c.kind));
-      check(`[130-2] ${w}px — ${r.name} 높이 하나(${hs.join(' · ')}px · ${ctrls.length}개 — ${[...kinds].join(' · ')})`, hs.length === 1 && hs[0] === 28 && kinds.has('아이콘 버튼') && kinds.size >= 2, JSON.stringify(ctrls));
+      check(`[130-2] ${w}px — ${r.name} 종류마다 제 높이 · 세로 가운데 1px 안(${ctrls.length}개 — ${[...kinds].join(' · ')})`, bad.length === 0 && Math.max(...mids) - Math.min(...mids) <= 1 && kinds.has('아이콘 버튼') && kinds.size >= 2, JSON.stringify(ctrls));
       check(`[130-2] ${w}px — ${r.name} 화면 페이지 오류 0`, errors.length === 0, errors.join(' | '));
       await ctx.close();
     }
@@ -324,7 +329,7 @@ try {
       const { page, ctx, errors } = await open(browser, size, hash, (p) => p.getByRole('button', { name: '조건 보기', exact: true }));
       const btn = page.getByRole('button', { name: '조건 보기', exact: true });
       const look = await btn.evaluate((b) => ({ text: (b.textContent ?? '').trim(), tip: b.getAttribute('data-tip'), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, svg: b.querySelector('svg')?.getBoundingClientRect().width }));
-      check(`[130-5] ${w}px ${hash} — 「조건 보기」 아이콘만(글자 0) · 28px · 16px 아이콘 · 툴팁 글 「조건 보기」`, look.text === '' && look.tip === '조건 보기' && look.w === 28 && look.h === 28 && look.svg === 16, JSON.stringify(look));
+      check(`[130-5] ${w}px ${hash} — 「조건 보기」 아이콘만(글자 0) · 32px(아이콘 단추 — v2.94.0) · 16px 아이콘 · 툴팁 글 「조건 보기」`, look.text === '' && look.tip === '조건 보기' && look.w === 32 && look.h === 32 && look.svg === 16, JSON.stringify(look));
       await page.mouse.move(2, 2);
       await resetTiming(page);
       const c = await center(btn);

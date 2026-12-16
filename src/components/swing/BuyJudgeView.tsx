@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ListPlus, LoaderCircle, RefreshCw } from 'lucide-react';
-import { PANEL_PAD } from '../ui/tokens';
+import { FIELD_H, PANEL_PAD } from '../ui/tokens';
 import { Button, EmptyState, PageHeader, ScrollTopShade } from '../ui';
 import { ICON_SM } from '../ui/icon';
 import HelpBox from '../common/HelpBox';
@@ -127,9 +127,12 @@ export default function BuyJudgeView() {
                 [실행]. 같은 날 다시 실행하면 판단(끝난 봉)은 같고 걸리는 시간도 짧아 알리지 않으면 바뀐 것이
                 하나도 보이지 않는다(진행 표시 0.2초 · 계산 시각은 분 단위). 그래서 끝나면 늘 알림을 띄운다.
               */}
-              <Button size="sm" className="ml-auto" icon={RefreshCw} busy={busy === '실행 중…'} onClick={() => void runAll()} disabled={busy != null || ruleMissing || !symbols.length}>
-                {busy === '실행 중…' ? '실행 중…' : '실행'}
-              </Button>
+              {/* 고르기 줄 첫 줄(입력 칸 높이)의 세로 가운데에 — 줄은 경고 줄이 붙을 수 있어 위 맞춤(items-start)이라 단추만 칸 높이 상자로 감싼다(공통 0절 한 줄 세로 가운데) */}
+              <div className={`ml-auto flex items-center ${FIELD_H}`}>
+                <Button size="sm" icon={RefreshCw} busy={busy === '실행 중…'} onClick={() => void runAll()} disabled={busy != null || ruleMissing || !symbols.length}>
+                  {busy === '실행 중…' ? '실행 중…' : '실행'}
+                </Button>
+              </div>
             </div>
             {ruleMissing && <p className="text-xs text-warning">매매 규칙을 고르세요.</p>}
             <p className="text-caption text-text-secondary">
