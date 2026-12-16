@@ -153,8 +153,9 @@ async function touchIssues(page: Page, scope = '[data-layout-body], [role="dialo
     }
     // 같은 줄 높이 — 같은 부모 줄(flex 가로)의 조작 요소(단추 · 입력 · 고르기 묶음)는 높이가 같다
     const ctrls = [...document.querySelectorAll<HTMLElement>('button, input:not([type=checkbox]):not([type=radio]), select, [role=radiogroup]')]
-      // design:check 「같은 줄 높이」 와 같은 대상 — 단추는 높이 이름(h-7 · h-8)이 있는 공용 단추만 · 묶음 단추 안 칸은 묶음으로
-      .filter((el) => inScope(el) && !el.closest('[aria-hidden="true"]') && (el.tagName !== 'BUTTON' || (/\bh-[78]\b/.test(el.className) && !el.closest('[role=radiogroup]'))))
+      // design:check 「같은 줄 높이」 와 같은 대상 — 단추는 단추 종류(data-size)가 있는 공용 단추만 · 묶음 단추 안 칸은 묶음으로 · 칸 상자는 상자째
+      .map((el) => (el.tagName === 'INPUT' && el.parentElement?.hasAttribute('data-size') ? el.parentElement : el))
+      .filter((el) => inScope(el) && !el.closest('[aria-hidden="true"]') && (el.tagName !== 'BUTTON' || (el.hasAttribute('data-size') && !el.closest('[role=radiogroup]'))))
       .filter((el) => {
         const r = el.getBoundingClientRect();
         return r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < innerHeight;
@@ -172,9 +173,14 @@ async function touchIssues(page: Page, scope = '[data-layout-body], [role="dialo
     }
     for (const [, els] of byRow) {
       const tops = els.map((e) => e.getBoundingClientRect());
-      const sameLine = els.filter((_, i) => Math.abs(tops[i].top + tops[i].height / 2 - (tops[0].top + tops[0].height / 2)) < 4);
-      const hs = [...new Set(sameLine.map((e) => Math.round(e.getBoundingClientRect().height)))];
-      if (sameLine.length > 1 && hs.length > 1) rows.push(sameLine.map((e) => `${label(e)}=${Math.round(e.getBoundingClientRect().height)}`).join(' · '));
+      const line = els.filter((_, i) => Math.abs(tops[i].top + tops[i].height / 2 - (tops[0].top + tops[0].height / 2)) < 4);
+      // 같은 단추 종류끼리만 높이를 견준다(종류마다 높이가 다름 — 공통 9-1 · v2.94.0)
+      const kindOf = (e: Element) => e.getAttribute('data-size') ?? e.closest('[data-size]')?.getAttribute('data-size') ?? e.tagName;
+      for (const k of new Set(line.map(kindOf))) {
+        const sameLine = line.filter((e) => kindOf(e) === k);
+        const hs = [...new Set(sameLine.map((e) => Math.round(e.getBoundingClientRect().height)))];
+        if (sameLine.length > 1 && hs.length > 1) rows.push(sameLine.map((e) => `${label(e)}=${Math.round(e.getBoundingClientRect().height)}`).join(' · '));
+      }
     }
     return { small, overlap, rows };
   }, scope);
@@ -382,13 +388,19 @@ try {
       const root = document.querySelector('[data-testid="quick-order"]')!;
       return [...root.querySelectorAll<HTMLElement>('select, input, [role="radiogroup"], button')]
         .filter((e) => !e.closest('[role="radiogroup"] button') && !(e.tagName === 'BUTTON' && e.closest('[role="radiogroup"]')))
-        .map((e) => `${e.getAttribute('aria-label') ?? (e.innerText || e.tagName).slice(0, 10)}=${Math.round(e.getBoundingClientRect().height)}`);
+        .map((e) => {
+          // v2.94.0 공통 9-1 — 폰 높이는 단추 종류마다(입력 칸 · 고르기 44 · 보통 단추 32 · 큰 단추 44 — 주문 단추)
+          const kind = e.getAttribute('data-size') ?? e.closest('[data-size]')?.getAttribute('data-size') ?? '';
+          const want = ({ field: 44, 'button-lg': 44, button: 32, 'button-sm': 28, 'icon-button': 44, 'view-pick': 28 } as Record<string, number>)[kind];
+          const h = Math.round(e.getBoundingClientRect().height);
+          return `${e.getAttribute('aria-label') ?? (e.innerText || e.tagName).slice(0, 10)}=${h}${h === want ? '' : `(기대 ${want ?? '?'})`}`;
+        });
     });
-    check('[157-6] 빠른 주문 입력 칸 · 고르기 · 단추 모두 44', heights.every((h) => h.endsWith('=44')), heights.join(' '));
+    check('[157-6] 빠른 주문 입력 칸 · 고르기 44 · 주문 단추 큰 단추 44 · 바로 넣기 단추 보통 32(단추 종류 — v2.94.0)', heights.every((h) => !h.includes('기대')), heights.join(' '));
     const t = await touchIssues(page);
     check('[157-58] 402 차트(빠른 주문) 같은 줄 높이 섞임 0(「주 %」 · 「현재가」 = 입력 칸 44) [점검 58]', t.rows.length === 0, t.rows.join(' / '));
     check('[157-63] 402 차트 아래로 밀어 아래 탭 — 같은 줄 높이 섞임 0 [점검 63]', t.rows.length === 0, t.rows.join(' / '));
-    check('[157-75] 폰 빠른 주문 수량 · 가격 줄 높이 같음 [점검 75]', t.rows.length === 0 && heights.every((h) => h.endsWith('=44')), heights.join(' '));
+    check('[157-75] 폰 빠른 주문 수량 · 가격 줄 높이 같음(같은 종류끼리) [점검 75]', t.rows.length === 0 && heights.every((h) => !h.includes('기대')), heights.join(' '));
     await o.ctx.close();
   }
   {

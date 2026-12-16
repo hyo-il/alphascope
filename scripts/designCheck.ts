@@ -5,7 +5,7 @@
  *
  * 테스트 서버(기본 http://localhost:5180)의 **모든 화면 주소**(메뉴·탭 — `types/nav.ts` 의 NAV_GROUPS·PAGE_TABS 에서 읽는다) +
  * 주요 창(종목 추가 · 자동매매 설정 · 판단 기준 편집 · 날짜 고르기)을 **1280×1080 · 1440×900 · 1920×1080 · 2560×1440** 에서 열어 잰다:
- *   1. 같은 줄의 입력칸·드롭박스·버튼(높이 클래스 h-7/h-8 이 있는 것)·묶음 버튼 높이 같음
+ *   1. 같은 줄의 입력칸 · 드롭박스 · 버튼(단추 종류 `data-size` 가 있는 것) · 묶음 버튼 — 같은 종류끼리 높이 같음(종류마다 높이는 공통 9-1)
  *   2. 같은 묶음(창·구역)의 `FormRow` — 칸 오른쪽 끝 · 단위 열 왼쪽 끝 · 설명 시작점 차이 0px, 숫자 칸 폭 = 종류 변수, 이름 넘침 0
  *   3. 글자 넘침·잘림(overflow 가 숨김인데 scrollWidth > clientWidth) — 말줄임(truncate)은 「말줄임」 으로 따로 센다
  *   4. 요소 겹침(일반 흐름의 형제 요소 사각형이 2px 넘게 겹침)
@@ -1480,10 +1480,13 @@ export function measure() {
 
   // 1. 같은 줄 높이
   const controls = [...document.querySelectorAll('button, input:not([type=checkbox]):not([type=radio]):not([type=range]), select, [role=radiogroup]')]
-    .map((el) => (el.tagName === 'INPUT' && el.parentElement?.className.match(/\bh-[78]\b/) ? el.parentElement! : el))
+    // 칸 상자(숫자 칸 · 단위 칸 — 재는 이름 `data-size` 가 바깥 상자에)는 상자째 잰다(안쪽 입력은 테두리만큼 작다)
+    .map((el) => (el.tagName === 'INPUT' && el.parentElement?.hasAttribute('data-size') ? el.parentElement! : el))
     .filter((el) => visible(el) && !offscreen(el))
-    // 버튼은 기준표 높이 클래스(h-7·h-8)가 있는 것만(목록 줄·카드·아이콘 버튼은 제외), 묶음 버튼 안의 칸은 묶음 하나로 잰다
-    .filter((el) => el.tagName !== 'BUTTON' || (/\bh-[78]\b/.test(el.className) && !el.closest('[role=radiogroup]')));
+    // 버튼은 단추 종류(`data-size` — 공통 9-1 · v2.94.0)가 있는 공용 단추만(목록 줄 · 카드는 제외), 묶음 버튼 안의 칸은 묶음 하나로 잰다
+    .filter((el) => el.tagName !== 'BUTTON' || (el.hasAttribute('data-size') && !el.closest('[role=radiogroup]')));
+  /** 단추 종류 — 종류마다 높이가 다르다(9-1 · 보통 32 · 작은 28 …) · 같은 종류끼리만 높이를 견준다 */
+  const sizeKind = (el: Element) => el.getAttribute('data-size') ?? el.closest('[data-size]')?.getAttribute('data-size') ?? el.tagName;
   // 부모가 달라도 **눈으로 한 줄**이면 같은 줄이다 — 같은 창·구역 안에서 세로 가운데가 6px 안이고 옆 칸과 32px 안으로 붙어 있는 것끼리 묶는다
   const byArea = new Map<Element, Element[]>();
   for (const el of controls) {
@@ -1508,8 +1511,12 @@ export function measure() {
       let run = [line[0]];
       const flush = () => {
         if (run.length < 2) return;
-        const hs = run.map((e) => Math.round(e.r.height));
-        if (Math.max(...hs) - Math.min(...hs) > 1) issues.push({ kind: '같은 줄 높이', detail: run.map((e, i) => `${label(e.el)}=${hs[i]}`).join(' · ') });
+        for (const k of new Set(run.map((e) => sizeKind(e.el)))) {
+          const same = run.filter((e) => sizeKind(e.el) === k);
+          if (same.length < 2) continue;
+          const hs = same.map((e) => Math.round(e.r.height));
+          if (Math.max(...hs) - Math.min(...hs) > 1) issues.push({ kind: '같은 줄 높이', detail: same.map((e, i) => `${label(e.el)}=${hs[i]}`).join(' · ') });
+        }
       };
       for (let i = 1; i < line.length; i++) {
         if (line[i].r.left - line[i - 1].r.right > 32) {

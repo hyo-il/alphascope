@@ -391,7 +391,7 @@ export default function QuickOrderPanel({
   );
 
   // 모든 크기 — 위 → 아래: 계좌 → [매수 | 매도] → [지정가 | 시장가] → 가격(지정가만) → 수량 → 가능 · 예상 줄 → 주문 단추 하나(색 = 고른 쪽)
-  // 패드 · 1280 이상은 작은 크기(sm — 차트 오른쪽 248 칸) · 폰은 기본 크기 · 입력 칸은 손가락 화면 44 · 단추는 누르는 자리만 44(공용 부품 · 공통 9-1)
+  // 패드 · 1280 이상은 작은 크기(sm — 차트 오른쪽 248 칸) · 폰은 기본 크기 · 입력 칸은 손가락 화면 44 · 단추는 누르는 자리만 44(공용 부품 · 공통 9-1) · 폰 주문 단추는 큰 단추 44(폭 전체 주 동작)
   const compact = !phone;
   const sm = compact ? ('sm' as const) : undefined;
   const sideLabel = pickSide === 'BUY' ? '매수' : '매도';
@@ -444,6 +444,7 @@ export default function QuickOrderPanel({
   const orderButton = (
     <Button
       variant={pickSide === 'BUY' ? 'buy' : 'sell'}
+      size={phone ? 'lg' : undefined}
       onClick={() => order(pickSide, pickType)}
       disabled={orderDisabled(pickSide, pickType)}
       className="w-full"
@@ -510,7 +511,8 @@ export default function QuickOrderPanel({
           </div>
         )}
 
-        <div className={compact ? 'space-y-1' : 'space-y-2'}>
+        {/* 손가락 화면 — 작은 단추(28)의 누르는 자리 44 가 위 수량 칸과 겹치지 않게 줄 사이 8(공통 9-1 · v2.94.0) */}
+        <div className={compact ? 'space-y-1 touch:space-y-2' : 'space-y-2'}>
           <div className={compact ? 'flex items-center gap-1.5' : 'flex items-center gap-2'}>
             <span className={`shrink-0 text-caption text-text-muted ${ORDER_LABEL_W}`}>수량</span>
             <NumberField

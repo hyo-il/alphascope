@@ -318,14 +318,14 @@ export default function SideNav({
   function expandedNav(navClass: string, headButton: ReactNode, touchRows = false) {
   return (
     <nav className={navClass}>
-      {/* 오른쪽 2px — [메뉴 접기](아이콘 버튼 sm 24px) 옆에 「AlphaScope」 가 말줄임 없이 들어가게(아이콘 자리는 전과 같음) */}
-      <div className={touchRows ? 'flex h-[52px] shrink-0 items-center justify-between border-b border-border pl-3' : 'flex h-12 shrink-0 items-center justify-between border-b border-border pl-3 pr-0.5'}>
+      {/* [메뉴 접기](아이콘 단추 32 — v2.94.0) 옆에 「AlphaScope」 가 말줄임 없이 들어가게 — 오른쪽 여백 0 · 로고와 글 사이 4 · 글자 사이 조금 좁게(로고 왼쪽 12 는 메뉴 아이콘 줄과 맞춘 그대로) */}
+      <div className={touchRows ? 'flex h-[52px] shrink-0 items-center justify-between border-b border-border pl-3' : 'flex h-12 shrink-0 items-center justify-between border-b border-border pl-3'}>
         <button
           type="button"
           onClick={goHome}
           data-tip="홈으로"
           aria-label="홈으로"
-          className={`${touchRows ? `${ROW_BUTTON_H.touch} flex` : 'flex'} min-w-0 items-center gap-1.5 text-sm font-semibold text-text-primary transition-opacity hover:opacity-80`}
+          className={`${touchRows ? `${ROW_BUTTON_H.touch} flex` : 'flex'} min-w-0 items-center gap-1 text-sm font-semibold tracking-tight text-text-primary transition-opacity hover:opacity-80`}
         >
           <span className="text-accent">
             <LogoMark size={18} />
