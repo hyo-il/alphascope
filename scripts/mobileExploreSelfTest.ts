@@ -382,7 +382,8 @@ await part('5. 종목 탐색 · 종목 찾기', async () => {
     const { page, ctx } = await open(browser, size, '#/home', { wait: 3500 });
     const submit = await page.locator(`${BODY} [data-search-submit]`).boundingBox();
     const input = await page.locator(`${BODY} input[placeholder="종목명 또는 티커"]`).first().boundingBox();
-    check(`[5 · 점검 91 · 99] ${tag} 종목 탐색 [조회] — 공용 단추 · 입력 칸과 같은 높이 44`, !!submit && !!input && Math.abs(submit.height - input.height) < 1 && submit.height >= 43.5, `${submit?.height} · ${input?.height}`);
+    // v2.94.0 공통 9-1 — [조회] 는 보통 단추 32(누르는 자리 44) · 입력 칸은 손가락 화면 44 · 둘은 세로 가운데
+    check(`[5 · 점검 91 · 99] ${tag} 종목 탐색 [조회] — 공용 보통 단추 32 · 입력 칸 44 · 세로 가운데 1px 안`, !!submit && !!input && Math.abs(submit.height - 32) < 0.5 && Math.abs(input.height - 44) < 0.5 && Math.abs(submit.y + submit.height / 2 - (input.y + input.height / 2)) <= 1, `${submit?.height} · ${input?.height}`);
     await touchCheck(page, `${tag} 종목 탐색`);
     if (tag === 402) {
       await guard.step('검색 글', () => page.locator(`${BODY} input[placeholder="종목명 또는 티커"]`).first().fill('애플'));

@@ -506,8 +506,12 @@ try {
       m.toast.error('시험 토스트', '가림 확인');
     }, '/src/store/uiStore.ts');
     await page.waitForTimeout(300);
-    const toastTop = await page.evaluate(() => Math.round(document.querySelector('[data-toast-host] > *')!.getBoundingClientRect().top));
-    check(`[147-10] ${tag} 토스트가 위쪽 막대 · 시황 띠 아래에 뜸`, toastTop >= strip.y + strip.h, `토스트 위 ${toastTop} · 띠 아래 ${strip.y + strip.h}`);
+    // v2.94.0 테마 10절 틀 5 — 알림 한 줄은 아래 가운데(폰 아래 안전 여백 위 16 · 그 밖 아래 32)라 위쪽 막대 · 시황 띠를 가리지 않는다
+    const toastBox = await page.evaluate(() => {
+      const r = document.querySelector('[data-toast-host] > *')!.getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), mid: Math.round(r.left + r.width / 2), vw: innerWidth, vh: innerHeight };
+    });
+    check(`[147-10] ${tag} 토스트가 아래 가운데에 뜸(위쪽 막대 · 시황 띠 가림 0)`, toastBox.top >= strip.y + strip.h && Math.abs(toastBox.mid - toastBox.vw / 2) <= 1 && toastBox.bottom <= toastBox.vh - 16, JSON.stringify(toastBox));
     await ctx.close();
   }
 
