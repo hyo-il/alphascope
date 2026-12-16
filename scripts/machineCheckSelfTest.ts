@@ -28,7 +28,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import { ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_JOBS, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, jobsFor, makespan, packageJsonScriptsOnly, parallelSeconds, planBatches, planParallel, selectChanged, splitTests, testFiles, usesBrowser } from './lib/checkScope';
+import { ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_JOBS, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, jobsFor, makespan, packageJsonScriptsOnly, parallelSeconds, planBatches, planParallel, selectChanged, selectQuick, depsOf, splitTests, testFiles, usesBrowser } from './lib/checkScope';
 import { MAX_TEST_SLOT, testPort } from './lib/testServerEnv';
 import { allScenes, DESKTOP_GROUPS, DESKTOP_SIZES, fixtureFile, sizeKey } from './lib/desktopScenes';
 import { codeState, fullCovered } from './lib/checkPass';
@@ -164,8 +164,11 @@ const split = splitTests(root, names);
   // v2.83.0 — 공용 부품도 「전부」 가 아니라 그 부품을 쓰는 화면 시험(사용자 결정 1) · 자세한 확인은 아래 [v2.83.0-E2]
   const ui = selectChanged(root, ['src/components/ui/Button.tsx'], bt);
   check('[154-4] src/components/ui/ 파일 → 「전부」 아님 · 쓰는 화면 시험을 까닭 길과 함께 고름', ui.full.length === 0 && ui.picks.length > 0 && ui.picks.every((p) => p.why.startsWith('바뀐 `ui/Button.tsx`')), JSON.stringify(ui.full));
+  // v2.93.3(사용자 결정 2) — 매매 · 서버 공통 파일은 「전부」 가 아니라 그 파일까지 의존이 닿는 브라우저 시험(서버를 띄우는 시험)만
   const trade = selectChanged(root, ['server/autoTrading/sizing.ts', 'server/db.ts'], bt);
-  check('[154-4] 매매 판단 · 서버 공통 파일 → 「전부」 안내', trade.full.length === 2);
+  const serverSpawn = ['designrules:test', 'dragreorder:test', 'mobileexplore:test'];
+  check(`[154-4 · v2.93.3] 매매 판단 · 서버 공통 파일 → 「전부」 아님 · 서버를 띄우는 브라우저 시험(${serverSpawn.join(' · ')})은 고름`, trade.full.length === 0 && serverSpawn.every((t) => trade.picks.some((p) => p.test === t)), JSON.stringify({ full: trade.full, picks: trade.picks.map((p) => p.test) }));
+  check('[v2.93.3] 앱 틀 · 빌드 설정 · 검사 도구 파일 → 「전부」', ['src/App.tsx', 'vite.config.ts', 'scripts/lib/requireCopyDb.ts', 'scripts/machineCheck.ts'].every((f) => selectChanged(root, [f], bt).full.length === 1));
   const swing = selectChanged(root, ['src/components/swing/BuyJudgeView.tsx'], bt);
   check('[154-4] 매수 판단 화면 파일 → mobilebuyjudge 고름 · 일정 전용 시험(mobilesched) 안 고름', swing.picks.some((p) => p.test === 'mobilebuyjudge:test') && !swing.picks.some((p) => p.test === 'mobilesched:test'));
   const pkg = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
@@ -485,6 +488,83 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
     ? [...git(['diff', '--name-only', BASE_COMMIT, '--', ...APP]), ...git(['ls-files', '--others', '--exclude-standard', '--', ...APP]).filter((f) => !fs.lstatSync(path.join(root, f)).isSymbolicLink())]
     : commits.flatMap((c) => git(['show', '--format=', '--name-only', c, '--', ...APP]).map((f) => `${c}:${f}`));
   check(`[v2.83.0-E6] 앱 코드(src · server · python) 바뀐 파일 0 — ${during ? `${BASE_COMMIT} → 작업 트리(git diff 직접)` : `이 차수 커밋 ${commits.length}개`}`, (during || commits.length > 0) && files.length === 0, files.join(', '));
+}
+
+// ── v2.93.3 빠른 검사 고르기 Q1 ~ Q3 ──
+// Q1 진짜 저장소 — 화면 파일 하나 · 서버 파일 하나(꼭 지킬 동작 2)
+{
+  const plain = Object.fromEntries(split.plain.map((n) => [n, split.files[n]]));
+  const AREA = ['autotrade:test', 'buyjudge:test', 'cashflow:test', 'accountsview:test', 'auth:test', 'homepage:test', 'quickorder:test', 'recheck:test', 'rules:test', 'tossguard:test', 'tossauthfile:test', 'tosstoken:test', 'deploy:test', 'deployremote:test', 'oraclereport:test', 'prevclose:test', 'investorflow:test', 'heatmapsession:test', 'marketbrief:test', 'testclock:test'];
+  const screen = selectQuick(root, ['src/components/settings/Changelog.tsx'], plain);
+  const sp = screen.picks.map((p) => p.test);
+  check(`[v2.93.3-Q1] 화면 파일 하나(Changelog.tsx) → 토스 · 서버 · 매매 · 자동매매 시험 0 · 「전부」 아님(고른 것: ${sp.join(' · ') || '없음'})`, screen.full.length === 0 && sp.every((t) => !AREA.includes(t)), sp.filter((t) => AREA.includes(t)).join(', '));
+  check('[v2.93.3-Q1] 늘 도는 시험 = machinecheck · hooks · tidy · testguard(4)', screen.always.map((a) => a.test).join(',') === 'hooks:test,machinecheck:test,testguard:test,tidy:test', screen.always.map((a) => a.test).join(','));
+  const srv = selectQuick(root, ['server/autoTrading/sizing.ts'], plain);
+  const vp = srv.picks.map((p) => p.test);
+  check(`[v2.93.3-Q1] 서버 파일 하나(server/autoTrading/sizing.ts) → 그 영역 시험(autotrade · buyjudge · cashflow + 서버를 띄우는 시험) 들어감 · 「전부」 아님(${vp.length}개)`, srv.full.length === 0 && ['autotrade:test', 'buyjudge:test', 'cashflow:test', 'auth:test'].every((t) => vp.includes(t)) && vp.length < split.plain.length, vp.join(' · '));
+  check('[v2.93.3-Q1] 까닭 줄 = 바뀐 파일 ← 따라간 길 → 시험', srv.picks.find((p) => p.test === 'autotrade:test')?.why === '바뀐 `server/autoTrading/sizing.ts` ← `scripts/autoTradingSelfTest.ts`(import · 글 경로) → autotrade:test', srv.picks.find((p) => p.test === 'autotrade:test')?.why);
+  check('[v2.93.3-Q1] 문서만 바뀜 → 고른 시험 0(늘 도는 것만)', selectQuick(root, ['docs/x.md'], plain).picks.length === 0);
+  check('[v2.93.3-Q1] 앱 틀 · 빌드 설정 · 검사 도구 → 「전부」(App.tsx · package-lock · requireCopyDb)', ['src/App.tsx', 'package-lock.json', 'scripts/lib/requireCopyDb.ts'].every((f) => selectQuick(root, [f], plain).full.length === 1));
+  check('[v2.93.3-Q1] 소스를 훑는 시험은 모두 고르기 표에 있음(QUICK_ALWAYS · SCAN_DIRS · SCAN_FIXED — 새 시험이 저절로 빠지지 않게)', screen.unlisted.length === 0, screen.unlisted.join(', '));
+}
+// Q2 따라가기 — 주석 · 문서 속 경로는 따라가지 않음 · 코드의 글 경로는 따라감
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'as-mc-deps-'));
+  try {
+    const w = (f: string, t: string) => {
+      fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true });
+      fs.writeFileSync(path.join(tmp, f), t);
+    };
+    w('server/index.ts', "import { a } from './a';\nexport const x = a;\n");
+    w('server/a.ts', "// 'server/b.ts' 는 주석이라 따라가지 않음\nexport const a = 1;\n");
+    w('server/b.ts', 'export const b = 2;\n');
+    w('docs/x.md', '`server/b.ts`\n');
+    // 서버를 띄우는 모양(글 경로) — tossguard 의 「서버를 띄우는 시험」 찾기에 걸리지 않게 경로를 변수로 둔다
+    w('scripts/t.ts', "const entry = 'server/index.ts';\nrun('tsx', [entry]);\nconst d = 'docs/x.md';\n");
+    const deps = depsOf(tmp, 'scripts/t.ts');
+    check('[v2.93.3-Q2] 글 경로(spawn server/index.ts) → 그 import 까지 따라감 · 주석 · 문서 속 경로는 따라가지 않음', deps.files.has('server/index.ts') && deps.files.has('server/a.ts') && deps.files.has('docs/x.md') && !deps.files.has('server/b.ts'), [...deps.files.keys()].join(', '));
+    check('[v2.93.3-Q2] 따라간 길 = 시험 파일부터', JSON.stringify(deps.files.get('server/a.ts')) === '["scripts/t.ts","server/index.ts","server/a.ts"]', JSON.stringify(deps.files.get('server/a.ts')));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+// Q3 가짜 저장소에서 실제로 — 통과 기록의 커밋이 기준 · 늘 + 닿는 시험만 부름 · 빌드 설정이 바뀌면 전부 · --all 은 전부
+{
+  // 늘 도는 machinecheck:test 의 가짜 파일은 다른 이름(맥 파일 이름은 대소문자를 가리지 않아 scripts/machinecheck.ts = machineCheck.ts)
+  const dir = fakeRepo('quick', { 'machinecheck:test': { file: 'scripts/mc_self.ts' }, 'a:test': {}, 'b:test': {}, 'c:test': {} }, (d) => {
+    fs.mkdirSync(path.join(d, 'server'), { recursive: true });
+    fs.writeFileSync(path.join(d, 'server', 'x.ts'), 'export const x = 1;\n');
+    fs.writeFileSync(path.join(d, 'server', 'y.ts'), 'export const y = 1;\n');
+    fs.appendFileSync(path.join(d, 'scripts', 'a.ts'), "import { x } from '../server/x';\nvoid x;\n");
+    fs.appendFileSync(path.join(d, 'scripts', 'b.ts'), "const SERVER = 'server/y.ts';\nvoid SERVER;\n");
+    fs.writeFileSync(path.join(d, '.gitignore'), 'node_modules\npython\nran\nreports\ndb\n');
+  });
+  try {
+    const g = (...a: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=시험', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+    g('init', '-q');
+    g('add', '-A');
+    g('commit', '-q', '-m', '처음');
+    const head = g('rev-parse', 'HEAD').trim();
+    fs.mkdirSync(path.join(dir, 'reports', 'machine-check'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'reports', 'machine-check', 'check-passed.json'), JSON.stringify({ repo: fs.realpathSync(dir), passed: { key: 'k', head, dirty: false, scope: 'quick', version: '', at: '2026-12-16T00:00:00Z', seconds: 1 } }));
+    const skip = ['--quick', '--skip-types', '--skip-lint', '--skip-build'];
+    const none = mc(dir, skip);
+    check('[v2.93.3-Q3] 아무것도 안 바뀜 → 늘 도는 시험만(machinecheck) · 고른 까닭 줄', none.status === 0 && ranOf(dir).join(',') === 'machinecheck' && /빠른 검사 고르기 — 기준 [0-9a-f]{7}\(마지막 통과 기록/.test(none.stdout) && /· machinecheck:test: 늘 — /.test(none.stdout), `${ranOf(dir)} · ${none.stdout.slice(0, 600)}${none.stderr.slice(-300)}`);
+    clearRan(dir);
+    fs.appendFileSync(path.join(dir, 'server', 'y.ts'), '// 바꿈\n');
+    const one = mc(dir, skip);
+    check('[v2.93.3-Q3] server/y.ts 를 바꿈 → 그 경로를 글로 적은 b + 늘(machinecheck)만 부름(a · c 0) · 범위를 다 돌림', one.status === 0 && ranOf(dir).join(',') === 'b,machinecheck' && /\+ 바뀐 `server\/y\.ts` ← `scripts\/b\.ts`/.test(one.stdout) && /돌린 시험 2 \/ 2\(--quick 범위\)/.test(one.stdout), `${ranOf(dir)} · ${one.stdout.slice(0, 800)}`);
+    clearRan(dir);
+    const all = mc(dir, [...skip, '--all']);
+    check('[v2.93.3-Q3] --all → 브라우저 없는 시험 전부(4)', all.status === 0 && ranOf(dir).join(',') === 'a,b,c,machinecheck', `${ranOf(dir)}`);
+    clearRan(dir);
+    const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')) as Record<string, unknown>;
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ ...pkg, dependencies: { 'left-pad': '1.0.0' } }, null, 2));
+    const full = mc(dir, skip);
+    check('[v2.93.3-Q3] 빌드 · 의존성 설정(package.json 의존성)이 바뀜 → 「전부」 안내 · 전부 부름', full.status === 0 && ranOf(dir).join(',') === 'a,b,c,machinecheck' && /⚠️ 전부 — 브라우저 없는 시험 전부/.test(full.stdout), `${ranOf(dir)} · ${full.stdout.slice(0, 500)}`);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // ── v2.93.3 함께 돌리기 P1 ~ P4 ──

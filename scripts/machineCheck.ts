@@ -18,7 +18,8 @@
  *   (아무 옵션 없는 전부만 그날 기록을 새로 시작한다).
  * - 실패 · 시간 초과가 하나라도 있으면 종료 코드 1.
  *
- * 범위: `--quick`(타입 · 린트 · 빌드 · 브라우저 아닌 시험 전부) · `--browser-only`(브라우저 시험만 — 타입 · 린트 · 빌드 없음 · `--only` 와 함께 씀)
+ * 범위: `--quick`(타입 · 린트 · 빌드 + 늘 도는 시험 + 바뀐 파일이 닿는 브라우저 없는 시험 — 기준 = 마지막 통과 기록의 커밋 · `--base <해시>` ·
+ *       `--all` = 브라우저 없는 시험 전부 · 기준이 없거나 앱 틀 · 빌드 설정 · 검사 도구가 바뀌면 전부) · `--browser-only`(브라우저 시험만 — 타입 · 린트 · 빌드 없음 · `--only` 와 함께 씀)
  *       `--changed <기준 해시>`(기준 → 작업 트리의 바뀐 파일 → 그 파일을 쓰는 화면의 브라우저 시험 + `desktop:test` — 고른 까닭 한 줄씩 · 「전부」 안내.
  *       `--run` 이 없으면 목록만 · `--run` 이면 바로 돈다)
  *       `--failed`(오늘 `last.json` 의 실패 · 시간 초과만 다시 — 타입 · 린트 · 빌드도 실패한 것만)
@@ -42,7 +43,7 @@ import Database from 'better-sqlite3';
 import { codeState, fullCovered, lastFullLine, markPassed, recordFor, reportLine } from './lib/checkPass';
 import { topSteps, type StepTimes } from './lib/stepTimes';
 import os from 'node:os';
-import { ALONE, ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_JOBS, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, jobsFor, packageJsonScriptsOnly, planBatches, planParallel, selectChanged, splitTests, type Batch, type Jobs } from './lib/checkScope';
+import { ALONE, ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_JOBS, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, jobsFor, packageJsonScriptsOnly, planBatches, planParallel, selectChanged, selectQuick, splitTests, type Batch, type Jobs } from './lib/checkScope';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const REPORT_ROOT = path.join(ROOT, 'reports', 'machine-check');
@@ -67,7 +68,7 @@ function parseArgs(argv: string[]) {
   const o = {
     only: null as string[] | null, from: null as string | null, skipTypes: false, skipLint: false, skipBuild: false, timeoutMin: 9, plan: null as number | null,
     summary: false, quick: false, browserOnly: false, changed: null as string | null, run: false, failed: false, also: [] as string[], batch: null as number | null,
-    lastFull: false, jobs: { ...DEFAULT_JOBS } as Jobs, serial: false,
+    lastFull: false, jobs: { ...DEFAULT_JOBS } as Jobs, serial: false, base: null as string | null, allPlain: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -96,6 +97,8 @@ function parseArgs(argv: string[]) {
     else if (a === '--plan') o.plan = positive(next(), a);
     else if (a === '--summary') o.summary = true;
     else if (a === '--last-full') o.lastFull = true;
+    else if (a === '--base') o.base = next();
+    else if (a === '--all') o.allPlain = true;
     else if (a === '--jobs') {
       const v = next().split(',').map((x) => Number(x.trim()));
       if (!v.every((n) => Number.isInteger(n) && n >= 1) || v.length > 2) fail('--jobs 는 1(하나씩) 또는 <브라우저>,<아님>(1 이상 정수)입니다');
@@ -110,6 +113,8 @@ function parseArgs(argv: string[]) {
   if (o.also.length && o.changed === null && !o.failed) fail('--also 는 --changed · --failed 와 함께 씁니다');
   if (o.run && o.changed === null) fail('--run 은 --changed 와 함께 씁니다');
   if (o.batch !== null && o.plan !== null) fail('--batch 와 --plan 은 함께 쓰지 않습니다');
+  if ((o.base !== null || o.allPlain) && !o.quick) fail('--base · --all 은 --quick 과 함께 씁니다');
+  if (o.base !== null && o.allPlain) fail('--base 와 --all 은 함께 쓰지 않습니다');
   // 브라우저 시험만 · 바뀐 곳 · 실패만 = 타입 · 린트 · 빌드 없음(실패만은 실패한 머리 단계를 따로 넣는다)
   if (o.browserOnly || o.changed !== null || o.failed) Object.assign(o, { skipTypes: true, skipLint: true, skipBuild: true });
   return o;
@@ -314,22 +319,61 @@ function changedFiles(base: string): string[] {
     fail(`git diff 를 못 했습니다 — 기준 해시를 확인하세요: ${base}`);
   }
 }
+/** 기준 커밋이 있는가 */
+function commitExists(hash: string): boolean {
+  try {
+    execFileSync('git', ['cat-file', '-e', `${hash}^{commit}`], { cwd: ROOT, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** package.json 이 `scripts` 줄만 바뀌었으면 바뀐 파일에서 뺀다(새 시험 한 줄은 「전부」 가 아니다 — 새 시험 파일은 따로 바뀐 파일로 잡힘) */
+function dropScriptsOnlyPackageJson(base: string, files: string[]): string[] {
+  if (!files.includes('package.json')) return files;
+  let before = '';
+  try {
+    before = execFileSync('git', ['show', `${base}:package.json`], { cwd: ROOT, encoding: 'utf8' });
+  } catch {
+    before = '';
+  }
+  if (!packageJsonScriptsOnly(before, fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))) return files;
+  console.log('  · package.json: scripts 줄만 바뀜(새 시험 등) — 전부가 아님');
+  return files.filter((f) => f !== 'package.json');
+}
+/**
+ * 빠른 검사 고르기(v2.93.3) — 기준(`--base` 또는 마지막 통과 기록의 커밋 `check-passed.json` passed.head) → 작업 트리의 바뀐 파일 →
+ * 늘 도는 시험 + 바뀐 파일이 닿는 브라우저 없는 시험(`checkScope.ts` `selectQuick`). 무엇을 왜 골랐나 한 줄씩. 전부를 돌릴 때는 null.
+ */
+function quickSelection(baseOpt: string | null, plain: Record<string, string>): string[] | null {
+  const recorded = recordFor(ROOT).rec.passed;
+  const base = baseOpt ?? recorded?.head ?? null;
+  const from = baseOpt ? '--base' : `마지막 통과 기록(${recorded?.scope === 'full' ? '전체' : '빠른'} · ${recorded?.at ?? ''})`;
+  if (!base || !commitExists(base)) {
+    console.log(`빠른 검사 고르기 — 기준 ${base ? `커밋 ${base.slice(0, 7)} 을 찾지 못함` : '없음(통과 기록 없음)'} → 브라우저 없는 시험 전부`);
+    return null;
+  }
+  const files = dropScriptsOnlyPackageJson(base, changedFiles(base));
+  const r = selectQuick(ROOT, files, plain);
+  console.log(`빠른 검사 고르기 — 기준 ${base.slice(0, 7)}(${from}) → 작업 트리 · 바뀐 파일 ${files.length}개`);
+  if (r.unlisted.length) console.log(`  ⚠️ 소스를 훑는데 고르기 표(QUICK_ALWAYS · SCAN_DIRS · SCAN_FIXED)에 없는 시험: ${r.unlisted.join(', ')} — checkScope.ts 에 더하세요`);
+  if (r.full.length) {
+    console.log('  ⚠️ 전부 — 브라우저 없는 시험 전부를 돌립니다:');
+    for (const f of r.full) console.log(`    - ${f.file}: ${f.why}`);
+    return null;
+  }
+  for (const a of r.always) console.log(`  · ${a.test}: 늘 — ${a.why}`);
+  for (const p of r.picks) console.log(`  + ${p.why}`);
+  const chosen = [...new Set([...r.always.map((a) => a.test), ...r.picks.map((p) => p.test)])].sort();
+  console.log(`  고른 시험 ${chosen.length} / ${Object.keys(plain).length}(늘 ${r.always.length} · 바뀐 곳 ${r.picks.length}) · 전부는 \`npm run check:quick -- --all\`\n`);
+  return chosen;
+}
+
 /** 바뀐 파일 → 고른 브라우저 시험(+ 늘 넣는 시험) — 까닭을 찍고 이름 순 목록을 낸다 */
 function changedSelection(base: string, browserTests: Record<string, string>, also: string[]): string[] {
-  let files = changedFiles(base);
-  console.log(`기준 ${base} → 작업 트리 · 바뀐 파일 ${files.length}개\n`);
-  if (files.includes('package.json')) {
-    let before = '';
-    try {
-      before = execFileSync('git', ['show', `${base}:package.json`], { cwd: ROOT, encoding: 'utf8' });
-    } catch {
-      before = '';
-    }
-    if (packageJsonScriptsOnly(before, fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))) {
-      files = files.filter((f) => f !== 'package.json');
-      console.log('  · package.json: scripts 줄만 바뀜(새 시험 등) — 전부가 아님\n');
-    }
-  }
+  const all = changedFiles(base);
+  console.log(`기준 ${base} → 작업 트리 · 바뀐 파일 ${all.length}개\n`);
+  const files = dropScriptsOnlyPackageJson(base, all);
   const r = selectChanged(ROOT, files, browserTests);
   if (r.full.length) {
     console.log(`⚠️ 전부 — 브라우저 시험 전부를 돌리는 때입니다(\`npm run check:all\` · CLAUDE.md 2-4):`);
@@ -529,7 +573,9 @@ async function main() {
   const jobs: Jobs | null = opt.serial ? null : jobsFor(opt.jobs, os.cpus().length);
   const split = splitTests(ROOT, tests);
   const browser = new Set(split.browser);
-  const scoped = opt.quick ? split.plain : opt.browserOnly ? split.browser : tests;
+  // 빠른 검사(`--quick`)는 늘 도는 것 + 바뀐 파일이 닿는 브라우저 없는 시험만(v2.93.3 — `quickSelection`) · `--all` · `--only` · `--from` · 기준 없음은 전부
+  const quickPick = opt.quick && !opt.allPlain && !opt.only && !opt.from ? quickSelection(opt.base, Object.fromEntries(split.plain.map((n) => [n, split.files[n]]))) : null;
+  const scoped = opt.quick ? (quickPick ?? split.plain) : opt.browserOnly ? split.browser : tests;
   const scopeFlag = opt.quick ? '--quick' : opt.browserOnly ? '--browser-only' : '';
 
   const unknownAlso = opt.also.filter((n) => !tests.includes(n));

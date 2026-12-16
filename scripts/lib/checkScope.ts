@@ -46,7 +46,8 @@ export function resolveLocal(root: string, from: string, spec: string): string |
 export function usesBrowser(root: string, file: string, read: (f: string) => string = (f) => fs.readFileSync(f, 'utf8'), seen = new Set<string>()): boolean {
   if (seen.has(file)) return false;
   seen.add(file);
-  for (const spec of importsOf(read(file))) {
+  // `import type` · `export type … from` 은 실행 때 사라진다 — 브라우저를 띄우지 않음(v2.93.3 `settle.ts` 의 Page 타입)
+  for (const spec of importsOf(read(file).replace(/^\s*(?:import|export)\s+type\s[^'"]*?from\s*['"][^'"]+['"];?/gm, ''))) {
     if (BROWSER_MODULES.test(spec)) return true;
     const local = resolveLocal(root, file, spec);
     if (local && !local.includes(`${path.sep}node_modules${path.sep}`) && usesBrowser(root, local, read, seen)) return true;
@@ -196,17 +197,15 @@ export function planParallel(tests: string[], secOf: (n: string) => number, isBr
 }
 
 // ───────── 3. 그 영역 브라우저 시험 고르기 ─────────
-/** 「전부」 를 돌릴 파일 — `CLAUDE.md` 2-4 ② 매매 · 서버 공통 · 앱 틀(모든 화면을 감싸는 파일) · 빌드 · 의존성 설정. 공용 부품(`ui/` 등)은 여기 없다(쓰는 화면만) */
+/**
+ * 「전부」 를 돌릴 파일 — 앱 틀(모든 화면을 감싸는 파일) · 빌드 · 의존성 설정 · 검사 도구(v2.93.3 · 사용자 결정 2 — 서버 · 토스 · 매매 · 데이터 파일은
+ * 그 파일까지 의존이 닿는 시험만 · `selectChanged` 아래). 공용 부품(`ui/` 등)은 여기 없다(쓰는 화면만).
+ */
 export const FULL_RULES: { re: RegExp; why: string }[] = [
   { re: /^src\/(index\.css|fonts\.css|App\.tsx|main\.tsx)$/, why: '앱 틀 · 전역 스타일' },
-  { re: /^server\/(rules|autoTrading|buyJudge|aiCheck)\//, why: '매매 판단(등급 3)' },
-  { re: /^server\/(paperTradingService|paperPerformanceService)\.ts$/, why: '계좌 계산(등급 3)' },
-  { re: /^server\/(index|db|auth|authGuard|apiError|quoteService|candleService|previousClose|marketHours|marketCalendar|indicatorService)\.ts$/, why: '서버 공통(시작 · DB · 인증 · 시세)' },
-  { re: /^server\/(lib|data)\//, why: '서버 공통 lib' },
-  { re: /^src\/services\/toss\//, why: '토스 호출(서버 공통)' },
-  { re: /^db\/schema\.sql$/, why: 'DB 표' },
   // package.json 은 `scripts` 밖이 바뀐 때만(새 시험 한 줄은 전부가 아니다 — `packageJsonScriptsOnly`)
   { re: /^(package\.json|package-lock\.json|vite\.config\.ts|tsconfig[^/]*\.json)$/, why: '빌드 · 의존성 설정' },
+  { re: /^scripts\/(machineCheck\.ts|lib\/(checkScope|checkPass|requireCopyDb|testServerEnv|fakeToss|fixedClock|stepTimes|browserStepGuard|settle)\.ts)$/, why: '검사 도구(고르기 · 사본 DB · 시험 서버 · 가짜 토스 · 시험 시계 · 단계 감시 · 기다림)' },
 ];
 /** `--changed` 가 늘 넣는 시험 — 1280 그대로(차수마다) */
 export const ALWAYS = ['desktop:test'];
@@ -321,6 +320,7 @@ export function selectChanged(root: string, changed: string[], browserTests: Rec
     reasons.set(t, list);
   };
   const texts = Object.fromEntries(Object.entries(browserTests).map(([n, f]) => [n, fs.readFileSync(f, 'utf8')]));
+  const memo = new Map<string, DepNode>();
   const testRel = Object.fromEntries(Object.entries(browserTests).map(([n, f]) => [path.relative(root, f), n]));
 
   for (const file of changed) {
@@ -355,8 +355,19 @@ export function selectChanged(root: string, changed: string[], browserTests: Rec
       }
       if (nameRe?.test(text)) pick(n, `바뀐 ${short(file)} → 시험 글에 이름 ${base} → ${n}`);
     }
-    if (file.startsWith('server/')) notes.push(`${file}: 서버 파일 — 브라우저 없는 시험(check:quick)이 덮음 · 이름이 적힌 브라우저 시험만 더함`);
-    else if (!reach.size && !file.startsWith('src/')) notes.push(`${file}: 앱 화면과 이어지지 않음`);
+    // 서버 · 지표 엔진 · DB 표 등 화면 밖 파일 — 그 파일까지 의존(import · 글 경로 — 서버를 띄우는 시험은 `server/index.ts`)이 닿는 브라우저 시험(v2.93.3)
+    let byDeps = 0;
+    if (!file.startsWith('src/')) {
+      for (const [n, f] of Object.entries(browserTests)) {
+        const chain = depsOf(root, path.relative(root, f), memo).files.get(file);
+        if (chain) {
+          byDeps++;
+          pick(n, `바뀐 \`${file}\` ← ${chain.slice(0, -1).reverse().map((x) => `\`${x}\``).join(' → ')}(import · 글 경로) → ${n}`);
+        }
+      }
+    }
+    if (file.startsWith('server/')) notes.push(`${file}: 서버 파일 — 브라우저 없는 시험은 check:quick 이 고름 · 브라우저 시험은 서버를 띄우거나 이름이 적힌 것만(${byDeps}개 닿음)`);
+    else if (!reach.size && !file.startsWith('src/') && !byDeps) notes.push(`${file}: 앱 화면과 이어지지 않음`);
   }
   const picks = [...reasons.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([test, why]) => ({ test, why: why[0] + (why.length > 1 ? ` (외 ${why.length - 1}길)` : '') }));
   const nearFull = Object.keys(browserTests).length > 0 && picks.length > Object.keys(browserTests).length * NEAR_FULL;
@@ -371,4 +382,156 @@ function usesBrowserDeps(root: string, file: string, out: Set<string>) {
     out.add(local);
     usesBrowserDeps(root, local, out);
   }
+}
+
+// ───────── 4. 빠른 검사 고르기(v2.93.3 · 사용자 결정 2026-12-15) ─────────
+/**
+ * `check:quick` 은 **늘 도는 것**(머리 — 타입 · 린트 · 빌드 + 아래 `QUICK_ALWAYS`)과 **바뀐 파일이 닿는 브라우저 없는 시험**만 돈다.
+ * - 닿음 = 시험 파일에서 거꾸로가 아니라 앞으로 따라간 의존(`depsOf`): import(정적 · 동적) + 글로 적은 저장소 경로(`'server/index.ts'` · `'db/schema.sql'` ·
+ *   `'scripts/fixtures/x.json'` 같은 — 서버를 띄우는 시험은 `server/index.ts` 를 글로 적어 실행한다) — 따라간 파일 안의 글 경로도 다시 따라간다.
+ * - 소스 폴더를 훑는 시험(`SCAN_DIRS`)은 그 폴더 아래 파일이 바뀌면 · 고정 범위만 보는 시험(`SCAN_FIXED`)은 의존만.
+ *   훑는 시험(readdirSync · walk · chasuDiff)이 셋 중 어디에도 없으면 `machinecheck:test` 가 실패한다(새 시험이 저절로 빠지지 않게).
+ * - 「전부」(`QUICK_FULL_RULES`)는 앱 틀 · 빌드 설정 · 검사 도구를 바꿨을 때만. 서버 · 토스 · 매매 · 데이터 파일은 그 영역(의존이 닿는) 시험만.
+ */
+export const QUICK_ALWAYS: Record<string, string> = {
+  'machinecheck:test': '검사 도구 자체(고르기 · 함께 돌리기 · 통과 기록)',
+  'hooks:test': '훅(막는 명령 · Stop 검사)',
+  'tidy:test': '코드 정리(서버 export · 소스 전체)',
+  'testguard:test': 'DB 안전장치 · 가짜 토스(진짜 토스 요청 0)',
+};
+/** 소스 폴더를 훑는 시험 — 그 폴더(앞 글자) 아래 파일이 바뀌면 고른다 */
+export const SCAN_DIRS: Record<string, { dirs: string[]; why: string }> = {
+  'zerotone:test': { dirs: ['src/'], why: '화면 소스 전체(보합 색)' },
+  'tooltip:test': { dirs: ['src/'], why: '화면 소스 전체(툴팁 규칙)' },
+  'fieldreveal:test': { dirs: ['src/components/'], why: '화면 부품 전체(빨간 표시 규칙)' },
+  'removal:test': { dirs: ['src/', 'server/', 'scripts/', 'python/', 'deploy/'], why: '지운 화면 낱말이 다시 생기지 않음(소스 전체)' },
+  'deploy:test': { dirs: ['deploy/', 'tossToken/'], why: '배포 영역(pm2 「모두」 명령 글은 src · server · scripts 도 훑지만 배포 영역 시험 — 사용자 결정 2)' },
+  'tossguard:test': { dirs: ['server/', 'tossToken/', 'src/services/', 'python/'], why: '토스 발급 주소 글자(화면 부품 밖 — 사용자 결정 2)' },
+};
+/** 훑지만 고정 범위(지난 차수 커밋 · 임시 폴더)만 보는 시험 — 의존으로만 고른다 */
+export const SCAN_FIXED: Record<string, string> = {
+  'tossauthfile:test': '지난 차수(v2.92.4) 범위만 git diff',
+  'tosstoken:test': '지난 차수(v2.92.4) 범위만 git diff',
+  'scenelist:test': '임시 폴더만 훑음',
+};
+/** 빠른 검사에서 브라우저 없는 시험 전부를 돌리는 파일 — 앱 틀 · 빌드 설정 · 검사 도구 */
+export const QUICK_FULL_RULES: { re: RegExp; why: string }[] = [
+  { re: /^src\/(index\.css|fonts\.css|App\.tsx|main\.tsx)$/, why: '앱 틀 · 전역 스타일' },
+  { re: /^(package\.json|package-lock\.json|vite\.config\.ts|tsconfig[^/]*\.json)$/, why: '빌드 · 의존성 설정' },
+  { re: /^scripts\/(machineCheck\.ts|lib\/(checkScope|checkPass|requireCopyDb|testServerEnv|fakeToss|fixedClock|stepTimes)\.ts)$/, why: '검사 도구(고르기 · 사본 DB · 시험 서버 · 가짜 토스 · 시험 시계)' },
+];
+/** 훑는 시험인가 — 폴더 읽기 · 걷기 · 차수 diff */
+export const SCAN_RE = /readdirSync\(|\bwalk\(|chasuDiff\(|serverSharedSrc\(/;
+
+/** 글로 적은 저장소 경로(앞 폴더가 이 목록인 것) */
+const PATH_LIT = /['"`]((?:src|server|scripts|python|db|deploy|docs|tossToken)\/[^'"`\s$*{}()<>|]+)['"`]/g;
+interface DepNode { files: string[]; dirs: string[] }
+/**
+ * 한 파일이 직접 닿는 저장소 파일(상대 경로) · 폴더(앞 글자) — import + 글 경로. node_modules 는 뺀다.
+ * `read` 는 시험에서 바꿔 끼운다.
+ */
+export function directDeps(root: string, rel: string, read: (f: string) => string = (f) => fs.readFileSync(f, 'utf8')): DepNode {
+  const abs = path.join(root, rel);
+  let text = '';
+  try {
+    text = read(abs);
+  } catch {
+    return { files: [], dirs: [] };
+  }
+  const files = new Set<string>();
+  const dirs = new Set<string>();
+  // 코드 파일만 더 따라간다 — 문서(.md) · 값(.json · .sql · .py)은 끝(그 안에 적힌 경로는 실행되지 않음)
+  if (!/\.(ts|tsx|mts|js|mjs|cjs)$/.test(rel)) return { files: [], dirs: [] };
+  for (const spec of importsOf(text)) {
+    const to = resolveLocal(root, abs, spec);
+    if (to && !to.includes(`${path.sep}node_modules${path.sep}`)) files.add(path.relative(root, to));
+  }
+  // 글 경로는 주석을 뺀 코드에서만(주석 · 설명에 적은 경로는 실행되지 않음 — `http://` 는 주석으로 보지 않음)
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\w\\])\/\/.*$/gm, '$1');
+  for (const m of code.matchAll(PATH_LIT)) {
+    const p = m[1].replace(/\/+$/, '');
+    const full = path.join(root, p);
+    if (!fs.existsSync(full)) continue;
+    if (fs.statSync(full).isDirectory()) dirs.add(`${p}/`);
+    else files.add(p);
+  }
+  files.delete(rel);
+  return { files: [...files].sort(), dirs: [...dirs].sort() };
+}
+
+/** 시험 파일에서 따라간 의존 전부 — 파일마다 그 파일까지 온 길(시험 파일부터) · 닿는 폴더 */
+export function depsOf(root: string, testRel: string, memo = new Map<string, DepNode>()): { files: Map<string, string[]>; dirs: Map<string, string[]> } {
+  const node = (f: string) => {
+    let n = memo.get(f);
+    if (!n) {
+      n = directDeps(root, f);
+      memo.set(f, n);
+    }
+    return n;
+  };
+  const files = new Map<string, string[]>([[testRel, [testRel]]]);
+  const dirs = new Map<string, string[]>();
+  const queue = [testRel];
+  while (queue.length) {
+    const f = queue.shift()!;
+    const chain = files.get(f)!;
+    const n = node(f);
+    for (const d of n.dirs) if (!dirs.has(d)) dirs.set(d, chain);
+    for (const g of n.files) {
+      if (files.has(g)) continue;
+      files.set(g, [...chain, g]);
+      queue.push(g);
+    }
+  }
+  return { files, dirs };
+}
+
+export interface QuickPick { test: string; why: string }
+export interface QuickResult { full: { file: string; why: string }[]; always: QuickPick[]; picks: QuickPick[]; unlisted: string[] }
+/**
+ * 바뀐 파일(저장소 기준 상대 경로) → 빠른 검사가 돌 브라우저 없는 시험. `plainTests` = 이름 → 파일(절대 경로).
+ * `full` 이 있으면 부르는 쪽이 전부 돌린다. `unlisted` = 훑는데 표(QUICK_ALWAYS · SCAN_DIRS · SCAN_FIXED)에 없는 시험(machinecheck:test 가 0 인지 본다).
+ */
+export function selectQuick(root: string, changed: string[], plainTests: Record<string, string>): QuickResult {
+  const full = changed.flatMap((file) => {
+    const rule = QUICK_FULL_RULES.find((r) => r.re.test(file));
+    return rule ? [{ file, why: rule.why }] : [];
+  });
+  const always = Object.keys(plainTests).filter((t) => QUICK_ALWAYS[t]).sort().map((t) => ({ test: t, why: QUICK_ALWAYS[t] }));
+  const memo = new Map<string, DepNode>();
+  const picks: QuickPick[] = [];
+  const unlisted: string[] = [];
+  const short = (chain: string[]) => chain.map((f) => `\`${f}\``).join(' → ');
+  for (const [test, abs] of Object.entries(plainTests).sort(([a], [b]) => a.localeCompare(b))) {
+    const rel = path.relative(root, abs);
+    let text = '';
+    try {
+      text = fs.readFileSync(abs, 'utf8');
+    } catch {
+      text = '';
+    }
+    if (SCAN_RE.test(text) && !QUICK_ALWAYS[test] && !SCAN_DIRS[test] && !SCAN_FIXED[test]) unlisted.push(test);
+    if (QUICK_ALWAYS[test]) continue;
+    const deps = depsOf(root, rel, memo);
+    let why: string | null = null;
+    for (const f of changed) {
+      const chain = deps.files.get(f);
+      if (chain) {
+        why = chain.length === 1 ? `바뀐 시험 파일 \`${f}\`` : `바뀐 \`${f}\` ← ${short(chain.slice(0, -1).reverse())}(import · 글 경로)`;
+        break;
+      }
+      const dir = [...deps.dirs.keys()].find((d) => f.startsWith(d));
+      if (dir) {
+        why = `바뀐 \`${f}\` ← 폴더 \`${dir}\` 를 글로 적음(${short(deps.dirs.get(dir)!.slice().reverse())})`;
+        break;
+      }
+      const scan = SCAN_DIRS[test]?.dirs.find((d) => f.startsWith(d));
+      if (scan) {
+        why = `바뀐 \`${f}\` ← \`${scan}\` 를 훑는 시험(${SCAN_DIRS[test].why})`;
+        break;
+      }
+    }
+    if (why) picks.push({ test, why: `${why} → ${test}` });
+  }
+  return { full, always, picks, unlisted };
 }
