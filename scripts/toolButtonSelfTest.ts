@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium, type Browser, type Locator, type Page } from 'playwright';
-import { CONTROL_H, ICON_BUTTON_BOX, SEGMENT_H } from '../src/components/ui/tokens';
+import { BUTTON_H, FIELD_H, ICON_BUTTON_SIZE, VIEW_PICK_H } from '../src/components/ui/tokens';
 import { defaultRuleBody, EMPTY_USAGE } from '../src/types/tradingRule';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { serverSharedSrc } from './lib/serverSharedSrc';
@@ -86,19 +86,14 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
   check(`[130-1] [130-3] 허용 목록 — 시험 찾기 ${findOk}곳 · 음수 여백 ${negRows.length}곳 · 음수 여백 자리마다 까닭 주석`, findOk === 1 && negRows.length === 8 && noNote.length === 0, noNote.map((r) => `${r.file} ${r.has}`).join(', '));
 }
 
-// ── [130-2] 조작 부품 높이 — 이름 하나(CONTROL_H) ──
+// ── [130-2] 조작 부품 높이 — 단추 종류 이름(v2.94.0 공통 9-1) ──
 {
   const ui = (f: string) => code(`src/components/ui/${f}`);
-  // 주석 줄은 빼고 센다
+  check('[130-2] 단추 종류 이름 — 큰 · 보통 · 작은 · 아이콘 · 보기 바꾸기 · 입력 칸', JSON.stringify(BUTTON_H) === JSON.stringify({ lg: 'h-(--size-button-lg)', md: 'h-(--size-button)', sm: 'h-(--size-button-sm)' }) && ICON_BUTTON_SIZE === 'h-(--size-icon-button) w-(--size-icon-button)' && VIEW_PICK_H === 'h-(--size-view-pick)' && FIELD_H === 'h-(--size-field)');
   const heightNums = (t: string) => (t.split('\n').filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l)).join('\n').match(/\bh-(?:6|7|8)\b/g) ?? []).length;
-  check('[130-2] CONTROL_H = md 32(h-8) · sm 28(h-7 · 도구 줄) · xs 24(h-6 · 표 안)', JSON.stringify(CONTROL_H) === JSON.stringify({ md: 'h-8', sm: 'h-7', xs: 'h-6' }));
-  check('[130-2] 아이콘 버튼 · 묶음 버튼 칸 높이는 CONTROL_H 에서(값 그대로 — md 28 · sm 24)', JSON.stringify(ICON_BUTTON_BOX) === JSON.stringify({ md: 'h-7 w-7', sm: 'h-6 w-6' }) && JSON.stringify(SEGMENT_H) === JSON.stringify({ md: 'h-7', sm: 'h-6' }) && /ICON_BUTTON_BOX = \{ md: `\$\{CONTROL_H\.sm\} w-7`, sm: `\$\{CONTROL_H\.xs\} w-6` \}/.test(ui('tokens.ts')) && /SEGMENT_H = \{ md: CONTROL_H\.sm, sm: CONTROL_H\.xs \}/.test(ui('tokens.ts')));
-  const tokensRest = ui('tokens.ts').replace(/export const CONTROL_H = \{[^}]*\}/, '');
-  check('[130-2] tokens.ts 안에 높이 숫자(h-6 · h-7 · h-8)는 CONTROL_H 한 줄에만', heightNums(tokensRest) === 0, String(heightNums(tokensRest)));
   const users = ['Button.tsx', 'Segmented.tsx', 'IconButton.tsx', 'Input.tsx', 'Select.tsx', 'NumberField.tsx'];
   const own = users.filter((f) => heightNums(ui(f)) > 0);
-  check(`[130-2] Button · Segmented · IconButton · Input · Select · NumberField 에 따로 적은 높이 숫자 0(${users.length}파일)`, own.length === 0, own.join(', '));
-  check('[130-2] Button sm = CONTROL_H.sm · Segmented 틀 = CONTROL_H · IconButton = ICON_BUTTON_BOX(← CONTROL_H)', /sm: `\$\{CONTROL_H\.sm\}/.test(ui('Button.tsx')) && /\$\{CONTROL_H\[size\]\}/.test(ui('Segmented.tsx')) && /ICON_BUTTON_BOX\[size\]/.test(ui('IconButton.tsx')) && /\$\{CONTROL_H\[size\]\}/.test(ui('Input.tsx')) && /\$\{CONTROL_H\[size\]\}/.test(ui('Select.tsx')));
+  check(`[130-2] 부품 ${users.length}파일에 따로 적은 높이 숫자 0`, own.length === 0, own.join(', '));
 }
 
 // ── [130-4] deploy:test — docs/ 없는 사본에서 멈추지 않고 「건너뜀」(소스) · docs 를 뺀 사본에서 끝까지 통과 ──
