@@ -6,11 +6,16 @@
  *   1. 예외에 맞는 작은 칸 하나(지도 안 종목 칸 30 × 30) → 고칠 곳 0 · 뺀 것 1(「누르는 칸 44 미만」)
  *   2. 같은 크기라도 예외 밖(지도 밖 단추) → 고칠 곳 1(뺀 것으로 세지 않음)
  *   3. 결과표(`reportLines`)의 장면 줄 · 맨 아래 합 줄에 「예외로 뺀 수」 칸이 보이고, 뺀 것이 없는 장면은 0
+ *   4. 결과표 크기별(v2.94.3 · `writeReports`) — 402 한 번 · 1440 한 번 따로 써도 `report-402.md` · `report-1440.md` 가 둘 다 남고 서로 덮어쓰지 않음 ·
+ *      두 크기를 한 번에 써도 크기마다 하나씩(그 크기 장면만) · 옛 이름 `report.md` · `result.json` 0 (scratch 는 `mkdtemp`)
  * 서버 · DB · 바깥 호출 0(`page.setContent` 만).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { chromium } from 'playwright';
-import { measure, reportLines, type SceneResult } from './designCheck';
+import { measure, reportLines, writeReports, type SceneResult } from './designCheck';
 
 let pass = 0;
 let fail = 0;
@@ -63,11 +68,47 @@ async function main() {
     check('[3] 결과표 heatmap 줄 「예외로 뺀 수」 = 1(누르는 칸 44 미만 1)', last(row('heatmap')) === '1(누르는 칸 44 미만 1)', row('heatmap'));
     check('[3] 결과표 뺀 것이 없는 장면 = 0', last(row('home')) === '0', row('home'));
     check('[3] 결과표 맨 아래 합 줄 「예외로 뺀 수」 = 1', last(sumRow) === '1(누르는 칸 44 미만 1)', sumRow);
+
+    checkSizeFiles(all);
   } finally {
     await browser.close();
   }
   console.log(`\n예외로 뺀 수 시험 — 통과 ${pass} · 실패 ${fail}`);
   process.exit(fail ? 1 : 0);
+}
+
+/** [4] 결과표 크기별 — 따로 두 번 · 한 번에 둘 */
+function checkSizeFiles(rows402: SceneResult[]) {
+  const S402 = { w: 402, h: 874 };
+  const S1440 = { w: 1440, h: 900 };
+  const rows1440: SceneResult[] = [{ size: '1440', name: 'home', issues: [], exempted: [], console: [] }];
+  const base = 'http://localhost:5180';
+  const has = (dir: string, f: string) => fs.existsSync(path.join(dir, f));
+  const read = (dir: string, f: string) => fs.readFileSync(path.join(dir, f), 'utf8');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'as-designexempt-'));
+  try {
+    // 따로 두 번(402 → 1440) — 같은 폴더
+    const sep = path.join(tmp, 'sep');
+    fs.mkdirSync(sep);
+    const f1 = writeReports(sep, rows402, [S402], base);
+    const before402 = read(sep, 'report-402.md');
+    const f2 = writeReports(sep, rows1440, [S1440], base);
+    check('[4] 402 한 번 · 1440 한 번 → report-402.md · report-1440.md 둘 다 남음', has(sep, 'report-402.md') && has(sep, 'report-1440.md'), fs.readdirSync(sep).join(','));
+    check('[4] 1440 을 써도 report-402.md 를 덮어쓰지 않음(402 장면 줄 그대로)', read(sep, 'report-402.md') === before402 && before402.includes('| 402 | heatmap |') && !read(sep, 'report-1440.md').includes('| 402 |'));
+    check('[4] result-402.json · result-1440.json 도 크기마다', has(sep, 'result-402.json') && has(sep, 'result-1440.json') && JSON.parse(read(sep, 'result-1440.json')).length === 1);
+    check('[4] 쓴 결과표 경로를 크기마다 하나씩 돌려줌', f1.length === 1 && f1[0].endsWith('report-402.md') && f2.length === 1 && f2[0].endsWith('report-1440.md'), JSON.stringify([f1, f2]));
+    // 한 번에 둘
+    const both = path.join(tmp, 'both');
+    fs.mkdirSync(both);
+    const f3 = writeReports(both, [...rows402, ...rows1440], [S402, S1440], base);
+    const r402 = read(both, 'report-402.md');
+    const r1440 = read(both, 'report-1440.md');
+    check('[4] 두 크기를 한 번에 → 크기마다 결과표 하나씩(그 크기 장면만)', f3.length === 2 && r402.includes('| 402 | heatmap |') && !r402.includes('| 1440 |') && r1440.includes('| 1440 | home |') && !r1440.includes('| 402 |'));
+    check('[4] 한 번에 둘 — 결과표 머리 측정 크기도 그 크기 하나', r402.includes('402×874') && !r402.includes('1440×900') && r1440.includes('1440×900') && !r1440.includes('402×874'));
+    check('[4] 옛 이름 report.md · result.json 은 쓰지 않음', ![sep, both].some((d) => has(d, 'report.md') || has(d, 'result.json')));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 main().catch((e) => {

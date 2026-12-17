@@ -252,6 +252,8 @@ const split = splitTests(root, names);
         // v2.94.0(단추 크기 · 화면 틀)이 뜻을 바꾼 두 줄 — 옛 CLAUDE.md 에서 `.claude/rules/화면_디자인.md` 로 옮겨 간 줄이라 그 파일에서 찾는다
         54: /실패는 `ui\/LoadError`\(「!」 · 빨강 없음\) \+ \[다시 시도\]/,
         164: /단추 크기는 공통 여섯 가지\(`공통_화면부품\.md` 9-1/,
+        // v2.94.2(포트 자기 칸만 · 공통 6-2-1)가 뜻을 바꾼 한 줄 — 옛 「사용자 포트가 떠 있으면 시작하지 않고 보고」 → 「건드리지 않되 기다리지 않음」(새 글은 `workflow.md` 「CLAUDE.md 에서 옮긴 전문」 테스트 서버 줄)
+        45: /테스트 서버[^\n]*스위치 일곱 끔[^\n]*사용자 포트\(4000 · 5001 · 5173\)는 건드리지 않되 기다리지 않음\**\(자기 칸만 봄 · 공통 6-2-1\)/,
       };
       const oldLines = old.split('\n');
       const ruleNos = oldLines.map((l, i) => (isRule(l) ? i + 1 : 0)).filter(Boolean);
