@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.94.2',
+    date: '2026-12-17',
+    title: '폰 종목 지도 안내 줄 간격',
+    description: '',
+    changes: ['폰 종목 지도의 「섹터 정보 없음」 줄이 위 기간 단추와 겹치지 않게 사이를 띄웠어요'],
+  },
+  {
     version: 'v2.94.1',
     date: '2026-12-16',
     title: '보이는 변화 없음 — 종목 지도 점검 예외 · 규칙 정리',
