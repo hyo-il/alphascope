@@ -22,7 +22,7 @@
  *  18. 누르는 칸 44 미만 · 19. 누르는 칸 겹침 — 손가락 화면(폰 · 패드 크기 · `pointer: coarse`)에서만(v2.74.0 · 테마 6절). 누르는 칸 = 요소 + 보이지 않는 바깥 칸(`touch-hit` 의 ::after) · 겹침은 스크롤 · 잘림 상자 안 보이는 부분끼리(v2.91.0)
  *  16. 차트 축 숫자 잘림 — 칸이 여럿인 차트의 오른쪽 축 글자가 칸 위아래 끝에 닿음 0(가격 칸 맨 아래 · 거래량 칸 맨 위 숫자가 경계에서 맞붙지 않게)
  *  `[data-measure-skip]` 안(업데이트 내역 같은 기록 글)은 12~14 를 재지 않는다 · 요소마다 뺀 항목은 `measure` 의 `EXEMPT` 한 곳(종목 지도 칸 — 3 말줄임 · 18)
- * 결과: `<OUT>/report.md`(화면별 표) · `<OUT>/{1280,1920}/<이름>.png` · `<OUT>/result.json`.
+ * 결과: `<OUT>/report.md`(화면별 표 · 장면마다 「예외로 뺀 수」 · 맨 아래 합 줄 — v2.94.2) · `<OUT>/{1280,1920}/<이름>.png` · `<OUT>/result.json`.
  * v2.92.1 — 1440 에서 기본 장면(화면 id — `scripts/lib/sceneList.ts` `planScenes`)을 찍으면 `<OUT>/scene-<화면 id>.png` + `<OUT>/장면목록.json`
  *   (AgentOffice 기획서 그림) · OUT 이 버전 폴더면 새 폴더에 없는 장면을 옛 버전 폴더에서 복사해 합친다(옛 폴더 지우기는 `npm run design:prune`).
  *
@@ -1466,7 +1466,8 @@ export function targets(): Target[] {
 
 /** 페이지 안에서 재는 함수 — 반환은 항목별 문제 목록 */
 export function measure() {
-  type Issue = { kind: string; detail: string };
+  /** `exempt` = 예외 목록(`EXEMPT`)에 맞아 **뺀 것**(고칠 곳이 아님 — 결과표 「예외로 뺀 수」 로만 셈 · v2.94.2) */
+  type Issue = { kind: string; detail: string; exempt?: true };
   const issues: Issue[] = [];
   const visible = (el: Element) => {
     const r = el.getBoundingClientRect();
@@ -1483,7 +1484,12 @@ export function measure() {
    * 이름을 다 보이게 넓힐 수 없다(사용자 결정 2026-12-16). 작은 칸을 눌러도 옆 칸이 열리지 않는지는 `mobileheatmap:test` [v2.94.1] 이 잰다.
    */
   const EXEMPT: { sel: string; kinds: string[] }[] = [{ sel: '[data-tiles] [data-heatmap-tile], [data-tiles] [data-sector-name]', kinds: ['누르는 칸 44 미만', '말줄임'] }];
-  const exempt = (el: Element, kind: string) => EXEMPT.some((x) => x.kinds.includes(kind) && el.matches(x.sel));
+  /** 예외면 뺀 것으로 적고 true(v2.94.2 — 예외가 너무 넓어져도 결과표 「예외로 뺀 수」 로 보이게) */
+  const exempt = (el: Element, kind: string, detail: string) => {
+    if (!EXEMPT.some((x) => x.kinds.includes(kind) && el.matches(x.sel))) return false;
+    issues.push({ kind, detail, exempt: true });
+    return true;
+  };
 
   // 1. 같은 줄 높이
   const controls = [...document.querySelectorAll('button, input:not([type=checkbox]):not([type=radio]):not([type=range]), select, [role=radiogroup]')]
@@ -1587,7 +1593,7 @@ export function measure() {
     if (!(cs.overflowX === 'hidden' || cs.overflowX === 'clip') || he.scrollWidth <= he.clientWidth + 1) continue;
     // 말줄임(…)도 센다 — 「글자를 줄이거나 말줄임으로 숨기지 않는다」. 다만 긴 종목명·문장처럼 의도한 말줄임이 있어 따로 센다
     const ellipsis = cs.textOverflow === 'ellipsis' || /truncate|line-clamp/.test(he.className);
-    if (ellipsis && exempt(el, '말줄임')) continue;
+    if (ellipsis && exempt(el, '말줄임', `${label(el)} (${he.scrollWidth}>${he.clientWidth})`)) continue;
     issues.push({ kind: ellipsis ? '말줄임' : '글자 잘림', detail: `${label(el)} (${he.scrollWidth}>${he.clientWidth})` });
   }
 
@@ -1978,7 +1984,7 @@ export function measure() {
       const w = Math.max(r.width, on ? parseFloat(after.width) || 0 : 0);
       const h = Math.max(r.height, on ? parseFloat(after.height) || 0 : 0);
       hits.push({ el, x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - h / 2, w, h });
-      if (Math.min(w, h) < MIN - 0.5 && !exempt(el, '누르는 칸 44 미만')) issues.push({ kind: '누르는 칸 44 미만', detail: `${label(el)} ${Math.round(w)}×${Math.round(h)}` });
+      if (Math.min(w, h) < MIN - 0.5 && !exempt(el, '누르는 칸 44 미만', `${label(el)} ${Math.round(w)}×${Math.round(h)}`)) issues.push({ kind: '누르는 칸 44 미만', detail: `${label(el)} ${Math.round(w)}×${Math.round(h)}` });
     }
     /*
      * v2.91.0 — 겹침은 **보이는 부분끼리만** 잰다: 스크롤 · 잘림 상자(overflow ≠ visible) 밖으로 밀려 가려진 부분은 손가락이 닿지 않는다
@@ -2022,6 +2028,61 @@ export function measure() {
   return issues;
 }
 
+/** 장면 하나의 결과 — `exempted` = 예외 목록으로 뺀 것(고칠 곳 아님 · v2.94.2) */
+export interface SceneResult {
+  size: string;
+  name: string;
+  issues: { kind: string; detail: string }[];
+  exempted: { kind: string; detail: string }[];
+  console: string[];
+}
+
+const KINDS = ['같은 줄 높이', '입력칸 끝 맞춤', '글자 잘림', '말줄임', '겹침', '목록 줄 간격', '13px 미만', '기준표 밖 크기', '화면 폭 좁힘', '표 숫자 칸 벌어짐', '탭·내용 왼쪽 끝', '숫자 입력칸', '쉼표 없는 큰 수', '하이픈 음수', '소수 자릿수', '날짜 표기'];
+KINDS.push('화면 가로 넘침'); // v2.73.0
+KINDS.push('누르는 칸 44 미만', '누르는 칸 겹침'); // v2.74.0 — 손가락 화면(폰 · 패드 크기)에서만 잰다
+KINDS.push('글 가운데', '한 줄 세로 가운데'); // v2.93.1 — 공통 0절 가운데 맞춤 · 허용 1px
+
+/** 뺀 것 항목별 — 「누르는 칸 44 미만 3 · 말줄임 2」(없으면 빈 글) */
+export function exemptBreakdown(exempted: { kind: string }[]): string {
+  const by = new Map<string, number>();
+  for (const e of exempted) by.set(e.kind, (by.get(e.kind) ?? 0) + 1);
+  return [...by].map(([k, n]) => `${k} ${n}`).join(' · ');
+}
+
+/**
+ * 결과표(`report.md`) 줄들 — 장면마다 항목별 고칠 곳 · 콘솔 오류 · **예외로 뺀 수**(합 + 항목별 · v2.94.2) · 표 맨 아래 합 줄.
+ * 예외(`measure` 의 `EXEMPT`)가 너무 넓어져 고칠 곳을 가리면 이 칸 수가 늘어 보인다.
+ */
+export function reportLines(all: SceneResult[], sizes: { w: number; h: number }[], base: string): string[] {
+  const md: string[] = [
+    `# 디자인 숫자 측정 — ${CHANGELOG[0].version}`,
+    '',
+    `- 측정: ${new Date().toISOString()} · ${base} · 맥 크롬(Playwright) · ${sizes.map((s) => `${s.w}×${s.h}`).join(' · ')}`,
+    `- 화면 ${all.length / sizes.length}개 × 크기 ${sizes.length} · 캡처는 같은 폴더의 ${sizes.map((s) => `${s.w}/`).join(' · ')}`,
+    '- 「예외로 뺀 수」 = 예외 목록(`designCheck.ts` `measure` 의 `EXEMPT`)에 맞아 재지 않은 것(고칠 곳에 세지 않음) — 합(항목별)',
+    '',
+    `| 크기 | 화면 | ${KINDS.join(' | ')} | 콘솔 오류 | 예외로 뺀 수 |`,
+    `|---|---|${KINDS.map(() => '---').join('|')}|---|---|`,
+  ];
+  const exemptCell = (ex: { kind: string }[]) => (ex.length ? `${ex.length}(${exemptBreakdown(ex)})` : '0');
+  for (const r of all) {
+    const cnt = (k: string) => r.issues.filter((i) => i.kind === k).length;
+    md.push(`| ${r.size} | ${r.name} | ${KINDS.map((k) => (cnt(k) ? `**${cnt(k)}**` : '맞음')).join(' | ')} | ${r.console.length ? `**${r.console.length}**` : '0'} | ${exemptCell(r.exempted)} |`);
+  }
+  const sum = (k: string) => all.reduce((n, r) => n + r.issues.filter((i) => i.kind === k).length, 0);
+  const consoleSum = all.reduce((n, r) => n + r.console.length, 0);
+  md.push(`| 합 | 장면 ${all.length} | ${KINDS.map((k) => (sum(k) ? `**${sum(k)}**` : '0')).join(' | ')} | ${consoleSum ? `**${consoleSum}**` : '0'} | ${exemptCell(all.flatMap((r) => r.exempted))} |`);
+  md.push('', '## 고칠 곳 상세', '');
+  for (const r of all) {
+    if (!r.issues.length && !r.console.length) continue;
+    md.push(`### ${r.size} · ${r.name}`);
+    for (const i of r.issues) md.push(`- [${i.kind}] ${i.detail}`);
+    for (const c of r.console) md.push(`- [콘솔 오류] ${c}`);
+    md.push('');
+  }
+  return md;
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   let token = process.env.TOKEN;
@@ -2034,7 +2095,7 @@ async function main() {
   // v2.73.0 — 1280 밑(폰 · 패드 모양)은 손가락 기기처럼(`isMobile` · `hasTouch`) 연다. 1280 이상은 받은 값 그대로
   const openContext = browser.newContext.bind(browser);
   browser.newContext = (o) => openContext(o?.viewport && o.viewport.width < 1280 ? { ...o, isMobile: true, hasTouch: true } : o);
-  const all: { size: string; name: string; issues: { kind: string; detail: string }[]; console: string[] }[] = [];
+  const all: SceneResult[] = [];
   const planNames = new Set(planScenes());
   const sceneShots: Record<string, string> = {};
   for (const size of SIZES) {
@@ -2074,46 +2135,24 @@ async function main() {
       await page.evaluate((h) => (location.hash = h), t.hash);
       await page.waitForTimeout(2200);
       if (t.open) await t.open(page).catch((e) => consoleErrors.push(`창 열기 실패: ${String(e).slice(0, 120)}`));
-      const issues = await page.evaluate(measure);
+      const measured = await page.evaluate(measure);
+      const issues = measured.filter((i) => !i.exempt);
+      const exempted = measured.filter((i) => i.exempt);
       await page.screenshot({ path: path.join(dir, `${t.name}.png`) });
       if (size.w === SCENE_SIZE && planNames.has(t.name)) sceneShots[t.name] = path.join(dir, `${t.name}.png`);
-      all.push({ size: String(size.w), name: t.name, issues, console: [...consoleErrors] });
+      all.push({ size: String(size.w), name: t.name, issues, exempted, console: [...consoleErrors] });
       if (t.open) await page.keyboard.press('Escape').catch(() => {});
       if (t.after) await t.after(page).catch(() => {});
       // v2.72.2 — 값을 넣은 창 · 화면이 남으면 다음 장면으로 갈 때 「저장하지 않고 닫을까요?」 가 막는다 — 남은 확인 창 · 창을 정리
       await closeLeftovers(page);
       await page.close();
-      console.log(`${size.w} ${t.name}: ${issues.length}건${consoleErrors.length ? ` · 콘솔 오류 ${consoleErrors.length}` : ''}`);
+      console.log(`${size.w} ${t.name}: ${issues.length}건${consoleErrors.length ? ` · 콘솔 오류 ${consoleErrors.length}` : ''}${exempted.length ? ` · 예외로 뺀 수 ${exempted.length}(${exemptBreakdown(exempted)})` : ''}`);
     }
     await ctx.close();
   }
   await browser.close();
 
-  const KINDS = ['같은 줄 높이', '입력칸 끝 맞춤', '글자 잘림', '말줄임', '겹침', '목록 줄 간격', '13px 미만', '기준표 밖 크기', '화면 폭 좁힘', '표 숫자 칸 벌어짐', '탭·내용 왼쪽 끝', '숫자 입력칸', '쉼표 없는 큰 수', '하이픈 음수', '소수 자릿수', '날짜 표기'];
-  KINDS.push('화면 가로 넘침'); // v2.73.0
-  KINDS.push('누르는 칸 44 미만', '누르는 칸 겹침'); // v2.74.0 — 손가락 화면(폰 · 패드 크기)에서만 잰다
-  KINDS.push('글 가운데', '한 줄 세로 가운데'); // v2.93.1 — 공통 0절 가운데 맞춤 · 허용 1px
-  const md: string[] = [
-    `# 디자인 숫자 측정 — ${CHANGELOG[0].version}`,
-    '',
-    `- 측정: ${new Date().toISOString()} · ${BASE} · 맥 크롬(Playwright) · ${SIZES.map((s) => `${s.w}×${s.h}`).join(' · ')}`,
-    `- 화면 ${all.length / SIZES.length}개 × 크기 ${SIZES.length} · 캡처는 같은 폴더의 ${SIZES.map((s) => `${s.w}/`).join(' · ')}`,
-    '',
-    `| 크기 | 화면 | ${KINDS.join(' | ')} | 콘솔 오류 |`,
-    `|---|---|${KINDS.map(() => '---').join('|')}|---|`,
-  ];
-  for (const r of all) {
-    const cnt = (k: string) => r.issues.filter((i) => i.kind === k).length;
-    md.push(`| ${r.size} | ${r.name} | ${KINDS.map((k) => (cnt(k) ? `**${cnt(k)}**` : '맞음')).join(' | ')} | ${r.console.length ? `**${r.console.length}**` : '0'} |`);
-  }
-  md.push('', '## 고칠 곳 상세', '');
-  for (const r of all) {
-    if (!r.issues.length && !r.console.length) continue;
-    md.push(`### ${r.size} · ${r.name}`);
-    for (const i of r.issues) md.push(`- [${i.kind}] ${i.detail}`);
-    for (const c of r.console) md.push(`- [콘솔 오류] ${c}`);
-    md.push('');
-  }
+  const md = reportLines(all, SIZES, BASE);
   fs.writeFileSync(path.join(OUT, 'report.md'), md.join('\n'));
   fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify(all, null, 1));
   // 기획서 그림 — 이번에 찍은 기본 장면 + (버전 폴더면) 옛 폴더에서 새 폴더에 없는 장면 복사
@@ -2124,7 +2163,8 @@ async function main() {
     console.log(`장면목록.json — 이번에 찍은 기본 장면 ${Object.keys(sceneShots).length}개${got.length ? ` · 옛 폴더에서 합친 ${got.length}개` : ''} · 모두 ${count} / ${planNames.size}`);
   }
   const total = all.reduce((n, r) => n + r.issues.length + r.console.length, 0);
-  console.log(`\n디자인 측정 — 고칠 곳 ${total}건 · 보고서 ${path.relative(process.cwd(), path.join(OUT, 'report.md'))}`);
+  const exemptTotal = all.reduce((n, r) => n + r.exempted.length, 0);
+  console.log(`\n디자인 측정 — 고칠 곳 ${total}건 · 예외로 뺀 수 ${exemptTotal} · 보고서 ${path.relative(process.cwd(), path.join(OUT, 'report.md'))}`);
   process.exit(0);
 }
 

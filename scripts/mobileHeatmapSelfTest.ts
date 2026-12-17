@@ -8,6 +8,7 @@
  * 모르는 주소 · 쓰기는 503(사용자 서버로 가지 않음 · 토스 세션 실제 호출 0). 시계는 고정(12:00 KST — 지도 시장 = 국내).
  * 폰 · 패드는 `isMobile` · `hasTouch`(손가락 화면). 누르는 칸 · 겹침은 `design:check` 18 · 19 와 같은 셈을 그 화면 본문 · 열린 판 안으로만 잰다 —
  * **지도 종목 칸은 뺀다**(칸 크기 = 시가총액 그림 · 44 로 키우면 지도가 깨짐 — 지시서 「제가 정한 것」 · 점검 88 · 95). 뺀 것은 줄 이름에 적는다.
+ * v2.94.2 [v2.94.2-1 · 2]: 「섹터 정보 없음」 줄이 뜬 날 ⓘ 누르는 칸과 [시장] · [기간] 단추 겹침 0(폰 · 패드) · 1280 간격 그대로.
  * v2.94.1 [v2.94.1-2]: 그 대신 402 에서 가장 작은 지도 칸 셋을 가운데 · 네 경계 2px 안쪽에서 눌러 그 종목만 고르는지 잰다(`design:check` 도 지도 칸을 `EXEMPT` 로 뺌).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -48,7 +49,7 @@ const BODY = '[data-layout-body]';
 /** 지도 종목 칸 — 누르는 칸 측정에서 뺀다(위 머리글) */
 const TILE = '[data-tiles] > button';
 
-async function open(browser: Browser, size: { width: number; height: number }, hash: string, o: { touch?: boolean; wait?: number; view?: object } = {}) {
+async function open(browser: Browser, size: { width: number; height: number }, hash: string, o: { touch?: boolean; wait?: number; view?: object; missing?: number; noSectors?: boolean } = {}) {
   const touch = o.touch ?? size !== DESK;
   const ctx = await browser.newContext({ viewport: size, isMobile: touch, hasTouch: touch });
   await ctx.addInitScript('window.__name = (f) => f');
@@ -63,7 +64,9 @@ async function open(browser: Browser, size: { width: number; height: number }, h
     if (u === '/api/auth/me') return r.fulfill({ json: { loggedIn: true } });
     if (u.startsWith('/api/heatmap?')) {
       const q = new URL(u, WEB).searchParams;
-      return r.fulfill({ json: heatmapSample(q.get('market') === 'us' ? 'us' : 'kr', q.get('view') === 'watch' ? 'watch' : 'market') });
+      const j = heatmapSample(q.get('market') === 'us' ? 'us' : 'kr', q.get('view') === 'watch' ? 'watch' : 'market');
+      // v2.94.2 — 「섹터 정보 없음 N종목」 줄이 뜨는 날 · noSectors = 업종 값이 아직 없어 한 줄 요약도 없는 때(v2.94.1 design:check 402 변형 장면)
+      return r.fulfill({ json: o.missing ? { ...j, missingSectors: o.missing, ...(o.noSectors ? { sectors: [] } : {}) } : j });
     }
     const names = stockNamesReply(API, u);
     if (names) return r.fulfill(names);
@@ -438,6 +441,51 @@ await part('v2.94.1. 작은 칸 누르기', async () => {
       );
     }
   }
+  await ctx.close();
+});
+
+/*
+ * v2.94.2 — 섹터 정보가 빠진 날 뜨는 「섹터 정보 없음 N종목 → 「기타」 ⓘ」 줄. ⓘ 누르는 칸 44 가 위 [기간] 단추(44)와 겹치던 것(v2.94.1 `design:check` 402 변형 장면 5px) —
+ * 그 줄이 뜬 상태(한 줄 요약 있음 · 없음 — 없으면 그 줄이 [시장] [기간] 줄 바로 밑)로 폰 · 패드 본문 누르는 칸 겹침 0 · ⓘ 누르는 칸과 [기간] · [시장] 단추 사이 세로 겹침 0 을 잰다. 1280 은 그 줄 위 간격이 그대로인지(`mb-1`)만.
+ */
+/** 미국 시장으로 — 시계(12:00 KST)는 국내를 고름 */
+async function pickMarket(page: Page) {
+  await page.getByRole('radiogroup', { name: '시장' }).getByRole('radio', { name: '미국' }).click();
+  await settle(page, 1500);
+}
+
+await part('v2.94.2. 섹터 정보 없음 줄', async () => {
+  for (const size of [PHONE, PAD]) {
+    for (const [market, noSectors] of [['kr', false], ['us', true]] as const) {
+      const { page, ctx } = await open(browser, size, '#/heatmap', { view: MARKET_VIEW, missing: 7, noSectors });
+      const sum = noSectors ? '요약 없음' : '요약 있음';
+      if (market === 'us') await pickMarket(page);
+      const line = page.locator('[data-heatmap-missing]');
+      const shown = await line.isVisible();
+      check(`[v2.94.2-1] ${size.width} ${market} ${sum} 「섹터 정보 없음 7종목」 줄이 보임`, shown && (await line.innerText()).includes('섹터 정보 없음 7종목'));
+      const gap = await page.evaluate(() => {
+        const tip = document.querySelector<HTMLElement>('[data-heatmap-missing] [data-infotip]');
+        const tools = [...document.querySelectorAll<HTMLElement>('[data-heatmap-tools] [role="radio"]')];
+        if (!tip || !tools.length) return null;
+        const r = tip.getBoundingClientRect();
+        const a = getComputedStyle(tip, '::after');
+        const h = Math.max(r.height, parseFloat(a.height) || 0);
+        const hitTop = r.top + r.height / 2 - h / 2;
+        const toolBottom = Math.max(...tools.map((t) => t.getBoundingClientRect().bottom));
+        return { hitTop, toolBottom, hitH: h };
+      });
+      check(
+        `[v2.94.2-1] ${size.width} ${market} ${sum} ⓘ 누르는 칸(${gap ? Math.round(gap.hitH) : '?'}) 위 끝이 [시장] · [기간] 단추 아래 끝보다 아래(사이 ${gap ? Math.round(gap.hitTop - gap.toolBottom) : '?'}px)`,
+        !!gap && gap.hitH >= 44 - 0.5 && gap.hitTop >= gap.toolBottom - 0.5,
+        JSON.stringify(gap),
+      );
+      await touchCheck(page, `${size.width} ${market} ${sum} 섹터 정보 없음 줄`);
+      await ctx.close();
+    }
+  }
+  const { page, ctx } = await open(browser, DESK, '#/heatmap', { view: MARKET_VIEW, missing: 7 });
+  const mb = await page.locator('[data-heatmap-missing]').evaluate((e) => getComputedStyle(e).marginTop + ' ' + getComputedStyle(e).marginBottom);
+  check(`[v2.94.2-2] 1280 「섹터 정보 없음」 줄 바깥 간격 그대로(위 0 · 아래 4 — ${mb})`, mb === '0px 4px', mb);
   await ctx.close();
 });
 

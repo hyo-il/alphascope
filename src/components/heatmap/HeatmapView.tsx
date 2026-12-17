@@ -745,7 +745,8 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
         </LoadError>
       )}
       {data && data.missingSectors > 0 && (
-        <p className="mb-1 flex items-center gap-1 text-caption text-text-muted">
+        // 폰: ⓘ 누르는 칸 44 가 줄 위로 15px 나와, 한 줄 요약이 없는 날(업종 값 없음) 바로 위 [시장] [기간] 단추와 겹쳤다(v2.94.1 점검 5px) — 위 간격 한 단계
+        <p data-heatmap-missing className={`${phone ? 'mt-2 ' : ''}mb-1 flex items-center gap-1 text-caption text-text-muted`}>
           섹터 정보 없음 {data.missingSectors}종목 → 「기타」
           <InfoTip>섹터 정보가 없는 종목은 「기타」 로 묶었습니다. 새로 들어온 종목은 하루 한 번 뒤에서 채웁니다.</InfoTip>
         </p>
