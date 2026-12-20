@@ -22,7 +22,7 @@
  *  18. 누르는 칸 44 미만 · 19. 누르는 칸 겹침 — 손가락 화면(폰 · 패드 크기 · `pointer: coarse`)에서만(v2.74.0 · 테마 6절). 누르는 칸 = 요소 + 보이지 않는 바깥 칸(`touch-hit` 의 ::after) · 겹침은 스크롤 · 잘림 상자 안 보이는 부분끼리(v2.91.0)
  *  16. 차트 축 숫자 잘림 — 칸이 여럿인 차트의 오른쪽 축 글자가 칸 위아래 끝에 닿음 0(가격 칸 맨 아래 · 거래량 칸 맨 위 숫자가 경계에서 맞붙지 않게)
  *  `[data-measure-skip]` 안(업데이트 내역 같은 기록 글)은 12~14 를 재지 않는다 · 요소마다 뺀 항목은 `measure` 의 `EXEMPT` 한 곳(종목 지도 칸 — 3 말줄임 · 18)
- * 결과: 잰 크기마다 `<OUT>/report-<폭>.md`(화면별 표 · 장면마다 「예외로 뺀 수」 · 맨 아래 합 줄 — v2.94.2) · `<OUT>/result-<폭>.json` · `<OUT>/<폭>/<이름>.png`
+ * 결과: 잰 크기마다 `<OUT>/report-<폭>.md`(머리에 잰 범위 · 화면별 표 · 장면마다 「예외로 뺀 수」 · 맨 아래 합 줄 — v2.94.2) · `<OUT>/result-<폭>.json` · `<OUT>/<폭>/<이름>.png`
  *   (v2.94.3 — 크기마다 따로 따로 돌려도 서로 덮어쓰지 않는다 · `writeReports`).
  * v2.92.1 — 1440 에서 기본 장면(화면 id — `scripts/lib/sceneList.ts` `planScenes`)을 찍으면 `<OUT>/scene-<화면 id>.png` + `<OUT>/장면목록.json`
  *   (AgentOffice 기획서 그림) · OUT 이 버전 폴더면 새 폴더에 없는 장면을 옛 버전 폴더에서 복사해 합친다(옛 폴더 지우기는 `npm run design:prune`).
@@ -2052,14 +2052,17 @@ export function exemptBreakdown(exempted: { kind: string }[]): string {
 
 /**
  * 결과표(`report-<폭>.md`) 줄들 — 장면마다 항목별 고칠 곳 · 콘솔 오류 · **예외로 뺀 수**(합 + 항목별 · v2.94.2) · 표 맨 아래 합 줄.
+ * 머리에 잰 범위(`ONLY` 값이 있으면 「범위: ONLY=… · 장면 N개」 · 없으면 「범위: 전체 장면 N개」 — v2.94.4).
  * 예외(`measure` 의 `EXEMPT`)가 너무 넓어져 고칠 곳을 가리면 이 칸 수가 늘어 보인다.
  */
-export function reportLines(all: SceneResult[], sizes: { w: number; h: number }[], base: string): string[] {
+export function reportLines(all: SceneResult[], sizes: { w: number; h: number }[], base: string, only?: string): string[] {
+  const scenes = all.length / sizes.length;
   const md: string[] = [
     `# 디자인 숫자 측정 — ${CHANGELOG[0].version}`,
     '',
     `- 측정: ${new Date().toISOString()} · ${base} · 맥 크롬(Playwright) · ${sizes.map((s) => `${s.w}×${s.h}`).join(' · ')}`,
-    `- 화면 ${all.length / sizes.length}개 × 크기 ${sizes.length} · 캡처는 같은 폴더의 ${sizes.map((s) => `${s.w}/`).join(' · ')}`,
+    `- 범위: ${only ? `ONLY=${only} · 장면 ${scenes}개` : `전체 장면 ${scenes}개`}`,
+    `- 화면 ${scenes}개 × 크기 ${sizes.length} · 캡처는 같은 폴더의 ${sizes.map((s) => `${s.w}/`).join(' · ')}`,
     '- 「예외로 뺀 수」 = 예외 목록(`designCheck.ts` `measure` 의 `EXEMPT`)에 맞아 재지 않은 것(고칠 곳에 세지 않음) — 합(항목별)',
     '',
     `| 크기 | 화면 | ${KINDS.join(' | ')} | 콘솔 오류 | 예외로 뺀 수 |`,
@@ -2088,12 +2091,12 @@ export function reportLines(all: SceneResult[], sizes: { w: number; h: number }[
  * v2.94.3 — 결과표 · 결과 JSON 을 **잰 크기마다** `report-<폭>.md` · `result-<폭>.json` 으로 쓴다(한 번에 여러 크기를 재도 크기마다 하나씩).
  * 같은 폴더에 크기마다 따로 돌려도(`SIZES=402x874` 한 번 · `SIZES=1440x900` 한 번) 서로 덮어쓰지 않는다. 쓴 결과표 경로들을 돌려준다.
  */
-export function writeReports(out: string, all: SceneResult[], sizes: { w: number; h: number }[], base: string): string[] {
+export function writeReports(out: string, all: SceneResult[], sizes: { w: number; h: number }[], base: string, only?: string): string[] {
   const files: string[] = [];
   for (const size of sizes) {
     const rows = all.filter((r) => r.size === String(size.w));
     const md = path.join(out, `report-${size.w}.md`);
-    fs.writeFileSync(md, reportLines(rows, [size], base).join('\n'));
+    fs.writeFileSync(md, reportLines(rows, [size], base, only).join('\n'));
     fs.writeFileSync(path.join(out, `result-${size.w}.json`), JSON.stringify(rows, null, 1));
     files.push(md);
   }
@@ -2169,7 +2172,7 @@ async function main() {
   }
   await browser.close();
 
-  const files = writeReports(OUT, all, SIZES, BASE);
+  const files = writeReports(OUT, all, SIZES, BASE, process.env.ONLY);
   // 기획서 그림 — 이번에 찍은 기본 장면 + (버전 폴더면) 옛 폴더에서 새 폴더에 없는 장면 복사
   if (Object.keys(sceneShots).length || versionKey(path.basename(OUT))) {
     const list = recordScenes(OUT, sceneShots);

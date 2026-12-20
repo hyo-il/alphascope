@@ -8,6 +8,7 @@
  *   3. 결과표(`reportLines`)의 장면 줄 · 맨 아래 합 줄에 「예외로 뺀 수」 칸이 보이고, 뺀 것이 없는 장면은 0
  *   4. 결과표 크기별(v2.94.3 · `writeReports`) — 402 한 번 · 1440 한 번 따로 써도 `report-402.md` · `report-1440.md` 가 둘 다 남고 서로 덮어쓰지 않음 ·
  *      두 크기를 한 번에 써도 크기마다 하나씩(그 크기 장면만) · 옛 이름 `report.md` · `result.json` 0 (scratch 는 `mkdtemp`)
+ *   5. 결과표 머리 범위(v2.94.4) — `ONLY` 값이 있으면 「범위: ONLY=<값> · 장면 N개」 · 없거나 빈 값이면 「범위: 전체 장면 N개」(크기마다 그 크기 장면 수)
  * 서버 · DB · 바깥 호출 0(`page.setContent` 만).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -105,6 +106,15 @@ function checkSizeFiles(rows402: SceneResult[]) {
     const r1440 = read(both, 'report-1440.md');
     check('[4] 두 크기를 한 번에 → 크기마다 결과표 하나씩(그 크기 장면만)', f3.length === 2 && r402.includes('| 402 | heatmap |') && !r402.includes('| 1440 |') && r1440.includes('| 1440 | home |') && !r1440.includes('| 402 |'));
     check('[4] 한 번에 둘 — 결과표 머리 측정 크기도 그 크기 하나', r402.includes('402×874') && !r402.includes('1440×900') && r1440.includes('1440×900') && !r1440.includes('402×874'));
+    // [5] 머리 범위
+    const scope = (dir: string, f: string) => read(dir, f).split('\n').filter((l) => l.startsWith('- 범위: '));
+    check('[5] ONLY 없음 → 「범위: 전체 장면 N개」 한 줄(크기마다 그 크기 장면 수)', scope(both, 'report-402.md').join() === '- 범위: 전체 장면 2개' && scope(both, 'report-1440.md').join() === '- 범위: 전체 장면 1개', r402.slice(0, 400));
+    const only = path.join(tmp, 'only');
+    fs.mkdirSync(only);
+    writeReports(only, [...rows402, ...rows1440], [S402, S1440], base, '^(heatmap|home)$');
+    check('[5] ONLY 있음 → 「범위: ONLY=<값> · 장면 N개」 한 줄 · 표보다 앞(머리)', scope(only, 'report-402.md').join() === '- 범위: ONLY=^(heatmap|home)$ · 장면 2개' && scope(only, 'report-1440.md').join() === '- 범위: ONLY=^(heatmap|home)$ · 장면 1개' && read(only, 'report-402.md').indexOf('- 범위: ') < read(only, 'report-402.md').indexOf('| 크기 |'), read(only, 'report-402.md').slice(0, 400));
+    writeReports(only, rows402, [S402], base, '');
+    check('[5] ONLY 빈 값 → 전체', scope(only, 'report-402.md').join() === '- 범위: 전체 장면 2개');
     check('[4] 옛 이름 report.md · result.json 은 쓰지 않음', ![sep, both].some((d) => has(d, 'report.md') || has(d, 'result.json')));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
