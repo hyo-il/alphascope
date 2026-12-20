@@ -620,6 +620,10 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
   check('[v2.93.3-P2] 시험 임시 폴더 — os.tmpdir() 아래는 mkdtemp(시험마다 새 이름) 또는 프로세스 번호 이름뿐(고정 이름 0)', mk.length === 0, mk.join(' | '));
 }
 
+// P3 한순간에 함께 돈 가장 많은 수 — 시작하는 때마다 그때 돌던 것을 센다(「한 번이라도 겹친 수」 로 세면 긴 시험 하나에 앞뒤 시험이 차례로 겹쳐 실제보다 많게 나온다)
+const peakTogether = (spans: { start: number; end: number }[]) => Math.max(0, ...spans.map((s) => spans.filter((o) => o.start <= s.start && s.start < o.end).length));
+check('[v2.94.4-P3] 함께 돈 수 세기 — 긴 것 하나에 앞뒤로 차례로 겹쳐도 한순간 수만(둘씩 → 2 · 셋이 한꺼번에 → 3 · 맞닿음은 겹침 아님)', peakTogether([{ start: 0, end: 9 }, { start: 1, end: 3 }, { start: 3, end: 5 }, { start: 6, end: 8 }]) === 2 && peakTogether([{ start: 0, end: 5 }, { start: 1, end: 5 }, { start: 2, end: 5 }]) === 3 && peakTogether([]) === 0);
+
 // P3 함께 돌리기를 실제로(가짜 시험 — 1.5초씩 · 브라우저 5 · 아님 6 · 혼자 1)
 {
   const b = ['b1', 'b2', 'b3', 'b4', 'b5'];
@@ -637,7 +641,7 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
   try {
     const r = mc(dir, ['--skip-types', '--skip-lint', '--skip-build', '--jobs', '3,4']);
     const got = Object.fromEntries(fs.readdirSync(path.join(dir, 'ran')).map((n) => [n, JSON.parse(fs.readFileSync(path.join(dir, 'ran', n), 'utf8')) as { slot: string; db: string; start: number; end: number }]));
-    const most = (ns: string[]) => Math.max(0, ...ns.filter((n) => got[n]).map((n) => ns.filter((m) => got[m] && got[m].start < got[n].end && got[n].start < got[m].end).length));
+    const most = (ns: string[]) => peakTogether(ns.filter((n) => got[n]).map((n) => got[n]));
     check('[v2.93.3-P3] 12개 모두 돌고 통과(종료 0)', r.status === 0 && Object.keys(got).length === 12, `종료 ${r.status} · ${Object.keys(got)} · ${r.stdout.slice(-500)}${r.stderr.slice(-300)}`);
     check('[v2.93.3-P3] 함께 돈 수 — 브라우저 줄 3 · 아닌 줄 4(넘지 않음 · 실제로 겹침)', most(b) === 3 && most(pl) === 4, `브라우저 ${most(b)} · 아님 ${most(pl)}`);
     const all = Object.keys(got);
