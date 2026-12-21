@@ -20,6 +20,7 @@
  * 12. 자리 한 곳(v2.61.3 deploy/paths.sh) — 모든 배포 스크립트가 같은 APP_DIR · 박힌 옛 경로(~/alphascope · /home/ubuntu) 없음
  * 13. ecosystem.config.cjs — 다른 자리에 두어도 cwd · venv 경로가 그 자리를 따라감
  * 14. backup-db.sh — 서버가 연 WAL DB 에서도 온전한 사본(실제 SQLite) · integrity_check · 실패하면 사본 지움 · 성공했을 때만 30일 넘은 것 지움
+ * 18. 화면 출력 줄이기(v2.94.7) — 단계마다 요약 한 줄 · 전체 출력은 backups/deploy 기록 파일(600 · 최근 10개) · 실패하면 마지막 40줄 + 경로
  * 16. 토스 토큰 관리(v2.92.4) — toss-token 은 tossToken/ 이 바뀐 배포에서만 restart(pm2 설정 파일 · --update-env — v2.93.2) · pm2 에 없으면 켜지 않음 · 공용 자리가 있을 때만 안내문(README.md 600) 복사
  * 17. 배포 다시 설치 줄이기(v2.93.1 · 공통 구조 12절) — lock · Node 같음 → 「지난 설치 씀」(npm install 0) · 다름 → 「다시 설치함」(Node 가 다르면 npm rebuild) ·
  *     가져온 설치로 빌드 실패 → 다시 설치 한 번 + 다시 빌드 · 그래도 실패면 멈춤(복사 · 재시작 0) · 끝 줄에 초 · 기록은 빌드 성공 뒤에만
@@ -62,6 +63,13 @@ case "$1" in
     out="["; sep=""
     for n in $FAKE_PM2_EXISTING ${OTHER}; do out="$out$sep{\\"name\\":\\"$n\\",\\"pm2_env\\":{\\"status\\":\\"online\\",\\"restart_time\\":3}}"; sep=","; done
     echo "$out]" ;;
+  restart|start)
+    [ "\${FAKE_PM2_FAIL:-}" = "$2" ] && { echo "[PM2][ERROR] 시험용 재시작 실패" >&2; exit 3; }
+    echo "Use --update-env to update environment variables"
+    echo "┌────┬──────────────────┬────────┐"
+    for n in $FAKE_PM2_EXISTING ${OTHER}; do echo "│ $n │ online │"; done
+    echo "└────┴──────────────────┴────────┘"
+    echo "host metrics | cpu: 3% | mem free: 60%" ;;
   status|list|ls)
     for n in $FAKE_PM2_EXISTING ${OTHER}; do echo "│ $n │ online │"; done ;;
 esac
@@ -74,7 +82,14 @@ case "$1" in
   rev-parse)
     if [ -n "\${FAKE_CHANGED:-}" ] && [ -f "$FAKE_LOG.rev" ]; then echo "def5678"; else echo "abc1234"; fi
     touch "$FAKE_LOG.rev" ;;
-  log) echo "  abc1234  시험 커밋" ;;
+  pull)
+    [ "\${FAKE_PULL_FAIL:-0}" = "1" ] && { echo "fatal: 시험용 받기 실패" >&2; exit 128; }
+    echo "From https://github.com/example/alphascope"; echo "Already up to date." ;;
+  log)
+    case "$*" in
+      *..*) i=1; while [ "$i" -le "\${FAKE_COMMITS:-1}" ]; do echo "    c$i  받은 커밋 글 $i"; i=$((i+1)); done ;;
+      *) echo "  abc1234  시험 커밋" ;;
+    esac ;;
   diff) [ "$2" = "--name-only" ] && printf '%s\\n' "\${FAKE_CHANGED:-}" ;;
 esac
 exit 0
@@ -167,11 +182,18 @@ fi
 exit 0
 `;
 
-/** npm — 적고 끝(0) · FAKE_BUILD_FAIL=first 면 처음 `npm run build` 한 번만 실패 · always 면 늘 실패 */
+/** npm — 적고 끝(0) · run build 는 진짜 vite 처럼 파일마다 한 줄(글꼴 조각 122개 · 500kB 경고)을 찍고 dist/ 를 만든다 · FAKE_BUILD_FAIL=first 면 처음 `npm run build` 한 번만 실패 · always 면 늘 실패 */
 const FAKE_NPM = `#!/bin/bash
 echo "npm $*" >> "$FAKE_LOG"
 if [ "$1 $2" = "run build" ] && [ -n "\${FAKE_BUILD_FAIL:-}" ]; then
-  if [ "$FAKE_BUILD_FAIL" = "always" ] || [ ! -f "$FAKE_LOG.build" ]; then touch "$FAKE_LOG.build"; echo "시험용 빌드 실패" >&2; exit 1; fi
+  if [ "$FAKE_BUILD_FAIL" = "always" ] || [ ! -f "$FAKE_LOG.build" ]; then touch "$FAKE_LOG.build"; i=1; while [ "$i" -le 60 ]; do echo "빌드 줄 $i"; i=$((i+1)); done; echo "시험용 빌드 실패" >&2; exit 1; fi
+fi
+if [ "$1 $2" = "run build" ]; then
+  mkdir -p dist/assets
+  echo "<html></html>" > dist/index.html
+  head -c 1234567 /dev/zero > dist/assets/index-abc.js
+  i=1; while [ "$i" -le 122 ]; do echo "dist/assets/noto-sans-kr-$i-wght-normal-x.woff2  10.00 kB"; echo x > "dist/assets/noto-sans-kr-$i-wght-normal-x.woff2"; i=$((i+1)); done
+  echo "(!) Some chunks are larger than 500 kB after minification."
 fi
 exit 0
 `;
@@ -211,6 +233,8 @@ interface RunResult {
   commonReadme: { same: boolean; mode: number } | null;
   /** 배포가 끝난 뒤 설치 기록(install-stamp) — 없으면 null */
   stamp: string | null;
+  /** 배포가 끝난 뒤 backups/deploy/ 의 파일들(이름 → 내용 · 권한) */
+  logs: Record<string, { text: string; mode: number }>;
 }
 
 /** deploy.sh 를 임시 HOME 에서 돌린다 */
@@ -223,6 +247,10 @@ function runDeploy(opts: {
   /** 설치 상태 — lock 내용 · node_modules 있음 · 지난 설치 기록(install-stamp) 한 줄 */
   install?: { lock?: string; nodeModules?: boolean; stamp?: string };
   buildFail?: 'first' | 'always';
+  /** 가짜 명령에 더 넘길 환경 변수(FAKE_…) */
+  fakes?: Record<string, string>;
+  /** 미리 있는 backups/deploy/ 파일 이름들 */
+  oldLogs?: string[];
 }): RunResult {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'alphascope-deploytest-'));
   try {
@@ -240,6 +268,9 @@ function runDeploy(opts: {
     fs.copyFileSync(path.join(root, 'docs', '토스토큰공유.md'), path.join(app, 'docs', '토스토큰공유.md'));
     const commonToss = path.join(tmp, 'projects', '_common', 'toss');
     if (opts.commonToss) fs.mkdirSync(commonToss, { recursive: true, mode: 0o700 });
+    const logDir = path.join(projIn(tmp), 'backups', 'deploy');
+    if (opts.oldLogs) fs.mkdirSync(logDir, { recursive: true });
+    for (const f of opts.oldLogs ?? []) fs.writeFileSync(path.join(logDir, f), '지난 기록\n');
     writeFakes(bin);
     const repoScript = fs.readFileSync(path.join(DEPLOY_DIR, 'deploy.sh'), 'utf8');
     const homeDeployBefore = opts.homeDeploy === 'same' ? repoScript : '#!/bin/bash\n# 옛 배포 스크립트\npm2 restart all\n';
@@ -259,6 +290,7 @@ function runDeploy(opts: {
         FAKE_PM2_EXISTING: opts.existing.join(' '),
         ...(opts.changed ? { FAKE_CHANGED: opts.changed.join('\n') } : {}),
         ...(opts.buildFail ? { FAKE_BUILD_FAIL: opts.buildFail } : {}),
+        ...opts.fakes,
         LANG: 'en_US.UTF-8',
       },
       timeout: 30_000,
@@ -273,6 +305,7 @@ function runDeploy(opts: {
         ? { same: fs.readFileSync(path.join(commonToss, 'README.md'), 'utf8') === fs.readFileSync(path.join(root, 'docs', '토스토큰공유.md'), 'utf8'), mode: fs.statSync(path.join(commonToss, 'README.md')).mode & 0o777 }
         : null,
       stamp: fs.existsSync(stampPath) ? fs.readFileSync(stampPath, 'utf8').trim() : null,
+      logs: Object.fromEntries((fs.existsSync(logDir) ? fs.readdirSync(logDir) : []).map((f) => [f, { text: fs.readFileSync(path.join(logDir, f), 'utf8'), mode: fs.statSync(path.join(logDir, f)).mode & 0o777 }])),
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -1123,6 +1156,54 @@ console.log('━━━ 17. 배포 다시 설치 줄이기 — lock · Node 같�
     check(`[3] ${name} — pm2 는 AlphaScope 두 이름만 · 「모두」 0 · 다른 이름 0`, pm2Changes(r).join(',') === APPS.map((n) => `pm2 restart ${n}`).join(',') && !pm2Calls(r).some((l) => /\ball\b/.test(l) || l.includes(OTHER)), pm2Changes(r).join(' | '));
   const paths = spawnSync('/bin/bash', ['-c', `. "${path.join(DEPLOY_DIR, 'paths.sh')}"; echo "$INSTALL_STAMP"`], { encoding: 'utf8', env: { HOME: '/h', PATH: '/usr/bin:/bin' } });
   check('[3] 기록 자리는 paths.sh 한 곳 — ~/projects/alphascope/install-stamp(앱 자리 옆)', paths.stdout.trim() === '/h/projects/alphascope/install-stamp' && !/install-stamp/.test(fs.readFileSync(path.join(DEPLOY_DIR, 'deploy.sh'), 'utf8')), paths.stdout);
+}
+
+console.log('━━━ 18. 화면은 단계마다 요약만 · 전체 출력은 기록 파일(backups/deploy) · 실패하면 마지막 40줄');
+{
+  const LOG_NAME = /^deploy_\d{8}-\d{6}\.log$/;
+  const TABLE = /[┌│└]|host metrics|--update-env to/;
+  const lines = (r: RunResult) => r.out.replace(/\n$/, '').split('\n');
+  const logText = (r: RunResult) => Object.values(r.logs).map((l) => l.text).join('');
+
+  const ok = runDeploy({ existing: [...APPS, 'toss-token'], homeDeploy: 'old', changed: ['src/App.tsx'], fakes: { FAKE_COMMITS: '2' } });
+  check(`[1] 성공 배포 화면 25줄 이하(지금 ${lines(ok).length}줄)`, ok.code === 0 && lines(ok).length <= 25, ok.out);
+  check('[1] 화면에 글꼴 파일 이름 0 · 500kB 경고 0 · pm2 표(┌ · host metrics) 0 · git pull 줄 0', !/noto-sans|500 kB/.test(ok.out) && !TABLE.test(ok.out) && !/From https|Already up to date/.test(ok.out), ok.out);
+  check('[1] 「pm2 상태」 아래 AlphaScope 두 줄', /  pm2 상태:\n    alphascope-api  online[^\n]*\n    alphascope-indicators  online[^\n]*\n━━━ 확인/.test(ok.out), ok.out);
+  check('[1] 「빌드 완료 n초 · 파일 124개 · 가장 큰 파일 index-abc.js 1.2MB」 한 줄', /━━━ 4\/6 빌드\n  빌드 완료 \d+초 · 파일 124개 · 가장 큰 파일 index-abc\.js 1\.2MB\n━━━ 5\/6[^\n]*\n  복사 · nginx 설정 확인 ok\n━━━ 6\/6/.test(ok.out), ok.out);
+  check('[1] 받은 커밋 2개 · 「더」 줄 없음 · 다시 설치함 n초', /  받은 커밋 2개\n    c1  받은 커밋 글 1\n    c2  받은 커밋 글 2\n━━━ 3\/6 설치\n/.test(ok.out) && /  다시 설치함 \d+초\n/.test(ok.out), ok.out);
+  const names = Object.keys(ok.logs);
+  check('[1] 기록 파일 하나(deploy_<날짜-시각>.log) · 권한 600', names.length === 1 && LOG_NAME.test(names[0]) && ok.logs[names[0]].mode === 0o600, names.join(', '));
+  check('[1] 기록 파일에 전체 — 글꼴 122줄 · 경고 · pm2 표 · git pull · 화면에 나온 줄 모두',
+    (logText(ok).match(/noto-sans-kr-\d+-wght/g) ?? []).length === 122 && /500 kB/.test(logText(ok)) && /┌/.test(logText(ok)) && /host metrics/.test(logText(ok)) && /Already up to date/.test(logText(ok)) && lines(ok).every((l) => logText(ok).includes(l)), lines(ok).filter((l) => !logText(ok).includes(l)).join(' | '));
+
+  const none = runDeploy({ existing: APPS, homeDeploy: 'same' });
+  check('[1] 새 커밋 없음 → 「새 커밋 없음」 한 줄', /━━━ 2\/6[^\n]*\n  새 커밋 없음\n━━━ 3\/6/.test(none.out), none.out);
+
+  const bad = runDeploy({ existing: APPS, homeDeploy: 'same', buildFail: 'always' });
+  const badLines = lines(bad);
+  const at = badLines.indexOf('⚠️ 빌드 실패 — 마지막 40줄:');
+  check('[2] 빌드 실패 → 「빌드 실패 — 마지막 40줄」 + 기록 파일 마지막 40줄 + 「전체: <경로>」 로 끝',
+    at > 0 && badLines.length === at + 42 && badLines.slice(at + 1, at + 41).join('\n') === logText(bad).trimEnd().split('\n').slice(-40).join('\n') && badLines[at + 40] === '시험용 빌드 실패' && /^전체: \S+\/projects\/alphascope\/backups\/deploy\/deploy_\d{8}-\d{6}\.log$/.test(badLines[at + 41]), bad.out);
+  check('[2] 빌드 실패 → 화면 복사 0 · 재시작 0 · 종료 코드 0 이 아님', bad.code !== 0 && bad.code !== null && !bad.log.some((l) => /^rsync /.test(l)) && pm2Changes(bad).length === 0, `코드 ${bad.code}`);
+
+  const noPull = runDeploy({ existing: APPS, homeDeploy: 'same', fakes: { FAKE_PULL_FAIL: '1' } });
+  check('[2] 받기 실패 → 까닭이 화면에 · 그 종료 코드(128)로 멈춤 · 설치 · 빌드 0', noPull.code === 128 && /⚠️ 받기 실패 — 마지막 40줄:\n[\s\S]*fatal: 시험용 받기 실패\n전체: /.test(noPull.out) && !noPull.log.some((l) => /^npm /.test(l)), noPull.out);
+  const noNginx = runDeploy({ existing: APPS, homeDeploy: 'same', fakes: { FAKE_NGINX_T_FAIL_FIRST: '1' } });
+  check('[2] nginx 설정 확인 실패 → 까닭 · 다시 읽기 0 · 재시작 0', noNginx.code !== 0 && /⚠️ nginx 설정 확인 실패[\s\S]*\[emerg\] 시험용 실패/.test(noNginx.out) && !noNginx.log.some((l) => /systemctl reload/.test(l)) && pm2Changes(noNginx).length === 0, noNginx.out);
+  const noPm2 = runDeploy({ existing: APPS, homeDeploy: 'same', fakes: { FAKE_PM2_FAIL: 'alphascope-api' } });
+  check('[2] pm2 재시작 실패 → 까닭 · 그 종료 코드(3)로 멈춤', noPm2.code === 3 && /⚠️ 재시작\(alphascope-api\) 실패[\s\S]*시험용 재시작 실패/.test(noPm2.out), noPm2.out);
+
+  const many = runDeploy({ existing: APPS, homeDeploy: 'same', changed: ['src/App.tsx'], fakes: { FAKE_COMMITS: '12' } });
+  check('[3] 받은 커밋 12개 → 화면 10개 + 「2개 더(기록 파일)」 · 기록 파일에는 12개', /  받은 커밋 12개\n/.test(many.out) && (many.out.match(/받은 커밋 글 \d+/g) ?? []).length === 10 && /글 10\n    … 2개 더\(기록 파일\)\n/.test(many.out) && (logText(many).match(/받은 커밋 글 \d+/g) ?? []).length === 12, many.out);
+
+  const old = Array.from({ length: 10 }, (_, i) => `deploy_202601${String(i + 10)}-050000.log`);
+  const others = ['메모.txt', 'deploy_old.log', 'deploy_20200101-000000.log.bak'];
+  const kept = runDeploy({ existing: APPS, homeDeploy: 'same', oldLogs: [...old, ...others] });
+  const left = Object.keys(kept.logs);
+  check('[4] 11번째 배포 → 가장 오래된 기록 하나만 지움 · 10개 남음 · 다른 파일 0 지움', kept.code === 0 && left.filter((f) => LOG_NAME.test(f)).length === 10 && !left.includes(old[0]) && old.slice(1).every((f) => left.includes(f)) && others.every((f) => left.includes(f)), left.join(', '));
+
+  for (const [name, r] of [['성공', ok], ['12개', many], ['11번째', kept]] as const)
+    check(`[5] ${name} — pm2 는 AlphaScope 두 이름만 · 「모두」 0`, pm2Changes(r).join(',') === APPS.map((n) => `pm2 restart ${n}`).join(',') && !pm2Calls(r).some((l) => /\ball\b/.test(l) || l.includes(OTHER)), pm2Changes(r).join(' | '));
 }
 
 console.log(`\n결과: 통과 ${pass} · 실패 ${fail}`);
