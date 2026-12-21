@@ -1,12 +1,13 @@
 /**
  * 코드 정리 시험(137차 · v2.70.3) — `npm run tidy:test` · ⚠️ `DB_PATH=<사본>` 으로만 돈다(맨 첫 import · DB 는 쓰지 않는다).
  *
- * 1. [137-2] 서버 · 서버가 함께 쓰는 src 파일(`serverSharedSrc` 닫힘)의 export 가운데 **밖에서 쓰지 않는 것 0**
+ * 1. [137-2] 서버 · 화면(`src/**`) · 스크립트(`scripts/**` — 정답 파일 폴더 빼고) 파일의 export 가운데 **밖에서 쓰지 않는 것 0**
  *    (밖에서 쓰지 않으면 `export` 를 떼고, 아무 데서도 안 쓰면 지운다). 「씀」 = knip 과 같은 기준(v2.92.5 — 이름 찾기가 아니라 import 를 따라감):
  *    ① 다른 파일이 **그 파일을 가리키는 import** 로 가져감(`import { X }` · `import type` · `export { X } from` 다시 내보내기 ·
  *       `const { X } = await import(…)` · `import(…).X`) ② `import * as M`(또는 `const M = await import(…)` · `.then((m) => …)`) 뒤 `M.X`
  *    ③ 같은 파일의 **다른 export 선언 안**에 이름이 있음(예: `export type ClockCorner = (typeof CLOCK_CORNERS)[number]`).
- *    경로 풀이는 `serverSharedSrc` 의 `resolveImport` 하나 · 패키지 이름 import 는 셈하지 않는다 · `scripts/**` 가 가져가는 것도 「씀」.
+ *    경로 풀이는 `serverSharedSrc` 의 `resolveImport` 하나 · 패키지 이름 import 는 셈하지 않는다 · `scripts/**` · `tossToken/**` 가 가져가는 것도 「씀」.
+ *    일부러 남기는 것은 아래 `KEEP_EXPORTS` 한 곳(까닭과 함께 · 이제 쓰이거나 없어진 줄이 남아 있으면 실패).
  *    판단 함수가 「글자로만 있고 import 는 없는」 export 를 잡는지 가짜 파일 묶음(메모리 안 · 저장소 파일 안 바꿈)으로 함께 본다.
  *    · 지운 4개(FOMC_CHECKED_AT · NYSE_CHECKED_AT · BRIEF_AUTO_TIME · AssetDailyNoteRequest)를 쓰는 곳 0
  * 2. [137-3] `UNGROUPED_ID` 쓰는 곳 0(관심 목록 기본 폴더는 `DEFAULT_FOLDER_ID` 하나 · 값 'default')
@@ -19,7 +20,7 @@
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import fs from 'node:fs';
 import path from 'node:path';
-import { resolveImport, serverSharedSrc } from './lib/serverSharedSrc';
+import { resolveImport } from './lib/serverSharedSrc';
 import { chasuDiff } from './lib/chasuRange';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -134,13 +135,36 @@ function lonelyExports(files: string[], texts: Map<string, string>, used: Map<st
   return { total, lonely };
 }
 
-console.log('━━━ [137-2] 서버 · 공유 파일 export — 밖에서 안 쓰는 것 0(knip 기준 · import 를 따라감) · 지운 4개 쓰는 곳 0');
+/** [137-2] 볼 파일인지 — 서버 · 화면 · 스크립트의 TS(정답 파일 폴더 빼고) */
+const isTarget = (f: string) => /^(server|src|scripts)\//.test(f) && !f.startsWith('scripts/fixtures/') && /\.(ts|tsx|mts)$/.test(f);
+/**
+ * 밖에서 import 하지 않아도 `export` 를 남기는 것 — 한 곳(근거 `docs/rules/quant.md` 「안 쓰는 코드 청소」).
+ * 여기 적지 않아도 되는 것: `ui/index.ts` 다시 내보내기(그 줄은 선언이 아니라 세지 않고, 원본은 그 줄이 가져가 「씀」) ·
+ * 다른 export 선언 모양 안에 쓰이는 것(위 ③) · 시험에서만 쓰는 것(시험이 import 하므로 「씀」).
+ */
+const TOKENS = 'src/components/ui/tokens.ts';
+const KEEP_EXPORTS: Record<string, string> = {
+  [`${TOKENS}:ButtonSize`]: '디자인 정의 값',
+  [`${TOKENS}:SizeKind`]: '디자인 정의 값',
+  [`${TOKENS}:TOUCH_MIN`]: '디자인 정의 값(손가락 화면 44 — index.css 가 같은 값을 글로 가리킴)',
+  [`${TOKENS}:TABLE_HEAD_ROW`]: '디자인 정의 값',
+  'scripts/hooks/readOnlyBash.ts:nonReadStages': '훅 bashGuard.sh 가 require 로 가져감(.sh 라 import 로 안 보임)',
+  'scripts/hooks/userGuards.ts:appKill': '훅 bashGuard.sh 가 require 로 가져감',
+  'scripts/hooks/userGuards.ts:homeSettingsWrite': '훅 bashGuard.sh 가 require 로 가져감',
+};
+
+console.log('━━━ [137-2] 서버 · 화면 · 스크립트 export — 밖에서 안 쓰는 것 0(knip 기준 · import 를 따라감) · 지운 4개 쓰는 곳 0');
 {
-  const tsTexts = new Map([...texts].filter(([f]) => /\.(ts|tsx|mts)$/.test(f)));
-  const files = [...new Set([...walk(path.join(root, 'server')).filter((f) => /\.ts$/.test(f)), ...serverSharedSrc().closure])];
+  // 「씀」 을 찾는 글 — 위 이름 찾기 대상 + 토스 토큰 프로세스 · 이 시험 자신 · vite 설정(가져가기만 봄)
+  const importers = [...walk(path.join(root, 'tossToken')), SELF, 'vite.config.ts'];
+  const tsTexts = new Map([...texts, ...importers.map((f) => [f, read(f)] as const)].filter(([f]) => /\.(ts|tsx|mts)$/.test(f)));
+  const files = [...tsTexts.keys()].filter(isTarget);
   const { total, lonely } = lonelyExports(files, tsTexts, importedNames(tsTexts, root));
-  // v2.93.0 — 지운 화면의 서버 폴더가 빠져 파일 수 하한 150 → 120
-  check(`서버 · 공유 파일 ${files.length}개의 export ${total}개 가운데 밖에서 쓰지 않는 것 0(그 파일을 가리키는 import · 이름공간 · 같은 파일의 다른 export 선언 안 어디에도 없음)`, files.length > 120 && total > 300 && lonely.length === 0, lonely.slice(0, 20).join(', '));
+  const extra = lonely.filter((n) => !KEEP_EXPORTS[n]);
+  const stale = Object.keys(KEEP_EXPORTS).filter((n) => !lonely.includes(n));
+  const count = (d: string) => files.filter((f) => f.startsWith(`${d}/`)).length;
+  check(`서버 ${count('server')} · 화면 ${count('src')} · 스크립트 ${count('scripts')}개 파일의 export ${total}개 가운데 밖에서 쓰지 않는 것 0(그 파일을 가리키는 import · 이름공간 · 같은 파일의 다른 export 선언 안 어디에도 없음 · 예외 ${Object.keys(KEEP_EXPORTS).length}개 빼고)`, count('server') > 60 && count('src') > 200 && count('scripts') > 60 && total > 1000 && extra.length === 0, `${files.length}개 파일 · ${extra.slice(0, 20).join(', ')}`);
+  check('예외 목록(KEEP_EXPORTS)에 이제 쓰이거나 없어진 줄 0', stale.length === 0, stale.join(', '));
   {
     // 가짜 파일 묶음(메모리 안) — 「같은 이름이 다른 파일에 글자로만 있고 import 는 없는」 export 를 잡아내는지
     const fake = new Map<string, string>([
@@ -151,6 +175,19 @@ console.log('━━━ [137-2] 서버 · 공유 파일 export — 밖에서 안 
     const r = lonelyExports(['server/fake/F.ts'], fake, importedNames(fake, root, (c) => abs.has(c)));
     const textOnly = /\blonelyName\b/.test(fake.get('server/fake/G.ts')!);
     check('판단 함수가 「글자로만 있고 import 없는」 export(lonelyName)만 잡음 — import · type import · 이름공간 · 동적 import · 다시 내보내기 · 다른 export 선언 안은 「씀」', textOnly && r.total === 7 && r.lonely.join(',') === 'server/fake/F.ts:lonelyName', `${r.total}개 · ${r.lonely.join(', ')}`);
+  }
+  {
+    // 가짜 화면 · 스크립트 묶음 — 고르기(isTarget)부터 같은 길로: 화면 · 스크립트의 「글자로만 있는」 export 를 잡고, 정답 파일 폴더는 보지 않는지
+    const fake = new Map<string, string>([
+      ['src/components/fake/Card.tsx', ['export default function Card() { return null; }', "export const cardTone = 'up';", 'export const cardGap = 8;', ''].join('\n')],
+      ['src/components/fake/Page.tsx', ["import Card, { cardGap } from './Card';", '// cardTone 은 글자로만 있다', "const label = 'cardTone' + cardGap;", 'void [Card, label];', ''].join('\n')],
+      ['scripts/lib/fakeTool.ts', ['export const toolUsed = 1;', 'export const toolLonely = 2;', ''].join('\n')],
+      ['scripts/fakeSelfTest.ts', ["import { toolUsed } from './lib/fakeTool';", "console.log('toolLonely', toolUsed);", ''].join('\n')],
+      ['scripts/fixtures/fakeSample.ts', ['export const sample = 1;', ''].join('\n')],
+    ]);
+    const abs = new Set([...fake.keys()].map((k) => path.join(root, k)));
+    const r = lonelyExports([...fake.keys()].filter(isTarget), fake, importedNames(fake, root, (c) => abs.has(c)));
+    check('화면 · 스크립트의 「글자로만 있고 import 없는」 export(cardTone · toolLonely)만 잡음 — 가져간 것 · 정답 파일 폴더는 빼고', r.lonely.join(',') === 'src/components/fake/Card.tsx:cardTone,scripts/lib/fakeTool.ts:toolLonely', `${r.total}개 · ${r.lonely.join(', ')}`);
   }
   for (const n of ['FOMC_CHECKED_AT', 'NYSE_CHECKED_AT', 'BRIEF_AUTO_TIME', 'AssetDailyNoteRequest']) {
     const w = whereUsed(n);

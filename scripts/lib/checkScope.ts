@@ -396,7 +396,7 @@ function usesBrowserDeps(root: string, file: string, out: Set<string>) {
 const QUICK_ALWAYS: Record<string, string> = {
   'machinecheck:test': '검사 도구 자체(고르기 · 함께 돌리기 · 통과 기록)',
   'hooks:test': '훅(막는 명령 · Stop 검사)',
-  'tidy:test': '코드 정리(서버 export · 소스 전체)',
+  'tidy:test': '코드 정리(서버 · 화면 · 스크립트 export · 소스 전체)',
   'testguard:test': 'DB 안전장치 · 가짜 토스(진짜 토스 요청 0)',
 };
 /** 소스 폴더를 훑는 시험 — 그 폴더(앞 글자) 아래 파일이 바뀌면 고른다 */

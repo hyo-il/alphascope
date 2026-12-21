@@ -76,8 +76,8 @@ const lint = (env: Record<string, string>) => spawnSync(process.execPath, [tsx, 
   check('[130-1] [130-3] 시험용 가짜 파일 지움', !fs.existsSync(dir) && !fs.existsSync(path.dirname(fakeScreen)));
   // 허용 목록 — 이름 붙은 목록 · 지금 있는 곳만(시험 찾기 1 · 음수 여백 8 — v2.93.0 지운 화면의 4곳을 뺌) · 음수 여백 자리마다 그 줄(또는 위 세 줄 안) 주석
   const lintSrc = code('scripts/designLint.ts');
-  const findOk = (lintSrc.match(/export const SCRIPT_FIND_OK[\s\S]*?\n\];/)?.[0].match(/\{ file: '/g) ?? []).length;
-  const negBlock = lintSrc.match(/export const NEGATIVE_MARGIN_OK[\s\S]*?\n\];/)?.[0] ?? '';
+  const findOk = (lintSrc.match(/^const SCRIPT_FIND_OK[\s\S]*?\n\];/m)?.[0].match(/\{ file: '/g) ?? []).length;
+  const negBlock = lintSrc.match(/^const NEGATIVE_MARGIN_OK[\s\S]*?\n\];/m)?.[0] ?? '';
   const negRows = [...negBlock.matchAll(/\{ file: '([^']+)', has: '([^']+)'/g)].map((m) => ({ file: m[1], has: m[2] }));
   const noNote = negRows.filter((r) => {
     const lines = code(r.file).split('\n');

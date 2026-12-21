@@ -90,7 +90,7 @@ const RULES: { id: string; test: (line: string, file: string) => boolean; why: s
  * 8 — 음수 여백 허용 목록(이름 붙은 목록 · 지금 있는 곳만 · 새로 더하지 않는다). `has` = 그 줄에 있는 클래스 글.
  * 빼면 그 요소가 움직인다(부모 안쪽 여백 · 스크롤 막대 자리 · 버튼 글자 끝을 맞추는 자리라 0 으로 같은 모양이 안 됨) — 까닭은 코드 그 줄 위 주석에도.
  */
-export const NEGATIVE_MARGIN_OK: { file: string; has: string; why: string }[] = [
+const NEGATIVE_MARGIN_OK: { file: string; has: string; why: string }[] = [
   { file: 'src/components/layout/Settings.tsx', has: '-mr-2.5', why: '글자 버튼의 안쪽 여백만큼 밀어 글자 끝을 줄 오른쪽 끝에 맞춤' },
   { file: 'src/components/layout/Settings.tsx', has: '-ml-3', why: '글자 버튼의 안쪽 여백만큼 당겨 글자 시작을 위 글과 맞춤' },
   { file: 'src/components/diagnose/DiagnoseView.tsx', has: '-mt-1 mb-2', why: '카드 제목 바로 밑 안내 — 제목 줄 간격을 4px 줄여 제목에 붙임' },
@@ -103,14 +103,14 @@ export const NEGATIVE_MARGIN_OK: { file: string; has: string; why: string }[] = 
 const NEGATIVE_MARGIN = /(?:^|[\s"'`{:])-m[trblxyse]?-(?:\d|\[|px\b)/;
 
 /** 9 — 시험이 툴팁 글로 찾는 곳 허용 목록(이름 붙은 목록) */
-export const SCRIPT_FIND_OK: { file: string; has: string; why: string }[] = [
+const SCRIPT_FIND_OK: { file: string; has: string; why: string }[] = [
   { file: 'scripts/tooltipSelfTest.ts', has: "locator('[data-tip=\"$1\"]')", why: '[129-6] 129차 diff 의 바뀐 줄 모양을 견주는 글(찾기 아님 · v2.69.0 · v2.69.1 에서만 돎)' },
 ];
 const SCRIPT_FIND = /\[(?:title|data-tip|data-tip-clip)[\^$*~|]?=|getByTitle\(/;
 
 /** 11 — 직접 덮개 허용(부품 세 파일 — 막는 로딩 · 창 · 옆 판(v2.73.0) + 이름 붙은 목록 · 새로 더하지 않는다) */
 const OVERLAY_PARTS = ['src/components/common/LoadingOverlay.tsx', 'src/components/ui/Dialog.tsx', 'src/components/ui/Sheet.tsx'];
-export const OVERLAY_OK: { file: string; has: string; why: string }[] = [
+const OVERLAY_OK: { file: string; has: string; why: string }[] = [
   { file: 'src/components/analysis/ChartCaptureModal.tsx', has: 'fixed inset-0 z-50', why: '차트 캡처 창 — 화면 밖 캡처 판과 한 몸이라 공용 창 틀로 옮기지 않았다(막는 로딩 아님)' },
 ];
 /** 직접 덮개인가 — 한 줄의 클래스 글로 본다 */
