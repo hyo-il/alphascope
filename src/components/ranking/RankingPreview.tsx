@@ -29,7 +29,7 @@ import LoadError from '../ui/LoadError';
 
 export type PreviewTimeframe = Extract<Timeframe, '5m' | '15m' | '1d' | '1w' | '1M'>;
 
-export const PREVIEW_TIMEFRAMES: { id: PreviewTimeframe; label: string; limit: number }[] = [
+const PREVIEW_TIMEFRAMES: { id: PreviewTimeframe; label: string; limit: number }[] = [
   { id: '5m', label: '5분', limit: CHART_PAGE_SIZE['5m'] },
   { id: '15m', label: '15분', limit: CHART_PAGE_SIZE['15m'] },
   { id: '1d', label: '일', limit: 126 },

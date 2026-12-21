@@ -20,8 +20,8 @@ import Button from '../ui/Button';
  * 시간 정의 한 곳(공통 7-2) — 누르는 순간 막고 로딩 표시는 `BLOCKING_SHOW_MS` 뒤(빨리 끝나면 깜빡이지 않게) ·
  * `BLOCKING_SLOW_MS` 를 넘으면 「오래 걸리고 있어요」. ⚠️ `ui/tokens.ts` 가 아니라 여기 — `tokens.ts` 는 시험 스크립트를 거쳐 서버 컴파일 목록(`tsconfig.node.json`)에 들어간다.
  */
-export const BLOCKING_SHOW_MS = 300;
-export const BLOCKING_SLOW_MS = 10_000;
+const BLOCKING_SHOW_MS = 300;
+const BLOCKING_SLOW_MS = 10_000;
 
 type Phase = 'off' | 'blocking' | 'shown' | 'slow';
 

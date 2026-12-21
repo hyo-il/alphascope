@@ -22,10 +22,10 @@ export interface BacktestDraft {
   conditions: DraftMethod[];
 }
 
-export const EMPTY_DRAFT: BacktestDraft = { symbols: [], added: [], years: 1, conditions: [{ label: 'A', ruleId: null }] };
+const EMPTY_DRAFT: BacktestDraft = { symbols: [], added: [], years: 1, conditions: [{ label: 'A', ruleId: null }] };
 
 /** 이름을 순서대로 다시 붙인다(지운 뒤 B·C → A·B) */
-export const relabel = (list: DraftMethod[]): DraftMethod[] => list.map((c, i) => ({ ...c, label: CONDITION_LABELS[i] }));
+const relabel = (list: DraftMethod[]): DraftMethod[] => list.map((c, i) => ({ ...c, label: CONDITION_LABELS[i] }));
 
 function read(): BacktestDraft {
   try {

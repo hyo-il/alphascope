@@ -19,7 +19,7 @@ const POLL_MS = 1000;
  * 선택한 계좌. **이 상수를 다른 파일에 복사하지 않는다** — 값이 갈라지면 화면마다
  * 다른 계좌를 보게 된다. 계좌가 필요한 곳은 `usePaperAccounts()` 를 쓴다.
  */
-export const ACCOUNT_KEY = 'alphascope.paperAccountId';
+const ACCOUNT_KEY = 'alphascope.paperAccountId';
 
 /**
  * ⚠️ API 서버가 아직 뜨지 않았을 때를 구분한다.
@@ -30,7 +30,7 @@ export const ACCOUNT_KEY = 'alphascope.paperAccountId';
  * **"아직 모의투자 계좌가 없습니다"** 화면이 뜬다 — 데이터는 SQLite 에 멀쩡히 있는데
  * 초기화된 것처럼 보인다(그 화면을 보고 계좌를 새로 만들게 된다).
  */
-export class ApiUnreachableError extends Error {
+class ApiUnreachableError extends Error {
   constructor() {
     super('API 서버에 연결하지 못했습니다. 잠시 후 다시 시도합니다…');
     this.name = 'ApiUnreachableError';
@@ -38,7 +38,7 @@ export class ApiUnreachableError extends Error {
 }
 
 /** 서버가 답한 오류 — 상태 코드를 들고 다닌다 (404 = 계좌가 사라졌다) */
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
@@ -135,7 +135,7 @@ function persistSelected(id: number | null) {
 }
 
 /** 선택 계좌 변경 — 구독자 전부가 같은 값을 본다 */
-export function selectPaperAccount(id: number | null) {
+function selectPaperAccount(id: number | null) {
   persistSelected(id);
   setShared({ selectedId: id });
 }
@@ -147,7 +147,7 @@ export function selectPaperAccount(id: number | null) {
  * 빈 배열로 두면 화면이 "계좌가 없습니다" 로 넘어가 데이터가 지워진 것처럼 보인다.
  * 실패는 `error` 로만 알리고, 목록은 마지막으로 성공한 값을 지킨다.
  */
-export async function reloadPaperAccounts(): Promise<boolean> {
+async function reloadPaperAccounts(): Promise<boolean> {
   try {
     const { accounts: list } = await request<{ accounts: PaperAccount[] }>('/api/paper/accounts');
     // 저장해 둔 계좌가 사라졌으면 첫 계좌로 되돌린다 — 복구는 **여기 한 곳**에서만 한다.

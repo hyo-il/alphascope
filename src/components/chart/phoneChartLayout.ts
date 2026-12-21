@@ -7,7 +7,7 @@ import { PHONE_CHART_MIN_PX, PHONE_CHART_RATIO, PHONE_CHIP_ROW_PX, PHONE_PRICE_R
  * - 가로(높이 < 500): 칩 줄은 가격 줄 오른쪽이라 빠지고, 차트 = **남는 높이**(본문 맨 위로 밀었을 때 차트 위쪽부터 보이는 화면 아래 끝까지 — 시황 띠 · 본문 위 여백도 뺀다).
  *   테마 식(보이는 높이 − 위쪽 막대 − 가격 줄)대로 두면 시황 띠 40 만큼 차트 아래가 화면 밖으로 나간다. 최소 240 은 같음.
  */
-export function phoneChartHeight(o: { viewportH: number; topBarH: number; landscape: boolean; chartTopAtRest: number }): number {
+function phoneChartHeight(o: { viewportH: number; topBarH: number; landscape: boolean; chartTopAtRest: number }): number {
   const h = o.landscape
     ? o.viewportH - o.chartTopAtRest
     : (o.viewportH - o.topBarH - PHONE_PRICE_ROW_PX - PHONE_CHIP_ROW_PX) * PHONE_CHART_RATIO;

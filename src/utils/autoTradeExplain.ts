@@ -146,7 +146,7 @@ export function groupNotes<T extends DecisionNote>(
 }
 
 /** 「최근 판단」 정렬 — 사거나 판 줄이 위, 기다림 줄이 아래 (같은 무리 안에서는 원래 순서) */
-export function sortNotes<T extends DecisionNote>(notes: T[]): T[] {
+function sortNotes<T extends DecisionNote>(notes: T[]): T[] {
   const rank = (n: DecisionNote) => (n.action === 'HOLD' ? 1 : 0);
   return notes.map((n, i) => ({ n, i })).sort((a, b) => rank(a.n) - rank(b.n) || a.i - b.i).map((x) => x.n);
 }
@@ -155,7 +155,7 @@ export function sortNotes<T extends DecisionNote>(notes: T[]): T[] {
  * 한국 시간으로 적는다 — "2026-10-02 22:30" (기준표 「날짜 표기」).
  * 화면 문장에만 쓴다. 한국 시간을 명시하는 문장이라 브라우저 시간대가 아니라 Asia/Seoul 로 잰다.
  */
-export function kstLabel(at: Date): string {
+function kstLabel(at: Date): string {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .formatToParts(at)

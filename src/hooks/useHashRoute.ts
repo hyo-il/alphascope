@@ -43,7 +43,7 @@ const LEGACY_ROUTES: Record<string, LegacyTarget> = {
 };
 
 /** 옛 주소면 새 자리를 돌려준다. 모르는 탭 조각(`#/analysis/xyz`)은 탭 없는 주소로 본다 */
-export function legacyRoute(hash: string): LegacyTarget | null {
+function legacyRoute(hash: string): LegacyTarget | null {
   const [page, path] = hash.replace(/^#\/?/, '').split('/');
   if (!page) return null;
   return LEGACY_ROUTES[path ? `${page}/${path}` : page] ?? LEGACY_ROUTES[page] ?? null;
@@ -63,13 +63,13 @@ function goLegacy(target: LegacyTarget): void {
   history.replaceState(null, '', hashFor(useAppStore.getState().nav));
 }
 
-export function hashFor(nav: Pick<NavState, 'page' | 'sub'>): string {
+function hashFor(nav: Pick<NavState, 'page' | 'sub'>): string {
   const path = tabPath(nav.page, nav.sub);
   return `#/${nav.page}${path ? `/${path}` : ''}`;
 }
 
 /** `#/page[/탭]` 해석 — 모르는 page 면 null. 탭은 화면의 탭 값으로 맞춘다(모르는 조각·없음 = 첫 탭) */
-export function parseHash(hash: string): { page: NavPageId; sub: NavSub | null } | null {
+function parseHash(hash: string): { page: NavPageId; sub: NavSub | null } | null {
   const [page, path] = hash.replace(/^#\/?/, '').split('/');
   if (!page || !pageMeta(page as NavPageId)) return null;
   return { page: page as NavPageId, sub: normalizeTab(page as NavPageId, tabFromPath(page as NavPageId, path)) };

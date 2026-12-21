@@ -39,7 +39,7 @@ export const COLORS = {
   handleRing: '#FFFFFF',
 };
 
-export const INDICATOR_COLORS = {
+const INDICATOR_COLORS = {
   ema12: '#58D68D',
   ema26: '#EC7063',
   bb: '#7F8C9A',
@@ -58,7 +58,7 @@ export const toChartTime = (ms: number) => (ms / 1000) as UTCTimestamp;
 /**
  * 지표 칸(RSI · MACD 등) 축 위아래 여백 — 선이 칸 경계에 붙으면 읽기 어렵다. 캔들 칸은 `fitCandleScale`(px 여백).
  */
-export const PRICE_SCALE_MARGINS = { top: 0.12, bottom: 0.12 };
+const PRICE_SCALE_MARGINS = { top: 0.12, bottom: 0.12 };
 
 /** 최고 / 최저 화살표 크기(px) — 확대해도 이 크기(라이브러리 기본은 봉 간격 따라 최대 30px 로 커진다) */
 const EXTREME_ARROW_PX = 12;
@@ -122,7 +122,7 @@ export function keepOutOfAutoscale<T extends object>(drawing: T): T {
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** yyyy-MM-dd */
-export function formatChartDate(date: Date): string {
+function formatChartDate(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 

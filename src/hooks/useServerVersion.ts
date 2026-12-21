@@ -15,7 +15,7 @@ import { CHANGELOG } from '../data/changelog';
  */
 
 /** 화면이 가진 버전 — changelog 의 맨 앞이 단일 출처다 */
-export const APP_VERSION = CHANGELOG[0]?.version ?? 'unknown';
+const APP_VERSION = CHANGELOG[0]?.version ?? 'unknown';
 
 /** 404 = 라우트 자체가 없는 옛 서버. 버전을 알 수 없으니 그렇게 적는다. */
 export const UNKNOWN_OLD = '확인 불가(옛 버전)';

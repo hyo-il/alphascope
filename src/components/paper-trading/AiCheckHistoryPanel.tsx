@@ -28,7 +28,7 @@ const pct = (v: number | null) => (v == null ? '—' : `${formatSigned(v, 2)}%`)
 const tone = (v: number | null) => changeColor(v, 2, { none: 'text-text-muted' });
 
 /** 결과 글자 — 색만으로 뜻을 전하지 않는다(글자가 있다). 위험은 경고 아이콘도 */
-export function AiVerdictText({ verdict }: { verdict: AiVerdict }) {
+function AiVerdictText({ verdict }: { verdict: AiVerdict }) {
   if (verdict === 'pass') return <span className="font-medium text-bullish">{AI_VERDICT_LABEL.pass}</span>;
   if (verdict === 'risk')
     return (

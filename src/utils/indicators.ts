@@ -16,7 +16,7 @@ export function sma(values: number[], period: number): number | null {
 }
 
 /** 지수이동평균 전체 시리즈 */
-export function emaSeries(values: number[], period: number): number[] {
+function emaSeries(values: number[], period: number): number[] {
   if (!values.length) return [];
   const k = 2 / (period + 1);
   const out: number[] = [values[0]];
@@ -70,7 +70,7 @@ export interface MacdResult {
 }
 
 /** MACD(12, 26, 9) */
-export function macd(closes: number[], fast = 12, slow = 26, signalPeriod = 9): MacdResult | null {
+function macd(closes: number[], fast = 12, slow = 26, signalPeriod = 9): MacdResult | null {
   if (closes.length < slow + signalPeriod) return null;
 
   const fastEma = emaSeries(closes, fast);
@@ -92,7 +92,7 @@ export function macd(closes: number[], fast = 12, slow = 26, signalPeriod = 9): 
 }
 
 /** 최근 봉 거래량이 직전 N봉 평균의 몇 %인지 */
-export function volumeRatio(candles: Candle[], period = 20): number | null {
+function volumeRatio(candles: Candle[], period = 20): number | null {
   if (candles.length < period + 1) return null;
   const recent = candles.at(-1)!.volume;
   const past = candles.slice(-period - 1, -1);

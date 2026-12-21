@@ -9,7 +9,7 @@ import { kstClockText } from '../../utils/marketDate';
  */
 
 /** 지금 한국 시각 — 다음 초가 바뀌는 때에 맞춰 다시 그린다 */
-export function useKstNow(): string {
+function useKstNow(): string {
   const [text, setText] = useState(() => kstClockText(Date.now()));
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;

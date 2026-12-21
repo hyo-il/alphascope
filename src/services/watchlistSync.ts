@@ -199,7 +199,7 @@ export function queueSave(patch: { folders?: WatchFolder[]; recent?: string[] })
  * ⚠️ **결과를 돌려준다.** `void` 면 호출부가 디바운스 **예약**만 해 두고
  * 곧바로 "저장했습니다" 를 띄운다 — 실제로는 실패해도.
  */
-export async function flush(): Promise<SaveResult> {
+async function flush(): Promise<SaveResult> {
   if (inFlight) return { ok: false, error: '저장 중입니다.' };
   const payload = queued;
   if (payload.folders === undefined && payload.recent === undefined) {

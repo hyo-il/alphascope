@@ -26,7 +26,7 @@ const countSymbols = (folders: WatchFolder[]) =>
  * 지우기 전에 한 번 남겨 두는 백업 (덮어쓰지 않는다 — 이미 있으면 그대로).
  * 서버가 버린 항목을 로컬에서도 지우기 때문에, 되돌릴 근거를 남긴다.
  */
-export const BACKUP_KEY = 'alphascope.watchlistBackup';
+const BACKUP_KEY = 'alphascope.watchlistBackup';
 function backupOnce(folders: WatchFolder[], recent: string[]) {
   try {
     if (localStorage.getItem(BACKUP_KEY)) return;
@@ -55,10 +55,10 @@ function backupOnce(folders: WatchFolder[], recent: string[]) {
  * ⚠️ 저장 키는 여기 한 곳이다. 설정 화면의 '비우기' 가 키 문자열을 따로 적어 두는 바람에
  * **폴더 키를 빼먹고 옛 키만 지워** 아무것도 지워지지 않았다 (읽기는 폴더 키가 먼저다).
  */
-export const FOLDERS_KEY = 'alphascope.watchlistFolders';
+const FOLDERS_KEY = 'alphascope.watchlistFolders';
 /** 폴더가 없던 시절의 평면 목록 — 하위 호환용 미러다 */
-export const FLAT_KEY = 'alphascope.watchlist';
-export const LAST_FOLDER_KEY = 'alphascope.watchlistLastFolder';
+const FLAT_KEY = 'alphascope.watchlist';
+const LAST_FOLDER_KEY = 'alphascope.watchlistLastFolder';
 export const RECENT_KEY = 'alphascope.recent';
 
 /** 관심 목록을 이루는 키 전부 — 하나라도 빠지면 '비우기' 가 되살아난다 */
@@ -188,7 +188,7 @@ function persistRecent(recent: string[], push = true): string[] {
 // ── 서버 동기화 (모듈 단위로 한 번만) ─────────────────────────────────────────
 
 /** 이 브라우저의 목록을 서버와 맞춰 봤는지 — 첫 확인 팝업은 브라우저마다 한 번이다 */
-export const SYNCED_KEY = 'alphascope.watchlistSynced';
+const SYNCED_KEY = 'alphascope.watchlistSynced';
 
 /** 서버에서 받은 값을 화면·캐시에 반영한다 (되돌려 보내지 않는다) */
 function applyRemoteValue(payload: { folders?: WatchFolder[]; recent?: string[] }) {

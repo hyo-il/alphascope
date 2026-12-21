@@ -6,7 +6,7 @@ import type { BacktestCustomReport, BacktestExplain, BacktestListItem, BacktestP
  * 실행은 시작만 하고 **실행 중일 때만** 진행률을 1초마다 본다. 화면을 떠났다 와도 서버 진행률을 읽어 이어 보인다.
  * 끝나면 목록을 다시 읽고 새 결과를 연다(`finished` 로 화면이 알림·스크롤).
  */
-export async function backtestJson<T>(url: string, init?: RequestInit): Promise<T> {
+async function backtestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {

@@ -21,7 +21,7 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
 
 const PROGRESS_POLL_MS = 1500;
 
-export function useDiagnoseReports() {
+function useDiagnoseReports() {
   const [reports, setReports] = useState<DiagnoseListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

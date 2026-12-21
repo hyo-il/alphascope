@@ -6,7 +6,7 @@ import { readLayoutMode } from '../hooks/useLayoutMode';
 import { groupOf, NAV_GROUPS, normalizeTab, type HomePageId, type NavGroupId, type NavPageId } from '../types/nav';
 
 /** 관심 목록 클릭 한 번의 결과 — 호출부가 안내 문구를 고른다 */
-export type CompareToggleResult = 'added' | 'removed' | 'full';
+type CompareToggleResult = 'added' | 'removed' | 'full';
 
 const COMPARE_LAYOUT_KEY = 'alphascope.compareLayout';
 /**
@@ -24,7 +24,7 @@ function readCompareLayout(): 2 | 4 {
 }
 
 /** 비교 화면은 항상 2×2 = 4칸이다 */
-export const COMPARE_SLOT_COUNT = MAX_COMPARE_SYMBOLS;
+const COMPARE_SLOT_COUNT = MAX_COMPARE_SYMBOLS;
 
 const emptySlots = (): (string | null)[] => Array(COMPARE_SLOT_COUNT).fill(null);
 

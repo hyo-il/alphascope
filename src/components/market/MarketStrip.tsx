@@ -124,7 +124,7 @@ function StripClock({ side }: { side: 'left' | 'right' }) {
 /**
  * 펼친 시황 카드들 — 시황 띠를 누르면 여는 창이 쓴다(모든 크기 같은 창 · 2칸).
  */
-export function MarketCardGrid({ indices, rate, className }: { indices: MarketIndex[]; rate: ExchangeRate | null; className: string }) {
+function MarketCardGrid({ indices, rate, className }: { indices: MarketIndex[]; rate: ExchangeRate | null; className: string }) {
   return (
     <div className={className}>
       {/* 첫 응답 전에는 카드 자리를 스켈레톤으로 잡아 둔다 */}

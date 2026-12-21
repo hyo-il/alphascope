@@ -154,7 +154,7 @@ export function useFocusTrap() {
   return panelRef;
 }
 
-export function isTopDialog(id: string): boolean {
+function isTopDialog(id: string): boolean {
   return stack[stack.length - 1] === id;
 }
 

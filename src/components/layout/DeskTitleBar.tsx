@@ -4,7 +4,7 @@ import { ICON } from '../ui/icon';
 
 /** 맥이면 ⌘K, 아니면 Ctrl K — 칸 오른쪽 끝 작은 글(단축키는 둘 다 받는다 · `App` 의 keydown) */
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-export const SEARCH_SHORTCUT_LABEL = IS_MAC ? '⌘K' : 'Ctrl K';
+const SEARCH_SHORTCUT_LABEL = IS_MAC ? '⌘K' : 'Ctrl K';
 
 /**
  * 1280 이상 제목 줄 52(v2.89.0 · 테마 9-3 P2 · P3) — 모든 화면 맨 위(시황 띠 아래).

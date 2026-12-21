@@ -9,7 +9,7 @@ import { modal } from './uiStore';
  *   - [저장하지 않고 닫기] 면 바꾼 것을 버리고(창은 닫힘) 간다.
  * - 브라우저 탭 · 창 닫기(`beforeunload`)는 묻지 않는다(공통 3-3 — 브라우저 기본 창이라 글을 바꿀 수 없다).
  */
-export const DISCARD_ASK = {
+const DISCARD_ASK = {
   title: '저장하지 않고 닫을까요?',
   message: '바꾼 내용이 사라져요',
   confirmText: '저장하지 않고 닫기',
@@ -37,7 +37,7 @@ export function addLeaveGuard(guard: Guard): () => void {
 }
 
 /** 떠나도 되나 — `busy` 면 막는 로딩 중(묻지도 가지도 않음) · `dirty` 면 물어야 함 */
-export function leaveState(): 'free' | 'dirty' | 'busy' {
+function leaveState(): 'free' | 'dirty' | 'busy' {
   if (passing) return 'free';
   let dirty = false;
   for (const g of guards) {
