@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import './lib/chromeLaunch'; // 크롬이 멈추면 끄고 다시 띄움
 import { measure, reportLines, writeReports, type SceneResult } from './designCheck';
 
 let pass = 0;

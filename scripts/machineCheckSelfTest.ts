@@ -23,6 +23,7 @@
  * F3 앞 묶음 하나가 빠짐(빌드 기록 없음) · 다른 코드에서 통과 → 「전체」 아님(`lastFull` 없음 · 「남은 것」 줄)
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
+import { giveUpAfter, LAUNCH_LIMIT_MS, LAUNCH_TRIES, retryOnTimeout } from './lib/retryHang';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -595,6 +596,26 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
   check('[v2.93.3-P1] 함께 묶음 — 시험마다 한 번 · 묶음마다 예상 벽시계 8분 안(머리 포함)', flat.length === names.length && new Set(flat).size === names.length && plan.every((b) => b.seconds <= 480), plan.map((b) => `${b.tests}:${b.seconds}`).join(' | '));
   check('[v2.93.3-P1] 하나씩이면 1,160초인 시험 9개가 함께(3 · 4)면 한 묶음 · 예상 405초(머리 15 + 브라우저 줄 셋에 긴 것부터 나눠 가장 늦은 줄 390)', plan.length === 1 && plan[0].seconds === 405, JSON.stringify(plan));
   check('[v2.93.3-P1] parallelSeconds — 혼자 시험(ALONE)은 다른 시험과 겹치지 않게 더함', parallelSeconds(['b1', 'b2'], (n) => sec[n], isB, { browser: 3, plain: 4 }) === 320);
+}
+
+// R1 멈춘 크롬 다시 띄우기(lib/retryHang · lib/chromeLaunch · v2.94.6)
+{
+  const timeout = () => Object.assign(new Error('멈춤'), { name: 'TimeoutError' });
+  const tryRun = async (failures: Error[]) => {
+    let runs = 0;
+    const notes: number[] = [];
+    const out = await retryOnTimeout(async () => { runs++; const e = failures.shift(); if (e) throw e; return 'ok'; }, 3, (n) => notes.push(n)).catch((e: Error) => e.message);
+    return `${out}/${runs}/${notes.join('')}`;
+  };
+  check('[v2.94.6-R1] 띄우기 — 시간 초과면 다시(두 번 멈춤 → 셋째에 성공) · 세 번 다 멈추면 실패 · 다른 오류는 다시 하지 않고 바로 실패', (await tryRun([timeout(), timeout()])) === 'ok/3/12' && (await tryRun([timeout(), timeout(), timeout()])) === '멈춤/3/12' && (await tryRun([new Error('다른 오류')])) === '다른 오류/1/');
+  let late = 0;
+  await giveUpAfter(new Promise(() => undefined), 20, () => late++);
+  await giveUpAfter(Promise.resolve(), 1000, () => (late += 10));
+  const thrown = await giveUpAfter(Promise.reject(new Error('닫기 오류')), 1000, () => (late += 100)).then(() => '', (e: Error) => e.message);
+  check('[v2.94.6-R1] 닫기 — 늦으면 넘어감 · 제때 끝나면 그대로 · 난 오류는 숨기지 않음', late === 1 && thrown === '닫기 오류', `${late} · ${thrown}`);
+  check('[v2.94.6-R1] 세 번 다 멈춰도 단계 감시(55초) 안', LAUNCH_LIMIT_MS * LAUNCH_TRIES < 55_000);
+  const bare = fs.readdirSync(path.join(root, 'scripts')).filter((f) => f.endsWith('.ts') && f !== 'machineCheckSelfTest.ts').filter((f) => { const t = fs.readFileSync(path.join(root, 'scripts', f), 'utf8'); return t.includes('chromium.launch(') && !/import [^\n]*'\.\/lib\/(browserStepGuard|chromeLaunch)'/.test(t); });
+  check('[v2.94.6-R1] 크롬을 띄우는 스크립트는 모두 이 길로(browserStepGuard 또는 chromeLaunch import)', bare.length === 0, bare.join(', '));
 }
 
 // P2 포트 · 사본 DB 자리 — 시험 파일마다 `testPort` · 자리끼리 겹침 0 · 사용자 포트와 겹침 0

@@ -16,6 +16,7 @@ import 'dotenv/config';
 import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { chromium, type Browser, type Locator, type Page } from 'playwright';
+import './lib/chromeLaunch'; // 크롬이 멈추면 끄고 다시 띄움
 import { getDb } from '../server/db';
 import { createAccount, deleteAccount, getAccountsView, listAccounts, reorderAccounts, setAccountsView } from '../server/paperTradingService';
 import { getWatchlist, saveWatchlist } from '../server/userData';

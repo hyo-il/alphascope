@@ -7,6 +7,7 @@
  * - 60초 안에 끝나도록 감시는 조금 일찍(55초) 울린다.
  * - 단계마다 걸린 시간은 `lib/stepTimes` 에 함께 적는다(`step` = 그 단계 · `mark` 뒤 = 「<검사 줄> 다음」 — `check:all` 결과표의 「가장 오래 걸린 단계 셋」).
  */
+import './chromeLaunch'; // 크롬이 멈추면 끄고 다시 띄움 — 아래 재기보다 먼저 감는다
 import { addKind, addSite, enterStep } from './stepTimes';
 
 /**

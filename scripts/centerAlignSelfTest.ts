@@ -8,6 +8,7 @@
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { chromium } from 'playwright';
+import './lib/chromeLaunch'; // 크롬이 멈추면 끄고 다시 띄움
 import { measure } from './designCheck';
 
 let pass = 0;

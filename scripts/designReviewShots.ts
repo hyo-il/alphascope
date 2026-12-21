@@ -25,6 +25,7 @@ import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니�
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type BrowserContext, type Page } from 'playwright';
+import './lib/chromeLaunch'; // 크롬이 멈추면 끄고 다시 띄움
 import { NAV_GROUPS, PAGE_TABS } from '../src/types/nav';
 import { CHANGELOG } from '../src/data/changelog';
 import { closeLeftovers, targets, type Target } from './designCheck';

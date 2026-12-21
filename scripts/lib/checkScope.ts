@@ -205,7 +205,7 @@ const FULL_RULES: { re: RegExp; why: string }[] = [
   { re: /^src\/(index\.css|fonts\.css|App\.tsx|main\.tsx)$/, why: '앱 틀 · 전역 스타일' },
   // package.json 은 `scripts` 밖이 바뀐 때만(새 시험 한 줄은 전부가 아니다 — `packageJsonScriptsOnly`)
   { re: /^(package\.json|package-lock\.json|vite\.config\.ts|tsconfig[^/]*\.json)$/, why: '빌드 · 의존성 설정' },
-  { re: /^scripts\/(machineCheck\.ts|lib\/(checkScope|checkPass|requireCopyDb|testServerEnv|fakeToss|fixedClock|stepTimes|browserStepGuard|settle)\.ts)$/, why: '검사 도구(고르기 · 사본 DB · 시험 서버 · 가짜 토스 · 시험 시계 · 단계 감시 · 기다림)' },
+  { re: /^scripts\/(machineCheck\.ts|lib\/(checkScope|checkPass|requireCopyDb|testServerEnv|fakeToss|fixedClock|stepTimes|browserStepGuard|chromeLaunch|retryHang|settle)\.ts)$/, why: '검사 도구(고르기 · 사본 DB · 시험 서버 · 가짜 토스 · 시험 시계 · 단계 감시 · 기다림)' },
 ];
 /** `--changed` 가 늘 넣는 시험 — 1280 그대로(차수마다) */
 export const ALWAYS = ['desktop:test'];
