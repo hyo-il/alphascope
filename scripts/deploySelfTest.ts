@@ -1165,7 +1165,7 @@ console.log('━━━ 18. 화면은 단계마다 요약만 · 전체 출력은 
   const lines = (r: RunResult) => r.out.replace(/\n$/, '').split('\n');
   const logText = (r: RunResult) => Object.values(r.logs).map((l) => l.text).join('');
 
-  const ok = runDeploy({ existing: [...APPS, 'toss-token'], homeDeploy: 'old', changed: ['src/App.tsx'], fakes: { FAKE_COMMITS: '2' } });
+  const ok = runDeploy({ existing: [...APPS, 'toss-token'], homeDeploy: 'old', changed: ['server/index.ts'], fakes: { FAKE_COMMITS: '2' } });
   check(`[1] 성공 배포 화면 25줄 이하(지금 ${lines(ok).length}줄)`, ok.code === 0 && lines(ok).length <= 25, ok.out);
   check('[1] 화면에 글꼴 파일 이름 0 · 500kB 경고 0 · pm2 표(┌ · host metrics) 0 · git pull 줄 0', !/noto-sans|500 kB/.test(ok.out) && !TABLE.test(ok.out) && !/From https|Already up to date/.test(ok.out), ok.out);
   check('[1] 「pm2 상태」 아래 AlphaScope 두 줄', /  pm2 상태:\n    alphascope-api  online[^\n]*\n    alphascope-indicators  online[^\n]*\n━━━ 확인/.test(ok.out), ok.out);
@@ -1193,7 +1193,7 @@ console.log('━━━ 18. 화면은 단계마다 요약만 · 전체 출력은 
   const noPm2 = runDeploy({ existing: APPS, homeDeploy: 'same', fakes: { FAKE_PM2_FAIL: 'alphascope-api' } });
   check('[2] pm2 재시작 실패 → 까닭 · 그 종료 코드(3)로 멈춤', noPm2.code === 3 && /⚠️ 재시작\(alphascope-api\) 실패[\s\S]*시험용 재시작 실패/.test(noPm2.out), noPm2.out);
 
-  const many = runDeploy({ existing: APPS, homeDeploy: 'same', changed: ['src/App.tsx'], fakes: { FAKE_COMMITS: '12' } });
+  const many = runDeploy({ existing: APPS, homeDeploy: 'same', changed: ['server/index.ts'], fakes: { FAKE_COMMITS: '12' } });
   check('[3] 받은 커밋 12개 → 화면 10개 + 「2개 더(기록 파일)」 · 기록 파일에는 12개', /  받은 커밋 12개\n/.test(many.out) && (many.out.match(/받은 커밋 글 \d+/g) ?? []).length === 10 && /글 10\n    … 2개 더\(기록 파일\)\n/.test(many.out) && (logText(many).match(/받은 커밋 글 \d+/g) ?? []).length === 12, many.out);
 
   const old = Array.from({ length: 10 }, (_, i) => `deploy_202601${String(i + 10)}-050000.log`);
