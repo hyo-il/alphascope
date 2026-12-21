@@ -224,7 +224,7 @@ try {
       await panel.getByRole('button', { name: '계좌', exact: true }).click();
       await page.waitForTimeout(100);
       const s = slot['계좌'] as { w: number; hidden: string | null; kids: number; focusable: boolean } | null;
-      check(`[131-1] ${size.width}px — 「계좌」 탭에서 톱니 누를 수 없음(버튼 0 · 빈 자리 28px · aria-hidden · 초점 없음)`, (await gear.count()) === 0 && !!s && s.w === 28 && s.hidden === 'true' && s.kids === 0 && !s.focusable, JSON.stringify(s));
+      check(`[131-1] ${size.width}px — 「계좌」 탭에서 톱니 누를 수 없음(버튼 0 · 빈 자리 32px · aria-hidden · 초점 없음)`, (await gear.count()) === 0 && !!s && s.w === 32 && s.hidden === 'true' && s.kids === 0 && !s.focusable, JSON.stringify(s));
       await panel.getByRole('button', { name: '관심', exact: true }).click();
       await gear.click({ timeout: 5000 });
       const opened = await page.getByRole('dialog').first().waitFor({ timeout: 5000 }).then(() => true, () => false);
