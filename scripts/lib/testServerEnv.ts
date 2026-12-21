@@ -42,12 +42,12 @@ export const TEST_SERVER_SWITCHES = {
  * `적힌 포트 + SLOT_PORT_BASE + n × SLOT_PORT_STEP`(시험 포트 4100 ~ 5299 → 자리마다 겹치지 않는 2000 칸 · 사용자 포트 4000 · 5001 · 5173 · 지표 엔진 5002 와 겹치지 않음).
  * 사본 DB 는 시험마다 다른 파일(`machineCheck.ts` 가 이름으로 줌 · 첫 import `requireCopyDb` 가 사용자 DB 를 막음) · 임시 폴더는 시험마다 `mkdtemp`.
  */
-export const SLOT_PORT_BASE = 10_000;
-export const SLOT_PORT_STEP = 2_000;
+const SLOT_PORT_BASE = 10_000;
+const SLOT_PORT_STEP = 2_000;
 export const MAX_TEST_SLOT = 16;
 /** 시험 포트로 쓰는 범위(적힌 포트) — 이 밖의 수를 `testPort` 에 주면 멈춘다(자리끼리 겹칠 수 있어서) */
-export const TEST_PORT_RANGE = [4100, 5299] as const;
-export function testSlot(env: NodeJS.ProcessEnv = process.env): number {
+const TEST_PORT_RANGE = [4100, 5299] as const;
+function testSlot(env: NodeJS.ProcessEnv = process.env): number {
   const n = Number(env.TEST_SLOT ?? '0');
   return Number.isInteger(n) && n > 0 && n <= MAX_TEST_SLOT ? n : 0;
 }

@@ -14,10 +14,10 @@ import { marketDayTime } from '../../server/marketHours';
 import { BRIEF_FLAT_PCT } from '../../src/utils/marketBrief';
 import { OUTLOOK_CONFIDENCES, OUTLOOK_DIRECTIONS, type BriefAi, type OutlookDirection, type OutlookTarget } from '../../src/types/marketBrief';
 
-export const TARGETS: OutlookTarget[] = ['KOSPI', 'SP500'];
+const TARGETS: OutlookTarget[] = ['KOSPI', 'SP500'];
 const TARGET_LABEL: Record<OutlookTarget, string> = { KOSPI: '코스피', SP500: 'S&P500' };
 /** 다시 셀 보합 기준(%) — 맨 앞이 지금 값 */
-export const FLAT_OPTIONS = [BRIEF_FLAT_PCT, 0.5, 0.7, 1.0];
+const FLAT_OPTIONS = [BRIEF_FLAT_PCT, 0.5, 0.7, 1.0];
 /** 실제 등락률 크기 나눔(절댓값 %) — [아래, 위) · 마지막은 「1% 넘음」 */
 const SIZE_BUCKETS: { label: string; test: (a: number) => boolean }[] = [
   { label: '0.3% 미만', test: (a) => a < 0.3 },
@@ -26,7 +26,7 @@ const SIZE_BUCKETS: { label: string; test: (a: number) => boolean }[] = [
   { label: '1% 넘음', test: (a) => a > 1 },
 ];
 
-export interface ScoreRowRaw {
+interface ScoreRowRaw {
   target: OutlookTarget;
   trade_day: string;
   direction: OutlookDirection;
@@ -41,7 +41,7 @@ const ratio = (hits: number, total: number) => (total ? `${hits}/${total} (${pct
 const inPeriod = (day: string, from?: string, to?: string) => (!from || day >= from) && (!to || day <= to);
 
 /** 보합 기준 flat(%) 일 때 실제 방향 */
-export function directionAt(actualPct: number, flat: number): OutlookDirection {
+function directionAt(actualPct: number, flat: number): OutlookDirection {
   if (Math.abs(actualPct) < flat) return '보합';
   return actualPct > 0 ? '상승' : '하락';
 }
@@ -61,7 +61,7 @@ function offlineDeps(db: Database.Database) {
 }
 
 /** 채점 못 한 거래일(대상별) — 최근 30일 브리핑 안 · 정규장 끝 + 1시간 지남 · 채점 줄 없음 */
-export async function unscoredDays(db: Database.Database, scored: Set<string>, now: number, from?: string, to?: string): Promise<Record<OutlookTarget, string[]>> {
+async function unscoredDays(db: Database.Database, scored: Set<string>, now: number, from?: string, to?: string): Promise<Record<OutlookTarget, string[]>> {
   const out: Record<OutlookTarget, string[]> = { KOSPI: [], SP500: [] };
   const hasBriefs = db.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'market_briefs'`).get();
   if (!hasBriefs) return out;

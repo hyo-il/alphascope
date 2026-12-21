@@ -169,7 +169,7 @@ export function command(stage: string): { argv: string[]; writes: boolean } {
 const hits = (args: string[], bad: string[]) => args.some((w) => bad.some((b) => w === b || w.startsWith(b + '=')));
 
 /** 단계 하나가 읽기 명령인가(파일로 보내기 없음 · 목록 안 · 막는 낱말 없음) */
-export function readStage(stage: string): boolean {
+function readStage(stage: string): boolean {
   const { argv, writes } = command(stage);
   if (writes) return false;
   if (!argv.length) return true;

@@ -53,7 +53,7 @@ interface AccountRow {
   created_at: string;
   is_active: number;
 }
-export interface AccountLine {
+interface AccountLine {
   id: number;
   name: string;
   rule: string;
@@ -88,7 +88,7 @@ const counted = (m: Map<string, number>): [string, number][] => [...m.entries()]
 const listText = (xs: [string, number][], max = 4) => (xs.length ? xs.slice(0, max).map(([k, n]) => `${k} ${n}`).join(' · ') + (xs.length > max ? ` · 그 밖 ${xs.slice(max).reduce((s, x) => s + x[1], 0)}` : '') : '—');
 const bump = (m: Map<string, number>, k: string, n = 1) => m.set(k, (m.get(k) ?? 0) + n);
 
-export function buildAutotradeLines(db: Database.Database, o: { from?: string; to?: string; today?: string } = {}): AccountLine[] {
+function buildAutotradeLines(db: Database.Database, o: { from?: string; to?: string; today?: string } = {}): AccountLine[] {
   const has = (t: string) => Boolean(db.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`).get(t));
   if (!has('paper_accounts')) return [];
   const setting = <T>(key: string, fallback: T): T => {

@@ -24,11 +24,11 @@ const IMPORT_RE = /^\s*(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\
 const EXTS = ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '/index.ts', '/index.tsx'];
 
 /** 파일 글에서 import 하는 이름 전부 */
-export function importsOf(text: string): string[] {
+function importsOf(text: string): string[] {
   return [...text.matchAll(IMPORT_RE)].map((m) => m[1] ?? m[2] ?? m[3] ?? m[4]).filter((s): s is string => !!s);
 }
 /** 저장소 안 상대 · `@/` 경로를 실제 파일로(없으면 null) */
-export function resolveLocal(root: string, from: string, spec: string): string | null {
+function resolveLocal(root: string, from: string, spec: string): string | null {
   let base: string;
   if (spec.startsWith('.')) base = path.resolve(path.dirname(from), spec);
   else if (spec.startsWith('@/')) base = path.join(root, 'src', spec.slice(2));
@@ -201,7 +201,7 @@ export function planParallel(tests: string[], secOf: (n: string) => number, isBr
  * 「전부」 를 돌릴 파일 — 앱 틀(모든 화면을 감싸는 파일) · 빌드 · 의존성 설정 · 검사 도구(v2.93.3 · 사용자 결정 2 — 서버 · 토스 · 매매 · 데이터 파일은
  * 그 파일까지 의존이 닿는 시험만 · `selectChanged` 아래). 공용 부품(`ui/` 등)은 여기 없다(쓰는 화면만).
  */
-export const FULL_RULES: { re: RegExp; why: string }[] = [
+const FULL_RULES: { re: RegExp; why: string }[] = [
   { re: /^src\/(index\.css|fonts\.css|App\.tsx|main\.tsx)$/, why: '앱 틀 · 전역 스타일' },
   // package.json 은 `scripts` 밖이 바뀐 때만(새 시험 한 줄은 전부가 아니다 — `packageJsonScriptsOnly`)
   { re: /^(package\.json|package-lock\.json|vite\.config\.ts|tsconfig[^/]*\.json)$/, why: '빌드 · 의존성 설정' },
@@ -210,7 +210,7 @@ export const FULL_RULES: { re: RegExp; why: string }[] = [
 /** `--changed` 가 늘 넣는 시험 — 1280 그대로(차수마다) */
 export const ALWAYS = ['desktop:test'];
 /** 고른 것이 브라우저 시험의 이만큼을 넘으면 「전체에 가까움」 */
-export const NEAR_FULL = 2 / 3;
+const NEAR_FULL = 2 / 3;
 
 /** 두 package.json 글이 `scripts` 밖에서는 같은가(새 시험 이름만 더한 차수 — 전부가 아님) */
 export function packageJsonScriptsOnly(before: string, after: string): boolean {
@@ -242,7 +242,7 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 /** `src` import 거꾸로 표 + `App.tsx` 의 `case` → 부품 폴더 → page id */
-export function buildSrcGraph(root: string): SrcGraph {
+function buildSrcGraph(root: string): SrcGraph {
   const importers = new Map<string, Set<string>>();
   for (const f of walk(path.join(root, 'src'))) {
     for (const spec of importsOf(fs.readFileSync(f, 'utf8'))) {
@@ -279,7 +279,7 @@ export function buildSrcGraph(root: string): SrcGraph {
  * 이 src 파일이 닿는 화면(page id) → 따라간 길(바뀐 파일부터 그 화면 폴더의 첫 파일까지) — import 를 거꾸로 너비 우선으로(가장 짧은 길).
  * 자기 폴더가 화면 폴더면 그 자리에서 닿는다.
  */
-export function reachOf(graph: SrcGraph, file: string): Map<string, string[]> {
+function reachOf(graph: SrcGraph, file: string): Map<string, string[]> {
   const out = new Map<string, string[]>();
   const prev = new Map<string, string | null>([[file, null]]);
   const queue = [file];
@@ -393,14 +393,14 @@ function usesBrowserDeps(root: string, file: string, out: Set<string>) {
  *   훑는 시험(readdirSync · walk · chasuDiff)이 셋 중 어디에도 없으면 `machinecheck:test` 가 실패한다(새 시험이 저절로 빠지지 않게).
  * - 「전부」(`QUICK_FULL_RULES`)는 앱 틀 · 빌드 설정 · 검사 도구를 바꿨을 때만. 서버 · 토스 · 매매 · 데이터 파일은 그 영역(의존이 닿는) 시험만.
  */
-export const QUICK_ALWAYS: Record<string, string> = {
+const QUICK_ALWAYS: Record<string, string> = {
   'machinecheck:test': '검사 도구 자체(고르기 · 함께 돌리기 · 통과 기록)',
   'hooks:test': '훅(막는 명령 · Stop 검사)',
   'tidy:test': '코드 정리(서버 export · 소스 전체)',
   'testguard:test': 'DB 안전장치 · 가짜 토스(진짜 토스 요청 0)',
 };
 /** 소스 폴더를 훑는 시험 — 그 폴더(앞 글자) 아래 파일이 바뀌면 고른다 */
-export const SCAN_DIRS: Record<string, { dirs: string[]; why: string }> = {
+const SCAN_DIRS: Record<string, { dirs: string[]; why: string }> = {
   'zerotone:test': { dirs: ['src/'], why: '화면 소스 전체(보합 색)' },
   'tooltip:test': { dirs: ['src/'], why: '화면 소스 전체(툴팁 규칙)' },
   'buttonsize:test': { dirs: ['src/'], why: '화면 소스 전체(옛 단추 높이 이름 0)' },
@@ -410,19 +410,19 @@ export const SCAN_DIRS: Record<string, { dirs: string[]; why: string }> = {
   'tossguard:test': { dirs: ['server/', 'tossToken/', 'src/services/', 'python/'], why: '토스 발급 주소 글자(화면 부품 밖 — 사용자 결정 2)' },
 };
 /** 훑지만 고정 범위(지난 차수 커밋 · 임시 폴더)만 보는 시험 — 의존으로만 고른다 */
-export const SCAN_FIXED: Record<string, string> = {
+const SCAN_FIXED: Record<string, string> = {
   'tossauthfile:test': '지난 차수(v2.92.4) 범위만 git diff',
   'tosstoken:test': '지난 차수(v2.92.4) 범위만 git diff',
   'scenelist:test': '임시 폴더만 훑음',
 };
 /** 빠른 검사에서 브라우저 없는 시험 전부를 돌리는 파일 — 앱 틀 · 빌드 설정 · 검사 도구 */
-export const QUICK_FULL_RULES: { re: RegExp; why: string }[] = [
+const QUICK_FULL_RULES: { re: RegExp; why: string }[] = [
   { re: /^src\/(index\.css|fonts\.css|App\.tsx|main\.tsx)$/, why: '앱 틀 · 전역 스타일' },
   { re: /^(package\.json|package-lock\.json|vite\.config\.ts|tsconfig[^/]*\.json)$/, why: '빌드 · 의존성 설정' },
   { re: /^scripts\/(machineCheck\.ts|lib\/(checkScope|checkPass|requireCopyDb|testServerEnv|fakeToss|fixedClock|stepTimes)\.ts)$/, why: '검사 도구(고르기 · 사본 DB · 시험 서버 · 가짜 토스 · 시험 시계)' },
 ];
 /** 훑는 시험인가 — 폴더 읽기 · 걷기 · 차수 diff */
-export const SCAN_RE = /readdirSync\(|\bwalk\(|chasuDiff\(|serverSharedSrc\(/;
+const SCAN_RE = /readdirSync\(|\bwalk\(|chasuDiff\(|serverSharedSrc\(/;
 
 /** 글로 적은 저장소 경로(앞 폴더가 이 목록인 것) */
 const PATH_LIT = /['"`]((?:src|server|scripts|python|db|deploy|docs|tossToken)\/[^'"`\s$*{}()<>|]+)['"`]/g;
@@ -431,7 +431,7 @@ interface DepNode { files: string[]; dirs: string[] }
  * 한 파일이 직접 닿는 저장소 파일(상대 경로) · 폴더(앞 글자) — import + 글 경로. node_modules 는 뺀다.
  * `read` 는 시험에서 바꿔 끼운다.
  */
-export function directDeps(root: string, rel: string, read: (f: string) => string = (f) => fs.readFileSync(f, 'utf8')): DepNode {
+function directDeps(root: string, rel: string, read: (f: string) => string = (f) => fs.readFileSync(f, 'utf8')): DepNode {
   const abs = path.join(root, rel);
   let text = '';
   try {

@@ -19,14 +19,14 @@ import { splitTests } from './checkScope';
 import { testing } from './checkPass';
 import { command } from '../hooks/readOnlyBash.ts';
 
-export const FAKE_PROCS_ENV = 'ALPHASCOPE_CAPTURE_PROCS';
+const FAKE_PROCS_ENV = 'ALPHASCOPE_CAPTURE_PROCS';
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
 /** 늘 대상인 캡처 스크립트(시험이 아닌 것) */
-export const CAPTURE_SCRIPTS = ['scripts/designCheck.ts', 'scripts/designReviewShots.ts'];
+const CAPTURE_SCRIPTS = ['scripts/designCheck.ts', 'scripts/designReviewShots.ts'];
 
 /** `scripts/` 를 명령 줄에 가진 프로세스 줄 — 없거나 pgrep 을 못 쓰면 '' */
-export function procLines(env: NodeJS.ProcessEnv = process.env): string {
+function procLines(env: NodeJS.ProcessEnv = process.env): string {
   if (testing(env) && env[FAKE_PROCS_ENV] !== undefined) return env[FAKE_PROCS_ENV] ?? '';
   try {
     return execFileSync('/usr/bin/pgrep', ['-fl', 'scripts/'], { encoding: 'utf8' }).trim();
@@ -87,7 +87,7 @@ export function captureScriptNames(root: string = ROOT, files: string[] = captur
  * 단계 하나가 캡처 · 화면 테스트를 돌리는 명령인가 — 앞 환경 값(`DB_PATH=… `) 뒤가
  * `npm run [-s] <대상 스크립트>` 이거나 `npx tsx` · `tsx` · `node` 로 대상 파일을 돌림(결과를 파일로 보내도 됨).
  */
-export function captureCommand(stage: string, files: string[], names: string[]): boolean {
+function captureCommand(stage: string, files: string[], names: string[]): boolean {
   const argv = command(stage).argv;
   let i = 0;
   while (i < argv.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[i])) i++;
@@ -106,7 +106,7 @@ export function captureCommand(stage: string, files: string[], names: string[]):
 }
 
 /** 단계가 캡처 프로세스만 끄는 `kill [-신호] <PID…>` 인가(`pkill` · `killall` · 다른 PID 는 아님) */
-export function killsCapture(stage: string, capturePids: Set<string>): boolean {
+function killsCapture(stage: string, capturePids: Set<string>): boolean {
   const argv = command(stage).argv;
   if (argv[0] !== 'kill') return false;
   let i = 1;
@@ -120,7 +120,7 @@ export function killsCapture(stage: string, capturePids: Set<string>): boolean {
  * 캡처 중 읽기가 아닌 Bash 를 막을지 — `stages` = 읽기가 아닌 단계(`null` = 명령 바꿔 넣기 등 · 늘 막음 대상).
  * 캡처가 안 돌면 false · 돌면 단계마다 캡처 명령 · 캡처 PID kill 이 아닌 것이 하나라도 있으면 true.
  */
-export function blockBash(stages: string[] | null, root: string = ROOT, env: NodeJS.ProcessEnv = process.env): boolean {
+function blockBash(stages: string[] | null, root: string = ROOT, env: NodeJS.ProcessEnv = process.env): boolean {
   const found = captureRunning(root, env);
   if (!found) return false;
   if (stages === null) return true;

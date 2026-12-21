@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 
-export const ROOT = path.resolve(import.meta.dirname, '../..');
+const ROOT = path.resolve(import.meta.dirname, '../..');
 
 /** 디자인 검사 대상 — `src/components` 의 .tsx 전부 + `src/App.tsx` + `src/main.tsx` */
 export function screenFiles(): string[] {
@@ -130,7 +130,7 @@ export function iconButtonSizeHits(files: string[], program?: ts.Program): SizeH
  * 여러 줄 입력 칸(`textarea` — 공통 9절 `--size-textarea-min` 따로) · `h-0` · `min-h-0`(줄어들기 허용) · 줄 높이 · 카드 · 막대 · 스켈레톤 등 단추가 아닌 높이는 대상 밖이고, 메뉴 줄 · 탭 줄 · 달력 칸처럼 **줄 · 칸 모양의 단추**는 `ui/tokens.ts` 의 줄 높이 이름으로 쓴다(숫자를 화면에 적지 않음).
  * `className` · `boxClassName` 의 글자(템플릿 · 조건식 안 글자 포함)를 본다.
  */
-export const CONTROL_TAGS = ['button', 'input', 'select', 'Button', 'IconButton', 'Input', 'Select', 'NumberField', 'Segmented'];
+const CONTROL_TAGS = ['button', 'input', 'select', 'Button', 'IconButton', 'Input', 'Select', 'NumberField', 'Segmented'];
 const HEIGHT_NUM = /(?:^|[\s"'`{])!?(?:[a-z-]+:)*(?:min-|max-)?(?:h|size)-(?:(?!0\b)\d|\[|\()/;
 export function controlHeightHits(files: string[], program?: ts.Program): SizeHit[] {
   const out: SizeHit[] = [];

@@ -40,7 +40,7 @@ const exact = readEnv('TEST_NOW');
 const pretendReal = readEnv('TEST_REAL_NOW');
 const START_REAL = realNow();
 /** 시험이 실제로 쓰는 출발 시각 */
-export const TEST_START = exact ?? fixedNow(pretendReal ?? START_REAL);
+const TEST_START = exact ?? fixedNow(pretendReal ?? START_REAL);
 const fakeNow = () => TEST_START + (realNow() - START_REAL);
 
 class FixedDate extends RealDate {

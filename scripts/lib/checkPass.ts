@@ -17,8 +17,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export const TEST_ENV = 'ALPHASCOPE_HOOK_TEST';
-export const FAKE_FILE_ENV = 'ALPHASCOPE_CHECK_PASS_FILE';
+const TEST_ENV = 'ALPHASCOPE_HOOK_TEST';
+const FAKE_FILE_ENV = 'ALPHASCOPE_CHECK_PASS_FILE';
 
 export type Scope = 'quick' | 'full';
 export interface CodeState { key: string; head: string; dirty: boolean }
@@ -97,7 +97,7 @@ function writeRecord(file: string | null, rec: PassRecord): boolean {
 }
 
 /** 앱 버전 — `src/data/changelog.ts` 맨 앞 항목(단일 출처 · `CLAUDE.md` 1절) · 없으면 '' */
-export function repoVersion(repo: string): string {
+function repoVersion(repo: string): string {
   try {
     const m = fs.readFileSync(path.join(repo, 'src', 'data', 'changelog.ts'), 'utf8').match(/version:\s*'v?([0-9][^']*)'/);
     return m ? m[1] : '';
@@ -162,7 +162,7 @@ export function fullCovered(entries: Record<string, LedgerEntry>, required: stri
 // ───────── Stop 훅 실행 기록 · 「검사 중」 표시 ─────────
 export const HOOK_LOG_LINES = 50;
 /** 실행 기록 자리 — 통과 기록 옆 `hooks.log`(시험 실행은 가짜 기록 옆 · 없으면 null) */
-export function hookLogPath(repo: string, env: NodeJS.ProcessEnv = process.env): string | null {
+function hookLogPath(repo: string, env: NodeJS.ProcessEnv = process.env): string | null {
   const file = recordPath(repo, env);
   return file ? path.join(path.dirname(file), 'hooks.log') : null;
 }

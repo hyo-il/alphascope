@@ -58,7 +58,7 @@ export function readSceneList(dir: string): Record<string, string> {
   }
 }
 /** 장면 목록 쓰기 — 폴더에 실제로 있는 그림 줄만 · 열쇠 차례 · 임시 파일 → 이름 바꾸기 */
-export function writeSceneList(dir: string, list: Record<string, string>): Record<string, string> {
+function writeSceneList(dir: string, list: Record<string, string>): Record<string, string> {
   const kept = Object.fromEntries(
     Object.entries(list)
       .filter(([, f]) => !/[/\\]/.test(f) && !f.startsWith('.') && fs.existsSync(path.join(dir, f)))

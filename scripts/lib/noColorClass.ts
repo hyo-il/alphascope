@@ -8,7 +8,7 @@ const COLOR_NAMES =
 const COLOR_CLASS = new RegExp(`^(?:[a-z-]+:)*(?:text|bg|border|ring|fill|stroke|decoration|outline)-${COLOR_NAMES}(?:/\\d+)?$`);
 const EXTRA = /^(?:[a-z-]+:)*brightness-\d+$/;
 
-export function noColorClass(cls: string): string {
+function noColorClass(cls: string): string {
   return cls
     .split(/\s+/)
     .filter((c) => c && !COLOR_CLASS.test(c) && !EXTRA.test(c))

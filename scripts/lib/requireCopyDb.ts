@@ -36,8 +36,8 @@ function userDbPath(): string {
   return real(fromEnv?.trim() || './db/alphascope.db');
 }
 
-/** 판정만 한다 — 시험용으로 내보낸다. 막아야 하면 이유 문자열, 괜찮으면 null */
-export function copyDbProblem(given: string | undefined): string | null {
+/** 판정만 한다. 막아야 하면 이유 문자열, 괜찮으면 null */
+function copyDbProblem(given: string | undefined): string | null {
   if (!given?.trim()) return MESSAGE;
   if (real(given.trim()) === userDbPath()) return MESSAGE;
   return null;

@@ -42,7 +42,7 @@ export function addSite(site: string, ms: number) {
 }
 
 /** 지금까지 쌓인 단계(긴 것부터) */
-export function stepTimes(now = Date.now()): StepTimes {
+function stepTimes(now = Date.now()): StepTimes {
   close(now);
   return { totalMs: now - started, steps: [...spent.entries()].map(([name, ms]) => ({ name, ms })).sort((a, b) => b.ms - a.ms), ...(Object.keys(kinds).length ? { kinds: { ...kinds } } : {}), ...(Object.keys(sites).length ? { sites: { ...sites } } : {}) };
 }

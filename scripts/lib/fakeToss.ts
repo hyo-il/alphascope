@@ -28,7 +28,7 @@ import { NYSE_HOLIDAYS } from '../../src/data/nyseHolidays';
 
 export const FAKE_ACCESS_TOKEN = 'fake-toss-access-token';
 /** 진짜 토스 주소 — 여기로 나가면 막는다 */
-export const REAL_TOSS_HOST = /(^|\.)tossinvest\.com$/i;
+const REAL_TOSS_HOST = /(^|\.)tossinvest\.com$/i;
 
 type Market = 'KR' | 'US';
 interface Bar { timestamp: number; open: number; high: number; low: number; close: number; volume: number }
