@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.94.5',
+    date: '2026-12-21',
+    title: '보이는 변화 없음 — 안 쓰는 코드 정리',
+    description: '',
+    changes: [],
+  },
+  {
     version: 'v2.94.4',
     date: '2026-12-20',
     title: '보이는 변화 없음 — 배포 뒤 LinkBoard 자동 등록 · 점검 결과표 범위',
