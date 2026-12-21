@@ -16,6 +16,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
+import { killOnExit } from './lib/killOnExit';
 import { chasuChanged, chasuEnd, chasuLabel, chasuPatch, chasuUntracked, type Chasu } from './lib/chasuRange';
 import { stockNamesReply } from './lib/stockNamesReply';
 import { TEST_SERVER_SWITCHES, testPort } from './lib/testServerEnv';
@@ -223,6 +224,7 @@ await part('1. 원래 폴더 시험', async () => {
     env: { ...process.env, INDICATORS_PORT: process.env.INDICATORS_PORT ?? '5002', API_PORT: String(API_PORT), ...TEST_SERVER_SWITCHES },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  killOnExit(server); // 단계 감시가 시간 초과로 끝내도 서버가 남지 않게
   let log = '';
   server.stdout.on('data', (d) => (log += d));
   server.stderr.on('data', (d) => (log += d));

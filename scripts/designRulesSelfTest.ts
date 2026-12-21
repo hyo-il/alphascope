@@ -22,6 +22,7 @@ import path from 'node:path';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
+import { killOnExit } from './lib/killOnExit';
 import { chasuChanged, chasuEnd, chasuPatch, type Chasu } from './lib/chasuRange';
 import { closeLeftovers } from './designCheck';
 import { allScenes, fakeContext, prepareData, waitLoaded, type Scene } from './designReviewShots';
@@ -367,6 +368,7 @@ try {
     env: { ...process.env, API_PORT: String(API_PORT), INDICATORS_PORT: process.env.INDICATORS_PORT ?? '5002', ...TEST_SERVER_SWITCHES },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  killOnExit(server); // 단계 감시가 시간 초과로 끝내도(process.exit) 시험 서버가 남지 않게
   server.stdout!.on('data', (d) => (serverLog += d));
   server.stderr!.on('data', (d) => (serverLog += d));
   await guard.step('시험 서버 띄우기', async () => {

@@ -614,6 +614,15 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
   const thrown = await giveUpAfter(Promise.reject(new Error('닫기 오류')), 1000, () => (late += 100)).then(() => '', (e: Error) => e.message);
   check('[v2.94.6-R1] 닫기 — 늦으면 넘어감 · 제때 끝나면 그대로 · 난 오류는 숨기지 않음', late === 1 && thrown === '닫기 오류', `${late} · ${thrown}`);
   check('[v2.94.6-R1] 세 번 다 멈춰도 단계 감시(55초) 안', LAUNCH_LIMIT_MS * LAUNCH_TRIES < 55_000);
+  // 따로 띄운 서버(detached)가 시험이 process.exit 로 끝날 때 함께 꺼지는지 — 가짜 서버(60초 기다리기)로
+  const script = `import { spawn } from 'node:child_process'; import { killOnExit } from ${JSON.stringify(path.join(root, 'scripts/lib/killOnExit.ts'))}; const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { detached: true, stdio: 'ignore' }); killOnExit(c); c.on('spawn', () => { console.log(c.pid); process.exit(1); });`;
+  const left = spawnSync(process.execPath, [path.join(root, 'node_modules/tsx/dist/cli.mjs'), '--input-type=module', '-e', script], { cwd: root, encoding: 'utf8', timeout: 20_000 });
+  const pid = Number(left.stdout.trim());
+  let alive = pid > 0;
+  for (let i = 0; i < 40 && alive; i++) {
+    try { process.kill(pid, 0); await new Promise((r) => setTimeout(r, 50)); } catch { alive = false; }
+  }
+  check('[v2.94.6-R1] killOnExit — 시험이 process.exit(1) 로 끝나도 따로 띄운 서버가 남지 않음', pid > 0 && left.status === 1 && !alive, `pid ${pid} · 종료 ${left.status} · ${left.stderr.slice(-200)}`);
   const bare = fs.readdirSync(path.join(root, 'scripts')).filter((f) => f.endsWith('.ts') && f !== 'machineCheckSelfTest.ts').filter((f) => { const t = fs.readFileSync(path.join(root, 'scripts', f), 'utf8'); return t.includes('chromium.launch(') && !/import [^\n]*'\.\/lib\/(browserStepGuard|chromeLaunch)'/.test(t); });
   check('[v2.94.6-R1] 크롬을 띄우는 스크립트는 모두 이 길로(browserStepGuard 또는 chromeLaunch import)', bare.length === 0, bare.join(', '));
 }
