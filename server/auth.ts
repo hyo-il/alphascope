@@ -54,7 +54,7 @@ function readPasswordRecord(key: PasswordKey): OwnerRecord | null {
 }
 
 /** 그 키의 비밀번호가 정해져 있는가 */
-export function isPasswordSetFor(key: PasswordKey): boolean {
+function isPasswordSetFor(key: PasswordKey): boolean {
   return readPasswordRecord(key) !== null;
 }
 
@@ -76,7 +76,7 @@ function derive(password: string, salt: Buffer, params: OwnerRecord['params']): 
 }
 
 /** 해시를 만들어 그 키에 저장한다 — 다른 키는 건드리지 않는다. `alsoRun` 은 같은 트랜잭션 안에서 돈다 */
-export async function storePassword(key: PasswordKey, password: string, alsoRun?: () => void): Promise<void> {
+async function storePassword(key: PasswordKey, password: string, alsoRun?: () => void): Promise<void> {
   const salt = crypto.randomBytes(16);
   const hash = await derive(password, salt, SCRYPT);
   const record: OwnerRecord = {
@@ -107,7 +107,7 @@ export async function setPassword(password: string): Promise<void> {
 }
 
 /** 그 키의 비밀번호 확인. 맞으면 true — **무엇이 틀렸는지 구분해 알리지 않는다.** */
-export async function checkPassword(key: PasswordKey, password: string): Promise<boolean> {
+async function checkPassword(key: PasswordKey, password: string): Promise<boolean> {
   const owner = readPasswordRecord(key);
   if (!owner) return false;
   try {

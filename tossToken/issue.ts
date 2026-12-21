@@ -44,7 +44,7 @@ export type IssueResult =
   | { ok: false; kind: FailKind };
 
 /** 상태 코드 → 실패 종류 */
-export function failKindOf(status: number): FailKind {
+function failKindOf(status: number): FailKind {
   if (status === 401) return '401';
   if (status === 429) return '429';
   return 'other';

@@ -335,7 +335,7 @@ function confirmedClose(symbol: string, day: string, confirmAt: number): number 
 }
 
 /** `day` 의 정규장 종가(토스 미국 일봉 종가 = 정규장 종가). 확정된 값이 없으면 null — 전일 종가로 대신하지 않는다(기준을 섞지 않는다) */
-export async function regularCloseOn(symbol: string, day: string, confirmAt: number): Promise<number | null> {
+async function regularCloseOn(symbol: string, day: string, confirmAt: number): Promise<number | null> {
   const key = `${symbol}|${day}`;
   const hit = todayMemo.get(key);
   if (hit !== undefined) return hit;

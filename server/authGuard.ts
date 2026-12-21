@@ -59,7 +59,7 @@ interface AttemptLimiter {
 }
 
 /** 비밀번호 시도 막기 하나 — `label` 은 실패 로그 머리말(시각 · IP 만 남긴다) */
-export function createAttemptLimiter(label: string): AttemptLimiter {
+function createAttemptLimiter(label: string): AttemptLimiter {
   const perIp = new Map<string, Bucket>();
   let global: Bucket = { count: 0, firstAt: Date.now() };
   return {

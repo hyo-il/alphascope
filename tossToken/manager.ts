@@ -28,9 +28,9 @@ import { issueToken, type TossKey } from './issue';
 export const REQUEST_MIN_GAP_MS = 60_000;
 /** 실패 뒤 물러나는 시간 — 처음 30초, 실패마다 두 배, 상한 10분 */
 export const BACKOFF_BASE_MS = 30_000;
-export const BACKOFF_MAX_MS = 10 * 60_000;
+const BACKOFF_MAX_MS = 10 * 60_000;
 /** 바뀐 것이 없어도 상태 파일을 쓰는 간격(살아 있음 표시) */
-export const STATUS_EVERY_MS = 60_000;
+const STATUS_EVERY_MS = 60_000;
 
 export interface ManagerOptions {
   dir: string;
@@ -41,7 +41,7 @@ export interface ManagerOptions {
 
 const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 19) + 'Z';
 
-export function backoffMs(failures: number): number {
+function backoffMs(failures: number): number {
   return Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * 2 ** Math.max(0, failures - 1));
 }
 
