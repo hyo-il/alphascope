@@ -1,5 +1,5 @@
 import { formatTime } from '../../utils/dateFormat';
-import { PANEL_PAD } from '../ui/tokens';
+import { PANEL_PAD, TOUCH_FIELD_TEXT } from '../ui/tokens';
 import Button from '../ui/Button';
 import DisclosureButton from '../ui/DisclosureButton';
 import { useEffect, useMemo, useState } from 'react';
@@ -402,7 +402,7 @@ export default function ManualAnalysis({
               value={prompt}
               onChange={(e) => setEdited(e.target.value)}
               spellCheck={false}
-              className="h-[45vh] w-full resize-y rounded-md border border-border bg-bg-tertiary p-3 font-mono text-xs leading-relaxed text-text-secondary focus:border-accent focus:outline-none"
+              className={`h-[45vh] w-full resize-y rounded-md border border-border bg-bg-tertiary p-3 font-mono text-xs leading-relaxed text-text-secondary focus:border-accent focus:outline-none ${TOUCH_FIELD_TEXT}`}
             />
             <ul className="space-y-0.5 text-caption leading-relaxed text-text-muted">
               {includeImage && <li>· 차트 이미지 (① 로 복사)</li>}

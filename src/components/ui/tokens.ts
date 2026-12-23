@@ -35,13 +35,13 @@ export type SizeKind = 'button-lg' | 'button' | 'button-sm' | 'icon-button' | 'v
  * 손가락 화면(v2.74.0 · 테마 6절 · `touch:` = `pointer: coarse` · 폭과 상관없음) — 보이는 크기는 그대로, **누르는 칸**만 키운다.
  * - `TOUCH_MIN` 44 — 누르는 칸 최소(px). 공용 단추 · 묶음 단추 · 아이콘 단추 · 탭 · 체크 · [ⓘ] 은 `TOUCH_HIT`(`index.css` `touch-hit` — 보이지 않는 바깥 칸).
  * - `TOUCH_HIT_GAP` — 아이콘 단추끼리 바로 붙어 있으면 사이를 넓힌다(누르는 칸이 서로 겹치지 않게).
- * - `TOUCH_FIELD_TEXT` — 입력 칸 · 드롭박스 글 16(사파리는 16 보다 작은 입력 글을 누르면 화면을 확대한다 — 입력 칸 글만 글자 4단계 예외) · 높이 44 는 `--size-field`(`index.css`).
+ * - `TOUCH_FIELD_TEXT` — 입력 칸 · 드롭박스 · 여러 줄 칸 글 16(손가락 화면 + 폰 폭 — 마우스 좁은 창도 · 사파리는 16 보다 작은 입력 글을 누르면 화면을 확대한다 — 입력 칸 글만 글자 4단계 예외) · 높이 44 는 `--size-field`(`index.css`).
  * - 목록 줄(`LIST_ROW`) · 표 줄(`LIST_TABLE_ROW`)은 44 — 각 이름에 함께 적었다. 표 머리 줄은 그대로.
  */
 export const TOUCH_MIN = 44;
 export const TOUCH_HIT = 'touch-hit';
 export const TOUCH_HIT_GAP = 'touch-hit-gap';
-export const TOUCH_FIELD_TEXT = 'touch:text-sm';
+export const TOUCH_FIELD_TEXT = 'touch:text-sm phone:text-sm';
 
 /**
  * 폼 줄(`FormRow`)의 이름 칸·값 칸 폭 — **같은 묶음은 같은 폭**이라 입력칸의 왼쪽·오른쪽 끝이 맞는다(사용자: "끝부분이 맞아떨어져야 깔끔").
@@ -179,7 +179,7 @@ export const HEATMAP_SECTOR_LINE = 16;
  * 칸 최소 폭 = max(18rem, 절반) 이라 넓어도 2칸을 넘지 않는다. auto-fill 이라 계좌가 1개여도 빈 칸을 남겨 **절반 폭**이다
  * (auto-fit 은 빈 칸을 접어 카드 한 장이 가로를 다 차지한다). 카드 높이는 내용이고 같은 줄은 같은 높이(격자 기본 stretch).
  */
-export const CARD_GRID = 'grid-cols-[repeat(auto-fill,minmax(max(18rem,calc((100%_-_0.75rem)/2)),1fr))]';
+export const CARD_GRID = 'grid-cols-[repeat(auto-fill,minmax(max(18rem,calc((100%_-_0.75rem)/2)),1fr))] phone:grid-cols-[repeat(auto-fill,minmax(min(100%,max(18rem,calc((100%_-_0.75rem)/2))),1fr))]';
 
 /**
  * 툴팁 (v2.69.0 — `ui/Tooltip` · `ui/InfoTip` 이 함께 쓴다 · 사용자 결정 2026-11-10). 시간 · 크기 · 상자 모양은 여기 한 곳.

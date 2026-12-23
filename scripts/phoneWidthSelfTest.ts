@@ -115,6 +115,7 @@ interface Scene {
 }
 const press = (name: string | RegExp, role: 'button' | 'radio' | 'tab' = 'button'): Act => async (page) => {
   await page.getByRole(role, { name, exact: typeof name === 'string' }).first().click({ timeout: 6000 });
+  await page.mouse.move(2, 500); // 마우스가 얹힌 채면 앱 툴팁이 다음 단추를 가린다(손가락 화면에는 없는 일)
   await settle(page, 1200);
 };
 const seq = (...acts: Act[]): Act => async (page) => {
@@ -229,7 +230,15 @@ const measure = (page: Page) =>
         const endOf = (x: Element) => {
           const b = x.getBoundingClientRect();
           const after = getComputedStyle(x, '::after');
-          return Math.max(b.right, after.content !== 'none' && after.position === 'absolute' ? b.left + b.width / 2 + (parseFloat(after.width) || 0) / 2 : 0);
+          // 칸 밖으로 흘러나온 글(끊기지 않는 긴 낱말)
+          let text = 0;
+          for (const n of x.childNodes) {
+            if (n.nodeType !== 3 || !n.textContent!.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            text = Math.max(text, range.getBoundingClientRect().right);
+          }
+          return Math.max(b.right, getComputedStyle(x).overflowX === 'visible' ? text : 0, after.content !== 'none' && after.position === 'absolute' ? b.left + b.width / 2 + (parseFloat(after.width) || 0) / 2 : 0);
         };
         const over = [...el.querySelectorAll('*')].filter((x) => endOf(x) > edge + 0.5 && x.closest('[role="dialog"]') === dlg && !x.parentElement!.closest(PAN) && !x.closest('svg *'));
         const leaf = over.filter((x) => !over.some((y) => y !== x && x.contains(y))).sort((a, b) => endOf(b) - endOf(a));
@@ -311,7 +320,7 @@ async function runScene(engine: string, browser: Browser, scene: Scene) {
       await m.ctx.close();
     }
   } catch (e) {
-    check(`${label} — 장면 열기`, false, String(e).replace(/\s+/g, ' ').slice(0, 700));
+    check(`${label} — 장면 열기`, false, String(e).replace(/\u001b\[\d+m/g, '').replace(/\s+/g, ' ').replace(/^(.{160}).*?(.{400})$/, '$1 … $2'));
   }
 }
 

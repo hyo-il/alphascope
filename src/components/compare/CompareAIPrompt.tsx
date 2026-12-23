@@ -12,6 +12,7 @@ import {
 import type { SymbolSummary } from '../../types/analysis';
 import { modal, toast } from '../../store/uiStore';
 import { copyText } from '../../services/clipboard';
+import { TOUCH_FIELD_TEXT } from '../ui/tokens';
 
 /**
  * AI 비교 평가 — 붙여넣기용 프롬프트를 만든다.
@@ -102,7 +103,7 @@ export default function CompareAIPrompt({ summaries, loading }: Props) {
         onChange={(e) => setEdited(e.target.value)}
         spellCheck={false}
         rows={12}
-        className="w-full resize-y rounded border border-border bg-bg-tertiary p-2 font-mono text-caption leading-relaxed text-text-primary focus:border-accent focus:outline-none"
+        className={`w-full resize-y rounded border border-border bg-bg-tertiary p-2 font-mono text-caption leading-relaxed text-text-primary focus:border-accent focus:outline-none ${TOUCH_FIELD_TEXT}`}
       />
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
