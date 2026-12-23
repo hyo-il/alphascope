@@ -23,6 +23,16 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.94.8',
+    date: '2026-12-23',
+    title: '휴대폰에서 화면이 옆으로 밀리지 않게',
+    description: '이름이 긴 종목 · 규칙 · 계좌가 있어도 휴대폰 화면 폭 안에 들어와요.',
+    changes: [
+      '휴대폰에서 화면이 오른쪽으로 밀리던 곳을 고쳤어요',
+      '휴대폰 입력 칸 글자를 키워 누를 때 화면이 커지지 않게',
+    ],
+  },
+  {
     version: 'v2.94.7',
     date: '2026-12-21',
     title: '보이는 변화 없음 — 배포 화면 출력 줄이기',
