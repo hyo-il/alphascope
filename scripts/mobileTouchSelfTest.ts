@@ -203,8 +203,15 @@ try {
     await mount(page, {});
     const p = await box(page, PANEL);
     check('[147-2] 폰 창 — 화면 아래에 붙음 · 폭 = 화면 폭', p != null && p.x === 0 && p.w === 402 && p.y + p.h === 874, JSON.stringify(p));
-    const maxH = await page.evaluate((s) => getComputedStyle(document.querySelector(s)!).maxHeight, PANEL);
-    check('[147-2] 최대 높이 = 보이는 높이 − 64(810px)', maxH === '810px', maxH);
+    // 값은 「덮개 칸 높이 − 64」 라 넘치게 키워 실제 높이로 잰다(v2.95.0 — 키보드가 올라오면 덮개 칸이 준다)
+    const maxH = await page.evaluate((s) => {
+      const el = document.querySelector<HTMLElement>(s)!;
+      el.style.height = '3000px';
+      const h = el.getBoundingClientRect().height;
+      el.style.height = '';
+      return h;
+    }, PANEL);
+    check('[147-2] 최대 높이 = 보이는 높이 − 64(810px)', maxH === 810, String(maxH));
     check('[147-2] 짧은 내용이면 판도 짧음(< 810)', (p?.h ?? 999) < 810, String(p?.h));
     const handle = await box(page, '[data-dialog-handle] > span');
     check('[147-2] 손잡이 36 × 4 · 위 여백 8 · 가운데', handle != null && handle.w === 36 && handle.h === 4 && handle.y - (p?.y ?? 0) === 8 && Math.abs(handle.x + 18 - 201) <= 1, JSON.stringify(handle));

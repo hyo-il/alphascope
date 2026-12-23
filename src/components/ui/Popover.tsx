@@ -73,6 +73,7 @@ export default function Popover({
     <div
       ref={boxRef}
       role="dialog"
+      data-popover
       aria-label={label}
       style={{ zIndex: z, width, maxWidth: 'calc(100vw - 16px)', top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
       className="fixed rounded-xl bg-bg-elevated p-3 shadow-2xl phone:max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-16px)] phone:overflow-y-auto"

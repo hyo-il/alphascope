@@ -276,7 +276,7 @@
  * 세로 스크롤도 맡은 미는 표만 아래에서 뺀다. 차트 · 종목 지도의 손짓은 스스로 받는 것이라 그대로다.
  */
 @variant phone {
-  :is([data-layout-body], .overflow-y-auto, .overflow-auto):not([data-scroll-table]) {
+  :is([data-layout-body], [data-popover], .overflow-y-auto, .overflow-auto):not([data-scroll-table]) {
     touch-action: pan-y pinch-zoom;
     overscroll-behavior-x: none;
   }

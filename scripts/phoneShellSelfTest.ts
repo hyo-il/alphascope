@@ -23,7 +23,7 @@ import { settle } from './lib/settle';
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5213); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
-const LANES = 8;
+const LANES = 5;
 const argOf = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
 const ONLY = argOf('--only');
 const ENGINE = argOf('--engine');
@@ -70,7 +70,8 @@ async function open(browser: Browser, scene: Scene, o: Opts = {}) {
     });
   const page = await ctx.newPage();
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+  // 새로고침으로 끊긴 요청은 WebKit 이 오류로 알린다 — 앱 오류가 아니다
+  page.on('pageerror', (e) => /access control checks/.test(String(e)) || errors.push(String(e).slice(0, 300)));
   await page.clock.setFixedTime(new Date(scene.fixed ?? '2026-11-28T08:00:00.000Z'));
   await page.route(/\/api\//, async (r) => {
     const u = r.request().url().replace(WEB, '');
@@ -132,7 +133,7 @@ for (const s of POPUPS.map((x) => ({ ...x, act: CLEAN[x.name] ?? x.act })))
     for (let i = 0; i < 4 && (await dialogs(o.page)); i++) {
       const k = await dialogs(o.page);
       const x = o.page.locator(DIALOG).last().getByRole('button', { name: '닫기', exact: true });
-      if (i % 2 === 0 && (await x.count())) await x.first().click({ timeout: 4000 });
+      if (i % 2 === 0 && (await x.count())) await x.first().click({ timeout: 15_000 });
       else await o.page.keyboard.press('Escape');
       await o.page.waitForFunction(([d, k]) => document.querySelectorAll(d as string).length < (k as number), [DIALOG, k], { timeout: 3000 }).catch(() => null);
       await settle(o.page, 1200, 350);

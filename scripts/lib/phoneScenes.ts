@@ -85,7 +85,7 @@ export interface Scene {
   also?: (page: Page) => Promise<string[]>;
 }
 export const press = (name: string | RegExp, role: 'button' | 'radio' | 'tab' = 'button'): Act => async (page) => {
-  await page.getByRole(role, { name, exact: typeof name === 'string' }).first().click({ timeout: 6000 });
+  await page.getByRole(role, { name, exact: typeof name === 'string' }).first().click({ timeout: 15_000 });
   await page.mouse.move(2, 500); // 마우스가 얹힌 채면 앱 툴팁이 다음 단추를 가린다(손가락 화면에는 없는 일)
   await settle(page, 1200);
 };

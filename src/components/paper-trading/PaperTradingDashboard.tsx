@@ -419,7 +419,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
                   hint: detail.pendingOrders ? `대기 주문 ${detail.pendingOrders}건` : undefined,
                 },
               ].map((c) => (
-                <div key={c.label} className="rounded-xl bg-bg-secondary px-3 py-2">
+                <div key={c.label} className="rounded-xl bg-bg-secondary px-3 py-2 phone:px-2">
                   <p className="text-caption text-text-muted">{c.label}</p>
                   <p data-testid={`detail-${c.label}`} className={`text-sm font-semibold tabular-nums ${c.tone}`}>{c.value}</p>
                   {c.hint && <p className="text-caption text-text-muted">{c.hint}</p>}
