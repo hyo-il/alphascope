@@ -18,7 +18,7 @@ export default function Popover({
 }: {
   anchorRef: RefObject<HTMLElement | null>;
   onClose: () => void;
-  /** 고정 폭(px) */
+  /** 고정 폭(px) — 화면이 더 좁으면(폭 320 폰) 화면 폭 − 양옆 8 까지 */
   width: number;
   /** 화면 읽기용 이름 */
   label: string;
@@ -38,7 +38,7 @@ export default function Popover({
       const gap = 4;
       const below = a.bottom + gap;
       const top = below + h > window.innerHeight - 8 && a.top - gap - h > 8 ? a.top - gap - h : below;
-      const left = Math.min(Math.max(8, a.left), window.innerWidth - width - 8);
+      const left = Math.min(Math.max(8, a.left), window.innerWidth - Math.min(width, window.innerWidth - 16) - 8);
       setPos({ top, left });
     };
     place();
@@ -65,7 +65,7 @@ export default function Popover({
       ref={boxRef}
       role="dialog"
       aria-label={label}
-      style={{ zIndex: z, width, top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
+      style={{ zIndex: z, width, maxWidth: 'calc(100vw - 16px)', top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
       className="fixed rounded-xl bg-bg-elevated p-3 shadow-2xl"
     >
       {children}

@@ -52,7 +52,7 @@ export default function RuleSelect({
   const selected = value != null ? (rules.find((r) => r.id === value) ?? null) : null;
   const missing = value != null && !selected;
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5 phone:min-w-0">
       <div className="flex flex-wrap items-center gap-2">
         <Select
           aria-label={label}

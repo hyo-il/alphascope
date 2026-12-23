@@ -52,7 +52,7 @@ function Toast({ item }: { item: ToastItem }) {
     >
       {lead}
       <div className="min-w-0 flex-1 py-2">
-        <p className="text-xs text-text-primary">{item.message}</p>
+        <p className="text-xs text-text-primary phone:wrap-anywhere">{item.message}</p>
         {item.detail && <p className="mt-0.5 text-caption leading-relaxed text-text-secondary">{item.detail}</p>}
       </div>
       <IconButton icon={X} label="닫기" onClick={() => dismiss(item.id)} />

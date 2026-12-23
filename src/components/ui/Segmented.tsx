@@ -49,7 +49,8 @@ export default function Segmented<T extends string | number>({
   full?: boolean;
 }) {
   // 높이는 바깥 틀 하나(종류의 높이) — 안 칸은 틀 안 여백(2px)을 뺀 높이를 채운다(self-stretch · 숫자 없음)
-  const pad = `self-stretch ${kind === 'view' ? 'px-2.5' : 'px-3'}${full ? ' flex-1' : ''}`;
+  // 폭 360 미만 폰(320)은 칸 안쪽을 좁혀 묶음이 화면을 넘지 않게
+  const pad = `self-stretch ${kind === 'view' ? 'px-2.5 phone:max-[359px]:px-1.5' : 'px-3 phone:max-[359px]:px-1.5'}${full ? ' flex-1' : ''}`;
   return (
     <div role="radiogroup" aria-label={label} data-size={kind === 'view' ? 'view-pick' : 'field'} className={`${full ? 'flex w-full' : 'inline-flex shrink-0'} items-stretch gap-0.5 rounded-lg bg-bg-tertiary p-0.5 ${kind === 'view' ? VIEW_PICK_H : FIELD_H}`}>
       {options.map((o) => {

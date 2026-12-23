@@ -323,11 +323,12 @@ export default function Dialog({
             </div>
           </div>
           {titleAside != null && (
-            <div data-dialog-aside className="shrink-0 px-4 pt-3 text-caption text-text-secondary keep-all">
+            <div data-dialog-aside className="shrink-0 wrap-break-word px-4 pt-3 text-caption text-text-secondary keep-all">
               {titleAside}
             </div>
           )}
-          <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${bodyClassName}`}>{children}</div>
+          {/* 규칙 · 계좌 이름처럼 끊을 자리가 없는 긴 낱말은 판 폭에서 끊는다(폰 가로 넘침 0) */}
+          <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain wrap-break-word ${bodyClassName}`}>{children}</div>
           {footer != null && (
             <div data-dialog-foot className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/40 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] [&_button]:h-11">
               {footer}
