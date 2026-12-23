@@ -211,6 +211,24 @@ export const PAGES: Scene[] = [
   { name: '업데이트 내역', hash: '#/settings-changelog' },
   { name: '로그인', hash: '#/home', loggedOut: true },
 ];
+/** 관심 목록 관리 창 — 폴더를 고르고 찾기 칸을 연다(뒤 관심 판에도 같은 이름의 폴더 · [종목 추가] 가 있어 창 안에서 찾는다) */
+const pickFolderAndAdd: Act = async (page) => {
+  const dlg = page.getByRole('dialog', { name: '관심 종목 편집' });
+  await dlg.getByRole('button', { name: /^미국 반도체/ }).click({ timeout: 15_000 });
+  await dlg.getByRole('button', { name: '종목 추가', exact: true }).click({ timeout: 15_000 });
+  await settle(page, 1200);
+};
+/** 관심 목록 관리 — 폴더 여럿(보통 길이 · 아주 긴 이름 · 빈 폴더) */
+const WATCH_FOLDERS = (u: string): Reply =>
+  u.startsWith('/api/user-data/watchlist')
+    ? { json: { ...(API['/api/user-data/watchlist'] as object), folders: WATCH_FOLDER_SAMPLE } }
+    : undefined;
+export const WATCH_FOLDER_SAMPLE = [
+  { id: 'default', name: '미분류', collapsed: false, symbols: ['AAPL', '005930', 'BRK.B'] },
+  { id: 'w-semi', name: '미국 반도체', collapsed: false, symbols: ['NVDA', 'MRVL', 'GOOGL'] },
+  { id: 'w-div', name: '배당', collapsed: false, symbols: ['BE'] },
+  { id: 'w-long', name: '아주길게적은폴더이름은줄바꿈할자리가없어도창을밀지않아요', collapsed: false, symbols: [] },
+];
 /** 팝업 대표 — 폰에서 여는 것 */
 export const POPUPS: Scene[] = [
   { name: '메뉴 서랍', hash: '#/portfolio', act: press('메뉴'), popup: DIALOG },
@@ -218,6 +236,7 @@ export const POPUPS: Scene[] = [
   { name: '종목 찾기 창', hash: '#/portfolio', act: press(/종목 찾기/), popup: DIALOG },
   { name: '시황 펼침', hash: '#/portfolio', act: press('시황 펼치기'), popup: DIALOG },
   { name: '관심 목록 관리 창', hash: '#/portfolio', act: seq(press('관심 목록'), press(/관심 목록 관리/)), popup: DIALOG },
+  { name: '관심 목록 관리 창 · 종목 추가', hash: '#/portfolio', override: WATCH_FOLDERS, act: seq(press('관심 목록'), press(/관심 목록 관리/), pickFolderAndAdd), popup: DIALOG },
   { name: '새 규칙 창', hash: '#/rules', act: press('새 규칙 만들기'), popup: DIALOG },
   { name: '규칙 조건 보기 창', hash: '#/rules', act: press('조건 보기'), popup: DIALOG },
   { name: '자동매매 처음 켜기 창', hash: '#/portfolio/paper', fixed: ACC_CLOCK, act: seq(press(/자동매매 처음 켜기/), press(/있는 계좌 고르기/)), popup: DIALOG },

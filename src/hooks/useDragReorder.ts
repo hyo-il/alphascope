@@ -261,7 +261,11 @@ export function useDragReorder({ ids, enabled = true, onMove, onDropTarget }: Dr
     // 스크롤 상자 끝 — 그쪽으로 조금씩
     if (d.scroller) {
       const r = d.scroller.getBoundingClientRect();
-      if (d.y < r.top + EDGE) d.scroller.scrollTop -= 8;
+      // 옆으로 미는 칩 줄(`ui/ScrollRow`)은 왼쪽 · 오른쪽 끝에서 옆으로
+      if (d.scroller.hasAttribute('data-scroll-row-inner')) {
+        if (d.x < r.left + EDGE) d.scroller.scrollLeft -= 8;
+        else if (d.x > r.right - EDGE) d.scroller.scrollLeft += 8;
+      } else if (d.y < r.top + EDGE) d.scroller.scrollTop -= 8;
       else if (d.y > r.bottom - EDGE) d.scroller.scrollTop += 8;
     }
     let over: string | null = null;

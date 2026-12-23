@@ -10,6 +10,7 @@ import {
   subscribeSyncState,
   type SyncState,
 } from '../../services/watchlistSync';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { resyncWatchlist } from '../../hooks/useWatchlist';
 import AlertMark from '../ui/AlertMark';
 
@@ -22,6 +23,7 @@ import AlertMark from '../ui/AlertMark';
 export default function SyncStatusLine() {
   const [state, setState] = useState<SyncState>(getSyncState);
   const [busy, setBusy] = useState(false);
+  const phone = useLayoutMode() === 'phone';
 
   useEffect(() => subscribeSyncState(setState), []);
 
@@ -39,25 +41,32 @@ export default function SyncStatusLine() {
           ? '서버에 저장 중…'
           : `서버 동기화: 저장됨 · r${getRevision()}${time ? ` · ${time}` : ''}`;
 
+  const retry = () => {
+    setBusy(true);
+    void retrySave().finally(() => setBusy(false));
+  };
+
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border px-4 py-1.5 text-caption">
+    <div className={`flex shrink-0 flex-wrap items-center border-t border-border px-4 text-caption ${phone ? 'gap-x-5 gap-y-4 py-2' : 'gap-2 py-1.5'}`}>
       {/* 저장 실패도 빨강 없이 「!」 + 글(테마 10절 · R2) */}
       {state === 'failed' && <AlertMark />}
       <span className={state === 'failed' ? 'text-text-primary' : 'text-text-muted'}>{label}</span>
 
-      {(state === 'failed' || state === 'offline') && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            void retrySave().finally(() => setBusy(false));
-          }}
-          className="rounded border border-current px-1.5 py-0.5 text-text-secondary transition-opacity hover:opacity-70 disabled:opacity-40"
-        >
-          다시 시도
-        </button>
-      )}
+      {(state === 'failed' || state === 'offline') &&
+        (phone ? (
+          <Button size="sm" disabled={busy} onClick={retry}>
+            다시 시도
+          </Button>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={retry}
+            className="rounded border border-current px-1.5 py-0.5 text-text-secondary transition-opacity hover:opacity-70 disabled:opacity-40"
+          >
+            다시 시도
+          </button>
+        ))}
 
       <Button variant="secondary" size="sm"
         onClick={resyncWatchlist}

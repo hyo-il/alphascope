@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { InlineSpinner } from './LoadingOverlay';
 import { FIELD_H, TOUCH_FIELD_TEXT, TOUCH_LIST_ROW } from '../ui/tokens';
 import Button from '../ui/Button';
@@ -32,6 +32,11 @@ interface Props {
    * 없으면(기본) 지금 모양 · 동작 그대로.
    */
   hideSubmit?: boolean;
+  /**
+   * 좁은 자리(폰 관심 목록 관리) — 입력칸이 폭 전체를 쓰고, 버튼은 이 요소와 함께 **아래 줄**에 놓인다.
+   * 찾기 · 확정 동작은 버튼이 옆에 있을 때와 같다(버튼은 `form` 속성으로 같은 폼을 낸다).
+   */
+  below?: ReactNode;
 }
 
 const MARKET_LABEL: Record<string, string> = {
@@ -62,6 +67,7 @@ export default function SymbolSearch({
   autoFocus = false,
   dropUp,
   hideSubmit = false,
+  below,
 }: Props) {
   const [value, setValue] = useState(symbol);
   /**
@@ -85,6 +91,7 @@ export default function SymbolSearch({
    */
   const [composing, setComposing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const formId = useId();
   const up = dropUp ?? compact;
 
   useEffect(() => setValue(symbol), [symbol]);
@@ -212,10 +219,9 @@ export default function SymbolSearch({
     }
   };
 
-  return (
-    /* 폭은 바깥 래퍼가 정한다 — 여기서는 주어진 폭을 그대로 채운다 */
-    <div ref={rootRef} className="relative w-full">
-      <form onSubmit={submit} className="flex items-center gap-1.5">
+  const field = (
+    <>
+      <form id={below == null ? undefined : formId} onSubmit={submit} className="flex items-center gap-1.5">
         {/* design-lint-ignore: 아이콘과 한 상자인 검색칸 — 바깥 상자가 입력칸 모양(높이·바탕)을 맡는다 */}
         <input
           data-size="field"
@@ -231,7 +237,7 @@ export default function SymbolSearch({
           autoFocus={autoFocus}
           placeholder={placeholder}
           spellCheck={false}
-          className={`rounded-md border bg-bg-tertiary text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none ${hideSubmit ? 'border-transparent' : 'border-border'} ${FIELD_H} ${TOUCH_FIELD_TEXT} ${
+          className={`rounded-md border bg-bg-tertiary text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none ${below != null ? 'text-ellipsis' : ''} ${hideSubmit ? 'border-transparent' : 'border-border'} ${FIELD_H} ${TOUCH_FIELD_TEXT} ${
             /*
              * 폭은 **바깥 래퍼가 정한다.** 여기서 w-48 로 고정하면 탐색 홈처럼 가운데
              * 정렬된 자리(max-w-md)에서 입력만 왼쪽에 쏠려 축이 어긋나 보인다.
@@ -248,12 +254,12 @@ export default function SymbolSearch({
         {searching && (
           <InlineSpinner
             className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${
-              hideSubmit ? 'right-1.5' : compact ? 'right-[4.25rem]' : 'right-[5.25rem]'
+              hideSubmit || below != null ? 'right-1.5' : compact ? 'right-[4.25rem]' : 'right-[5.25rem]'
             }`}
           />
         )}
         {/* [조회] — 공용 단추(공통 9-1 · v2.94.0 — 전에는 마우스 화면만 직접 그린 단추라 높이가 따로였다) · 좁은 자리는 작은 단추 */}
-        {!hideSubmit && (
+        {!hideSubmit && below == null && (
           <Button type="submit" variant={compact ? 'secondary' : 'primary'} size={compact ? 'sm' : 'md'} data-search-submit>
             {submitLabel}
           </Button>
@@ -347,6 +353,25 @@ export default function SymbolSearch({
           </p>
         </div>
       )}
+    </>
+  );
+
+  /* 폭은 바깥 래퍼가 정한다 — 여기서는 주어진 폭을 그대로 채운다 */
+  if (below == null)
+    return (
+      <div ref={rootRef} className="relative w-full">
+        {field}
+      </div>
+    );
+  return (
+    <div ref={rootRef} className="w-full space-y-3">
+      <div className="relative">{field}</div>
+      <div className="flex gap-3">
+        <Button type="submit" form={formId} className="flex-1" data-search-submit>
+          {submitLabel}
+        </Button>
+        {below}
+      </div>
     </div>
   );
 }

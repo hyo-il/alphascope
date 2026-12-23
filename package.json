@@ -94,6 +94,7 @@
     "popupscroll:test": "tsx scripts/popupScrollUiSelfTest.ts",
     "phonewidth:test": "tsx scripts/phoneWidthSelfTest.ts",
     "phoneshell:test": "tsx scripts/phoneShellSelfTest.ts",
+    "watchmanager:test": "tsx scripts/watchManagerSelfTest.ts",
     "imagesize:test": "tsx scripts/imageSizeSelfTest.ts"
   },
   "dependencies": {
