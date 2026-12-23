@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react';
+import { onVisibleResize } from '../../services/visibleViewport';
 import { PHONE_CHART_MIN_PX, PHONE_CHART_RATIO, PHONE_CHIP_ROW_PX, PHONE_PRICE_ROW_PX } from '../ui/tokens';
 
 /**
@@ -15,7 +16,7 @@ function phoneChartHeight(o: { viewportH: number; topBarH: number; landscape: bo
 }
 
 /**
- * 폰 차트 높이 훅 — 화면 크기 · 방향이 바뀌면(`resize` · `visualViewport`) 다시 센다.
+ * 폰 차트 높이 훅 — 화면 크기 · 방향이 바뀌면(`services/visibleViewport`) 다시 센다.
  * `chartRef` = 차트 칸(가격 칸 줄) · 위쪽 막대는 `[data-testid="top-bar"]` 를 잰다(위 안전 여백 포함).
  */
 export function usePhoneChartHeight(chartRef: RefObject<HTMLElement | null>, enabled: boolean, landscape: boolean): number {
@@ -36,12 +37,10 @@ export function usePhoneChartHeight(chartRef: RefObject<HTMLElement | null>, ena
     };
     measure();
     const raf = requestAnimationFrame(measure);
-    window.addEventListener('resize', measure);
-    window.visualViewport?.addEventListener('resize', measure);
+    const stop = onVisibleResize(measure);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', measure);
-      window.visualViewport?.removeEventListener('resize', measure);
+      stop();
     };
   }, [chartRef, enabled, landscape]);
   return height;

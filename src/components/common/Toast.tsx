@@ -112,7 +112,7 @@ export default function ToastHost() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-8 z-[110] flex flex-col items-center gap-2 px-4 phone:bottom-[calc(env(safe-area-inset-bottom)+16px)]"
+      className="pointer-events-none fixed inset-x-0 bottom-8 z-[110] flex flex-col items-center gap-2 px-4 phone:bottom-[calc(var(--keyboard-inset)+var(--safe-bottom)+16px)] phone:pl-[calc(16px+var(--safe-left))] phone:pr-[calc(16px+var(--safe-right))]"
       style={lift ? { bottom: lift } : undefined}
       data-toast-host
     >

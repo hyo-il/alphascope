@@ -73,7 +73,7 @@ import ScrollTopButton from './components/ui/ScrollTopButton';
  * 폰: 좌우 16 · 위 12 · 최대 폭 600 가운데(아이패드 미니 세로 744 도 폰 모양) · 아래 안전 여백. 패드: 좌우 24.
  */
 // design-lint-ignore: 폰 본문 최대 폭 600 가운데(테마 5-1 — 아이패드 미니 세로 744 에서 카드 한 줄이 너무 넓지 않게)
-const PHONE_BODY = 'mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col overflow-x-auto px-4 pb-[env(safe-area-inset-bottom)] pt-3';
+const PHONE_BODY = 'mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col overflow-x-auto px-4 pt-3';
 const PAD_BODY = 'flex min-h-0 w-full flex-1 flex-col overflow-x-auto px-6';
 
 /**
@@ -620,7 +620,7 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
 
   return (
     <TitleBarSlotContext.Provider value={desk ? titleSlot : null}>
-    <div className="flex h-full flex-col bg-bg-primary">
+    <div className="flex h-full flex-col bg-bg-primary phone:pb-[var(--keyboard-inset)] phone:pl-[var(--safe-left)] phone:pr-[var(--safe-right)]">
       {/* 공통 팝업은 앱 루트에 한 번만 둔다 — 어디서든 스토어로 호출한다 */}
       <ModalHost />
       <ToastHost />
@@ -653,7 +653,8 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
       />
       )}
 
-      <div className="relative flex min-w-0 flex-1 flex-col">
+      {/* 폰 — 아래 여백은 미는 상자 밖에(상자 안 여백은 길게 넘친 화면의 끝에 붙지 않아 마지막 줄이 홈 막대에 걸렸다) */}
+      <div className="relative flex min-w-0 flex-1 flex-col phone:pb-[var(--safe-bottom)]">
         {phone && (
           <MobileTopBar
             heading={pageMeta(view)?.label ?? ''}
@@ -810,9 +811,9 @@ export default function App() {
 
   if (state === 'out') {
     return (
-      <div className="h-full bg-bg-primary">
+      <div className="h-full bg-bg-primary phone:pb-[var(--keyboard-inset)]">
         {notConfigured && (
-          <div className="border-b border-warning/40 bg-warning/10 px-4 py-2 text-center text-xs text-warning">
+          <div className="border-b border-warning/40 bg-warning/10 px-4 py-2 text-center text-xs text-warning phone:pt-[calc(8px+var(--safe-top))]">
             비밀번호가 아직 정해지지 않았습니다 — 서버 설정에서 정합니다
           </div>
         )}

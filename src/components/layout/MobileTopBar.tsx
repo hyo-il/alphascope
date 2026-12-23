@@ -22,7 +22,7 @@ export default function MobileTopBar({
   onWatch: () => void;
 }) {
   return (
-    <header data-testid="top-bar" className="sticky top-0 z-20 shrink-0 overflow-x-clip bg-bg-secondary pt-[env(safe-area-inset-top)]">
+    <header data-testid="top-bar" className="sticky top-0 z-20 shrink-0 overflow-x-clip bg-bg-secondary pt-[var(--safe-top)]">
       <div className="flex h-[52px] items-center gap-1 px-1">
         <IconButton icon={Menu} label="메뉴" onClick={onMenu} />
         <h1 className="flex min-w-0 flex-1 items-baseline gap-1.5 px-1">

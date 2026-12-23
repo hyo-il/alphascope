@@ -18,7 +18,7 @@ export default function VersionMismatchBanner() {
   if (!mismatch) return null;
 
   return (
-    <div className="shrink-0 border-b border-warning/40 bg-warning/10 px-4 py-2 text-xs text-warning">
+    <div data-top-banner className="shrink-0 border-b border-warning/40 bg-warning/10 px-4 py-2 text-xs text-warning phone:pt-[calc(8px+var(--safe-top))]">
       <div className="flex flex-wrap items-center gap-2">
         <WarnIcon />
         <span>

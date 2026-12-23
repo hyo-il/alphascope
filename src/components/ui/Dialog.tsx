@@ -8,6 +8,7 @@ import ScrollTopButton from './ScrollTopButton';
 import { askDiscard } from '../../store/leaveGuard';
 import { useLeaveGuard } from '../../hooks/useLeaveGuard';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
+import { useBackClose } from '../../store/backClose';
 import { DIALOG_SWIPE_CLOSE_PX, PHONE_DIALOG_MAX_H } from './tokens';
 
 /**
@@ -30,7 +31,7 @@ import { DIALOG_SWIPE_CLOSE_PX, PHONE_DIALOG_MAX_H } from './tokens';
  *   × · Esc · 아래 줄 [취소](`DialogCancel`) · 다른 메뉴 · 뒤로 가기에서 「저장하지 않고 닫을까요?」(`store/leaveGuard` 한 곳) ·
  *   바깥 누름은 닫지도 묻지도 않는다. 아래 줄 [취소] 는 `DialogCancel` 을 쓴다(창의 닫기 길 하나 — 직접 `onClose` 를 부르면 묻지 않는다).
  * - **화면 모양**(v2.74.0 · 테마 3-5 · 조건은 `hooks/useLayoutMode` 한 곳 — 1280 이상은 위 모양 그대로):
- *   - 폰 = **아래에서 올라오는 판** — 폭 화면 전체 · 위 모서리만 둥근 12 · 최대 높이 = 보이는 높이 − 64(`100dvh` — 키보드가 올라오면 판도 준다) ·
+ *   - 폰 = **아래에서 올라오는 판** — 폭 화면 전체 · 위 모서리만 둥근 12 · 최대 높이 = 보이는 높이 − 64(키보드가 올라오면 키보드 위 자리로 — `services/visibleViewport.ts`) ·
  *     `size` 는 쓰지 않는다(정해진 높이도 없음 — 내용이 짧으면 판도 짧고, 넘치면 몸만 밀어 봄) · 위 가운데 손잡이 36 × 4 · 머리 52 ·
  *     아래 단추 줄은 판 아래에 붙고 아래 안전 여백만큼 띄움 · 단추 높이 44 · 아래에서 200ms 올라옴(움직임 줄이기면 바로 — `index.css` `.sheet-panel`).
  *     닫힘에 **손잡이 · 머리를 아래로 밀기**가 더해진다(몸에서 시작한 밀기는 몸 스크롤이라 닫지 않는다) — 다른 닫힘과 같은 길(`requestClose`)이라
@@ -241,6 +242,8 @@ export default function Dialog({
   // 다른 메뉴 · 뒤로 가기도 같은 판단(창이 닫히는 길) — 버리면 창을 닫는다
   useLeaveGuard(dirty && onClose != null, { busy, discard: onClose, note: dirtyNote });
   useDialogEsc(closeOnEsc && onClose ? requestClose : null);
+  // 「뒤로」 도 [닫기] 와 같은 길 — 닫을 수 없는 창(저장 중 · 꼭 골라야 함)이면 창이 그대로 있다
+  useBackClose(requestClose);
   const panelRef = useFocusTrap();
   const form = useFormScope();
   const mode = useLayoutMode();
@@ -282,7 +285,7 @@ export default function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         style={{ zIndex: z }}
-        className="fixed inset-0 flex items-end justify-center bg-overlay"
+        className="fixed inset-0 flex items-end justify-center bg-overlay pt-[var(--keyboard-top)] pb-[var(--keyboard-inset)]"
         onPointerDown={(e) => {
           downOnBackdrop.current = e.target === e.currentTarget;
         }}
@@ -303,7 +306,7 @@ export default function Dialog({
             transform: drag ? `translateY(${drag}px)` : undefined,
             transition: drag != null || reducedMotion() ? 'none' : 'transform 200ms ease-out',
           }}
-          className={`sheet-panel relative flex w-full flex-col overflow-hidden rounded-t-xl bg-bg-secondary shadow-2xl outline-none ${PHONE_DIALOG_MAX_H}`}
+          className={`sheet-panel relative flex w-full flex-col overflow-hidden rounded-t-xl bg-bg-secondary shadow-2xl outline-none pl-[var(--safe-left)] pr-[var(--safe-right)] ${footer == null ? 'pb-[var(--safe-bottom)]' : ''} ${PHONE_DIALOG_MAX_H}`}
         >
           <SubmitTriedProvider value={form.tried}>
           <DialogCloseContext.Provider value={requestClose}>
@@ -331,7 +334,7 @@ export default function Dialog({
           {/* 규칙 · 계좌 이름처럼 끊을 자리가 없는 긴 낱말은 판 폭에서 끊는다(폰 가로 넘침 0) */}
           <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain wrap-break-word ${bodyClassName}`}>{children}</div>
           {footer != null && (
-            <div data-dialog-foot className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/40 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] [&_button]:h-11">
+            <div data-dialog-foot className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/40 px-4 pt-3 pb-[calc(12px+var(--safe-bottom))] [&_button]:h-11">
               {footer}
             </div>
           )}

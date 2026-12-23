@@ -1,3 +1,4 @@
+import { safeInsets } from '../../services/visibleViewport';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { ICON_XL } from './icon';
@@ -69,13 +70,8 @@ export default function ScrollTopButton({
     let left = r.right - EDGE - SIZE;
     let top = r.bottom - EDGE - SIZE;
     if (phone) {
-      // 아래 안전 여백(홈 막대) 위 16 — env() 는 JS 에서 못 읽어 아래 칸 하나로 잰다
-      const probe = document.createElement('div');
-      probe.style.cssText = 'position:fixed;height:env(safe-area-inset-bottom,0px);visibility:hidden';
-      document.body.appendChild(probe);
-      const safe = probe.getBoundingClientRect().height;
-      probe.remove();
-      top = Math.min(top, window.innerHeight - safe - EDGE - SIZE);
+      // 아래 안전 여백(홈 막대) 위 16
+      top = Math.min(top, window.innerHeight - safeInsets().bottom - EDGE - SIZE);
     }
     // 토스트와 겹치면 토스트 왼쪽으로
     for (const t of document.querySelectorAll<HTMLElement>('[data-toast-host] > *')) {

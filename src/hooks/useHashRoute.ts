@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAppStore, type NavState, type NavSub } from '../store/appStore';
+import { currentAddress, navigate } from '../store/backClose';
 import { guardAddressLeave, runPassing } from '../store/leaveGuard';
 import { normalizeTab, pageMeta, tabFromPath, tabPath, type NavPageId } from '../types/nav';
 
@@ -21,6 +22,8 @@ import { normalizeTab, pageMeta, tabFromPath, tabPath, type NavPageId } from '..
  * - 주소 → 상태: 뒤로·앞으로 가기(popstate·hashchange)면 그 화면으로 간다(기록은 쌓지 않는다 — 위 비교 덕분).
  * - 처음 열기·새로고침: 주소의 화면으로 연다. 없앤 주소면 `LEGACY_ROUTES` 의 새 자리, 없거나 모르는 값이면 **고른 홈 화면**(`goHome`)으로 열고
  *   `replaceState` 로 주소만 고친다(홈 설정을 받는 중이면 받은 뒤에 — 그동안 App 이 로딩 표시). `#/home` 은 언제나 종목 탐색이다.
+ *
+ * - 기록은 `store/backClose` 의 `navigate` 로만 쓴다 — 열린 창이 쌓은 칸(「뒤로」 = 창 닫기)과 섞이지 않게.
  *
  * 로그인한 상태(`AppBody`)에서만 쓴다 — 로그인 화면에서는 주소를 건드리지 않는다.
  */
@@ -55,12 +58,12 @@ function goLegacy(target: LegacyTarget): void {
   if ('goHome' in target) {
     store.goHome({ replace: true });
     // 홈 설정을 받는 중이면 주소를 아직 쓰지 않는다 — 받으면 구독이 고른 화면 주소로 replaceState 한다(처음 열기와 같다)
-    if (!useAppStore.getState().homePending) history.replaceState(null, '', hashFor(useAppStore.getState().nav));
+    if (!useAppStore.getState().homePending) navigate(hashFor(useAppStore.getState().nav), true);
     return;
   }
   if (target.chartAi) store.openChartAi();
   else store.setPage(target.page, target.sub);
-  history.replaceState(null, '', hashFor(useAppStore.getState().nav));
+  navigate(hashFor(useAppStore.getState().nav), true);
 }
 
 function hashFor(nav: Pick<NavState, 'page' | 'sub'>): string {
@@ -88,12 +91,12 @@ export function useHashRoute(): void {
       setPage(initial.page, initial.sub);
       // 탭이 없거나 모르는 조각이었으면 주소도 정리한다 (기록은 쌓지 않는다)
       const clean = hashFor(initial);
-      if (window.location.hash !== clean) history.replaceState(null, '', clean);
+      if (window.location.hash !== clean) navigate(clean, true);
     } else {
       useAppStore.getState().goHome({ replace: true });
       // 홈 설정을 받는 중이면 주소를 아직 쓰지 않는다 — 받으면 아래 구독이 고른 화면 주소로 replaceState 한다.
       // (먼저 `#/home` 을 써 두면 다시 마운트될 때(개발 StrictMode) 그 주소를 「주소 있는 열기」 로 읽어 홈 이동이 지워진다)
-      if (!useAppStore.getState().homePending) history.replaceState(null, '', hashFor(useAppStore.getState().nav));
+      if (!useAppStore.getState().homePending) navigate(hashFor(useAppStore.getState().nav), true);
     }
 
     // 주소에서 온 이동 중인지 — 그때 생기는 주소 정리(#/swing → #/swing/list)는 기록을 쌓지 않는다
@@ -103,17 +106,17 @@ export function useHashRoute(): void {
     const unsubscribe = useAppStore.subscribe((state, prev) => {
       if (state.nav === prev.nav) return;
       const target = hashFor(state.nav);
-      if (window.location.hash === target) return;
+      if (currentAddress() === target) return;
       if (fromAddress || state.nav.replace) {
-        history.replaceState(null, '', target);
+        navigate(target, true);
         return;
       }
       // 대메뉴를 눌러 지나간 첫 화면에서 같은 대메뉴의 다른 소메뉴로 가면 그 칸을 덮어쓴다(지나가는 자리라 기록에 남기지 않는다)
       // (같은 화면 안 탭 이동은 덮어쓰지 않는다 — 탭은 한 칸씩 쌓여 뒤로 가기로 돌아가야 한다)
       const passing =
         prev.nav.viaGroup && !state.nav.viaGroup && prev.nav.group === state.nav.group && prev.nav.page !== state.nav.page;
-      if (passing) history.replaceState(null, '', target);
-      else history.pushState(null, '', target);
+      if (passing) navigate(target, true);
+      else navigate(target, false);
     });
 
     // 3) 주소 → 상태 (뒤로·앞으로 가기, 주소창 직접 수정)
@@ -127,7 +130,7 @@ export function useHashRoute(): void {
         const target = window.location.hash;
         const here = hashFor(now);
         const go = guardAddressLeave(
-          () => history.pushState(null, '', here),
+          () => navigate(here, false),
           () => {
             window.location.hash = target;
           },
@@ -166,7 +169,7 @@ export function useHashRoute(): void {
       }
       // 주소창에 탭 없이 친 경우(#/swing) 등 — 화면은 그대로 두고 주소만 맞춘다
       const clean = hashFor(useAppStore.getState().nav);
-      if (window.location.hash !== clean) history.replaceState(null, '', clean);
+      if (window.location.hash !== clean) navigate(clean, true);
     };
     window.addEventListener('popstate', onAddress);
     window.addEventListener('hashchange', onAddress);

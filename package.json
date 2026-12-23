@@ -92,7 +92,8 @@
     "dragreorder:test": "tsx scripts/dragReorderSelfTest.ts",
     "zerotone:test": "tsx scripts/zeroToneSelfTest.ts",
     "popupscroll:test": "tsx scripts/popupScrollUiSelfTest.ts",
-    "phonewidth:test": "tsx scripts/phoneWidthSelfTest.ts"
+    "phonewidth:test": "tsx scripts/phoneWidthSelfTest.ts",
+    "phoneshell:test": "tsx scripts/phoneShellSelfTest.ts"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-kr": "^5.3.0",

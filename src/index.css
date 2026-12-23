@@ -225,6 +225,27 @@
     user-select: none;
   }
 }
+/*
+ * 안전 영역 · 키보드(v2.95.0 · 공통 화면 부품 0절) — 노치 · 홈 막대 · 둥근 모서리를 비키는 여백 이름은 **여기 한 곳**. 화면 코드는 `env()` 를 직접 쓰지 않는다.
+ * `--keyboard-*` 는 `services/visibleViewport.ts` 가 폰에서 키보드가 올라온 동안만 채운다. 그동안 홈 막대는 키보드 뒤라 아래 여백 0 · 창 위 틈도 줄인다.
+ */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --keyboard-top: 0px;
+  --keyboard-inset: 0px;
+  --dialog-gap: 64px;
+}
+:root[data-keyboard] {
+  --safe-bottom: 0px;
+  --dialog-gap: 8px;
+}
+/* 위 안내 띠가 있으면 위 여백은 띠가 갖는다(바로 아래 앱 틀은 0) */
+[data-top-banner] + * {
+  --safe-top: 0px;
+}
 :root {
   --layout-mode: desk;
   @variant phone {

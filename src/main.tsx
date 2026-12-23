@@ -4,6 +4,7 @@ import App from './App';
 import TooltipHost from './components/ui/Tooltip';
 import { AUTH_REQUIRED_EVENT } from './hooks/useAuth';
 import { clearRemovedStorage } from './services/removedStorage';
+import { watchVisibleViewport } from './services/visibleViewport';
 import './index.css';
 
 /*
@@ -36,6 +37,8 @@ window.fetch = async (...args: Parameters<typeof fetch>) => {
 
 // 지운 기능의 기기 저장값을 한 번 지운다(목록의 키만 — `services/removedStorage.ts`)
 clearRemovedStorage();
+// 폰 키보드가 입력 칸을 가리지 않게(보이는 높이 — `services/visibleViewport.ts`)
+watchVisibleViewport();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

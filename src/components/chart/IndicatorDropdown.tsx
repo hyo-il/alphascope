@@ -1,3 +1,4 @@
+import { useBackClose } from '../../store/backClose';
 import { ICON_SM } from '../ui/icon';
 import { BUTTON_H, TOUCH_HIT, TOUCH_LIST_ROW } from '../ui/tokens';
 import Popover from '../ui/Popover';
@@ -32,6 +33,8 @@ export default function IndicatorDropdown({ toggles, onChange, loading, floating
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
+  // 떠 있는 목록(`Popover`)은 그 부품이 맡는다
+  useBackClose(open && !floating ? () => setOpen(false) : null);
   // 바깥 클릭·Esc 로 닫는다.
   useEffect(() => {
     if (!open || floating) return;

@@ -1,3 +1,4 @@
+import { useBackClose } from '../../store/backClose';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import Dialog from '../ui/Dialog';
@@ -42,6 +43,8 @@ export default function HeatmapViewMenu({ mode = 'desk', top, onTopChange, secto
   const [notice, setNotice] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
+  // 폰 아래 판은 공용 창이 맡는다
+  useBackClose(open && mode !== 'phone' ? () => setOpen(false) : null);
   useEffect(() => {
     // 폰 아래 판은 공용 창이 닫기(× · 덮개 · Esc · 아래로 밀기)를 맡는다
     if (!open || mode === 'phone') return;

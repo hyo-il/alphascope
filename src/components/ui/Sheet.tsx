@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import IconButton from './IconButton';
 import { useDialogEsc, useFocusTrap } from './Dialog';
+import { useBackClose } from '../../store/backClose';
 import ScrollTopButton from './ScrollTopButton';
 
 /** 판이 미끄러지는 시간(ms) — `index.css` 의 `.sheet-panel` 움직임과 같은 값 */
@@ -15,7 +16,8 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
  * 옆 판 하나(v2.73.0 · 테마 3-2 · 3-3) — 폰 메뉴 서랍(왼쪽) · 관심 목록 판(오른쪽) · 패드 덮개 메뉴(왼쪽)가 함께 쓴다.
  *
  * - 화면 끝(`side`)에서 나와 본문 **위에 덮는다**(본문을 밀지 않음) · 뒤는 `bg-overlay` 덮개.
- * - 닫힘: 덮개 누름 · [닫기] · Esc(맨 위 창 · 판 하나만 — `Dialog` 와 같은 순서) · 나온 쪽으로 밀기. 고른 뒤 닫는 것은 쓰는 쪽이.
+ * - 안전 영역: 위 · 아래 · 판이 붙은 쪽 옆 여백을 판이 갖는다(폭은 여백만큼 더 넓게 — `phone:box-content`).
+ * - 닫힘: 덮개 누름 · [닫기] · 「뒤로」(`store/backClose`) · Esc(맨 위 창 · 판 하나만 — `Dialog` 와 같은 순서) · 나온 쪽으로 밀기. 고른 뒤 닫는 것은 쓰는 쪽이.
  * - 초점: 열면 [닫기](`data-sheet-close` — 머리를 직접 그리면 그 단추에 붙인다)로 가고 판 안에 갇힘 · 닫으면 연 단추로 돌아감(`Dialog` 의 초점 가두기 그대로).
  * - 움직임 200ms(`index.css` `.sheet-panel`) · 움직임 줄이기면 바로.
  * - 머리: `heading` 을 주면 높이 52 · 제목 + [닫기]. 직접 그리려면 `header`(그 안에 `data-sheet-close` 단추).
@@ -98,6 +100,7 @@ function SheetPanel({
 }) {
   const panelRef = useFocusTrap();
   useDialogEsc(open ? onClose : null);
+  useBackClose(open ? onClose : null);
   // 열면 초점은 [닫기] — 초점 가두기(위 줄)가 먼저 첫 요소로 보낸 뒤 옮긴다.
   // 손으로 누르지 않은 초점이라 초점 표시(앱 툴팁 「닫기」 가 탭 줄을 가렸다)는 켜지 않는다
   useEffect(() => {
@@ -138,7 +141,7 @@ function SheetPanel({
           if (Math.abs(dx) < SWIPE_CLOSE_PX || Math.abs(dx) < Math.abs(dy)) return;
           if ((side === 'left' && dx < 0) || (side === 'right' && dx > 0)) onClose();
         }}
-        className={`sheet-panel absolute inset-y-0 ${side === 'left' ? 'left-0' : 'right-0'} flex flex-col bg-bg-secondary pt-[env(safe-area-inset-top)] shadow-2xl outline-none ${widthClass}`}
+        className={`sheet-panel absolute inset-y-0 ${side === 'left' ? 'left-0 phone:pl-[var(--safe-left)]' : 'right-0 phone:pr-[var(--safe-right)]'} flex flex-col bg-bg-secondary pt-[var(--safe-top)] pb-[var(--safe-bottom)] shadow-2xl outline-none phone:box-content ${widthClass}`}
       >
         {header ?? (
           <div className="flex h-[52px] shrink-0 items-center gap-2 pl-4 pr-2">
@@ -147,7 +150,7 @@ function SheetPanel({
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-        {footer != null && <div className="shrink-0 pb-[env(safe-area-inset-bottom)]">{footer}</div>}
+        {footer != null && <div className="shrink-0">{footer}</div>}
         {scrollTopButton && <ScrollTopButton scope={panelRef} container={panelRef} />}
       </div>
     </div>

@@ -48,7 +48,7 @@ export default function SyncIndicator() {
     return (
       <div
         role="status"
-        className={`pointer-events-none fixed bottom-3 ${left} z-40 rounded-xl bg-bg-secondary px-2 py-1 text-caption text-text-muted`}
+        className={`pointer-events-none fixed bottom-3 ${left} z-40 phone:mb-[var(--safe-bottom)] phone:ml-[var(--safe-left)] rounded-xl bg-bg-secondary px-2 py-1 text-caption text-text-muted`}
       >
         관심 목록 저장 중…
       </div>
@@ -60,7 +60,7 @@ export default function SyncIndicator() {
     // 저장 실패 · 대기 — 테마 10절 틀 4 「연결 끊김」 과 같은 모양 값(바탕 bg-tertiary · 앞 「!」 · 글 14 · 빨강 · 주황 없음 — R2) · 자리는 그대로(왼쪽 아래)
     <div
       role="status"
-      className={`fixed bottom-3 ${left} z-40 flex max-w-[320px] items-start gap-2 rounded-md bg-bg-tertiary px-2.5 py-1.5 text-xs leading-snug text-text-primary`}
+      className={`fixed bottom-3 ${left} z-40 phone:mb-[var(--safe-bottom)] phone:ml-[var(--safe-left)] flex max-w-[320px] items-start gap-2 rounded-md bg-bg-tertiary px-2.5 py-1.5 text-xs leading-snug text-text-primary`}
     >
       <AlertMark className="mt-px" />
       <div className="min-w-0">

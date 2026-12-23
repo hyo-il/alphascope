@@ -168,7 +168,7 @@ export const HEATMAP_SECTOR_PAD_Y = 4;
  * 폰 종목 지도 높이(v2.74.0 · 사용자 결정 5) = (보이는 높이 − 위쪽 막대 52 − 시황 띠 40 − 위 안전 여백) × 0.6 · 최소 320.
  * 업종 칸은 지도 아래(본문과 함께 밀어 봄).
  */
-export const HEATMAP_PHONE_MAP_H = 'h-[max(320px,calc((100dvh-92px-env(safe-area-inset-top))*0.6))]';
+export const HEATMAP_PHONE_MAP_H = 'h-[max(320px,calc((100dvh-92px-var(--safe-top))*0.6))]';
 /**
  * 패드 종목 지도 높이(v2.86.0 · 점검 97) = (보이는 높이 − 시황 띠 40) × 0.65 · 최소 360.
  * 업종 칸(섹터 강세 순위)은 지도 아래 폭 전체(본문과 함께 밀어 봄) — 옆 `w-72` 고정 칸이 지도 폭을 차지하지 않게.
@@ -203,10 +203,10 @@ export const TOOLTIP_EDGE = 8;
 export const TOOLTIP_BOX = 'fixed z-[120] w-max rounded-lg border border-border bg-bg-elevated px-2.5 py-1.5 text-xs leading-relaxed whitespace-pre-line text-text-primary shadow-lg';
 
 /**
- * 폰 창(아래에서 올라오는 판 · v2.74.0 · 테마 3-5 — `ui/Dialog`) — 최대 높이 = 보이는 높이 − 64(`100dvh` — 키보드가 올라오면 판도 준다).
+ * 폰 창(아래에서 올라오는 판 · v2.74.0 · 테마 3-5 — `ui/Dialog`) — 최대 높이 = 보이는 높이 − 64(키보드가 올라온 동안은 키보드 위 자리 − 8 — `--dialog-gap` · `services/visibleViewport.ts`).
  * 손잡이 · 머리를 `DIALOG_SWIPE_CLOSE_PX` 넘게 아래로 밀면 닫는다(그보다 짧으면 제자리).
  */
-export const PHONE_DIALOG_MAX_H = 'max-h-[calc(100dvh-64px)]';
+export const PHONE_DIALOG_MAX_H = 'max-h-[calc(100%-var(--dialog-gap))]';
 export const DIALOG_SWIPE_CLOSE_PX = 80;
 
 /**
