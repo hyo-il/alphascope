@@ -485,7 +485,8 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
 
 // E5 훅
 {
-  const r = spawnSync(process.execPath, [cli, 'scripts/hooksSelfTest.ts'], { cwd: root, encoding: 'utf8', env: process.env, timeout: 60_000 });
+  // 한도 180초 — 혼자면 30초 안팎이지만 빌드 · 다른 시험과 함께 돌면 69초까지 걸려 60초에서 중간에 잘렸다(v2.95.1)
+  const r = spawnSync(process.execPath, [cli, 'scripts/hooksSelfTest.ts'], { cwd: root, encoding: 'utf8', env: process.env, timeout: 180_000 });
   const blocked = (r.stdout.match(/^PASS {2}\[C-훅\] 막음/gm) ?? []).length;
   const allowed = (r.stdout.match(/^PASS {2}\[C-훅\] 통과/gm) ?? []).length;
   check(`[v2.83.0-E5] 훅 — 막을 명령 ${blocked}개 종료 2 · 막지 않을 명령 ${allowed}개 통과(hooks:test)`, r.status === 0 && blocked >= 5 && allowed >= 5, r.stdout.slice(-600));
