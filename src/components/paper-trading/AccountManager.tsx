@@ -1,6 +1,7 @@
 import Select from '../ui/Select';
 import Button from '../ui/Button';
 import InfoTip from '../ui/InfoTip';
+import { TOUCH_WRAP_GAP } from '../ui/tokens';
 import TrashIcon from '../common/TrashIcon';
 import { useState } from 'react';
 import type { PaperAccount } from '../../types/paper';
@@ -105,7 +106,7 @@ export default function AccountManager({
         </InfoTip>
       )}
 
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className={`ml-auto flex items-center gap-1.5 phone:flex-wrap phone:justify-end ${TOUCH_WRAP_GAP}`}>
         <Button variant="secondary" size="sm"
           onClick={() => setCreating((v) => !v)}>
           + 새 계좌

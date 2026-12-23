@@ -169,7 +169,7 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
 
   /** 이번 주 요약 한 줄(월 ~ 일) */
   const summary = (
-        <p className="rounded-xl bg-bg-secondary px-3 py-2 text-caption text-text-secondary">
+        <p className="rounded-xl bg-bg-secondary px-3 py-2 text-caption text-text-secondary phone:wrap-break-word">
           <span className="text-text-muted">이번 주({shortDate(weekStart)}~{shortDate(weekEnd)}) · </span>
           {firstLoad ? (
             <>
@@ -254,7 +254,7 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
         <div className="space-y-3">
           <PageTitle className="text-base font-semibold text-text-primary">증시 일정</PageTitle>
           {/* 주 이동 줄 — [이전 주] 「2026년 11월 4주」(날짜 고르기) [다음 주] · [오늘] */}
-          <div data-testid="phone-week-nav" className="flex items-center gap-3">
+          <div data-testid="phone-week-nav" className="flex items-center gap-3 phone:max-[359px]:gap-1">
             <IconButton icon={ChevronLeft} label="이전 주" onClick={() => pick(addDays(selected, -7))} />
             <Button variant="secondary" size="sm"
               ref={titleRef}

@@ -241,8 +241,8 @@ export default function AutoTradeWizard({
                           checked={existingId === a.account.id}
                           onChange={() => setExistingId(a.account.id)}
                         />
-                        <span className="text-text-primary">{a.account.name}</span>
-                        <span className="text-text-muted">
+                        <span className="text-text-primary phone:min-w-0 phone:wrap-anywhere">{a.account.name}</span>
+                        <span className="text-text-muted phone:min-w-0 phone:wrap-anywhere">
                           {st?.enabled ? `자동매매 켜짐 · 규칙 「${ruleName(st.ruleId) ?? '—'}」` : '자동매매 꺼짐'}
                         </span>
                       </label>

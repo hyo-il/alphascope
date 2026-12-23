@@ -112,7 +112,7 @@ export default function ApplyRuleButton({ options, rules }: { options: BacktestC
               />
             </div>
           )}
-          <p className="mb-3 text-caption text-text-secondary">규칙 「{condition.ruleName}」</p>
+          <p className="mb-3 text-caption text-text-secondary phone:wrap-anywhere">규칙 「{condition.ruleName}」</p>
           {!current ? (
             <p className="text-caption text-warning">이 규칙은 시험한 뒤 지워져 계좌에 넣을 수 없습니다. 「퀀트 &gt; 매매 규칙」 에서 다시 만드세요.</p>
           ) : loading && !accounts.length ? (

@@ -103,7 +103,7 @@ export default function TradeHistory({ trades, cashFlows, currency, orders, onCh
         </section>
       )}
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 phone:flex-wrap">
         {FILTERS.map((f) => (
           <Chip key={f.id} size="sm" selected={filter === f.id} onClick={() => setFilter(f.id)}>
             {f.label}

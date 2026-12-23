@@ -42,7 +42,7 @@ export default function ConditionCard({
     <Panel pad="sm" className="mx-3 my-2 space-y-2 phone:mx-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="shrink-0 text-xs font-semibold text-text-primary">지금 조건</p>
-        <p className="min-w-0 text-caption text-text-secondary">
+        <p className="min-w-0 text-caption text-text-secondary phone:wrap-anywhere">
           {rule ? (
             <>
               규칙 「{rule.name}」 · <span className="font-medium text-text-primary">{ruleSafetyText(rule)}</span>
@@ -66,7 +66,7 @@ export default function ConditionCard({
         </p>
       )}
       {open && (
-        <dl id={`condition-card-${s.accountId}`} className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-caption">
+        <dl id={`condition-card-${s.accountId}`} className="phone:wrap-anywhere grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-caption">
           <Line label="매매 규칙">{rule ? `「${rule.name}」` : '없음'}</Line>
           <Line label="매수 조건">{rule ? ruleBuyText(rule) : '—'}</Line>
           <Line label="매도 조건">{rule ? ruleSellText(rule) : '—'}</Line>

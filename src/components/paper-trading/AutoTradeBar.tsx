@@ -139,7 +139,7 @@ export default function AutoTradeBar({ accountId }: { accountId: number | null }
           {on ? '켜짐' : '꺼짐'}
         </span>
 
-        <span className="rounded-lg bg-bg-tertiary/40 px-1.5 py-0.5 text-caption text-text-secondary">
+        <span className="rounded-lg bg-bg-tertiary/40 px-1.5 py-0.5 text-caption text-text-secondary phone:min-w-0 phone:wrap-anywhere">
           {rule ? `규칙 「${rule.name}」` : rules ? '매매 규칙 없음' : '…'}
         </span>
 

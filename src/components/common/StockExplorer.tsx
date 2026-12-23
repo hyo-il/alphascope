@@ -289,7 +289,7 @@ function SymbolGrid({
                   }`
             }
           >
-            <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="flex min-w-0 items-baseline gap-1.5 phone:max-w-full">
               <span className="truncate text-sm font-semibold text-text-primary">
                 {nameOf(symbol) || symbol}
               </span>

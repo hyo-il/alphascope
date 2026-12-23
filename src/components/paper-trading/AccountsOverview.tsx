@@ -225,7 +225,7 @@ export default function AccountsOverview({
                 onOpen={() => onOpen(item.account.id)}
                 after={
                   <div className="mt-2 flex items-center justify-between gap-3">
-                    <span className="min-w-0 break-keep text-caption text-text-secondary">{rule != null ? `규칙 「${rule}」` : ''}</span>
+                    <span className="min-w-0 break-keep text-caption text-text-secondary phone:wrap-anywhere">{rule != null ? `규칙 「${rule}」` : ''}</span>
                     <span className="flex shrink-0 items-center gap-3">
                       <Button variant="secondary" size="sm" busy={busy} disabled={busy || !strategy} onClick={() => void toggle(item, !on)}>
                         {busy ? (on ? '끄는 중…' : '켜는 중…') : on ? '끄기' : '켜기'}
@@ -243,7 +243,7 @@ export default function AccountsOverview({
                 <DataCardRow
                   left={
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="min-w-0 break-keep text-sm font-semibold text-text-primary">{item.account.name}</span>
+                      <span className="min-w-0 break-keep text-sm font-semibold text-text-primary phone:wrap-anywhere">{item.account.name}</span>
                       {item.account.id === selectedId && (
                         <span className="shrink-0 rounded bg-bg-tertiary px-1.5 py-0.5 text-caption font-medium text-text-secondary">현재 계좌</span>
                       )}
@@ -282,7 +282,7 @@ export default function AccountsOverview({
                   }
                 />
                 {item.error && <p className="text-caption text-text-secondary">{item.error}</p>}
-                {view.reason && <p className="text-caption text-text-secondary">{view.reason}</p>}
+                {view.reason && <p className="text-caption text-text-secondary phone:wrap-break-word">{view.reason}</p>}
               </DataCard>
             );
           })}
@@ -486,7 +486,7 @@ export default function AccountsOverview({
                 덮어쓰면 카드를 보려고 마우스를 올리는 순간 상태 표시가 사라진다.
                 hover 는 배경으로만 알린다.
               */
-              className={`relative rounded-lg bg-bg-secondary p-3 text-left transition-colors hover:bg-bg-tertiary/40 ${BORDER[view.state]} ${
+              className={`relative rounded-lg bg-bg-secondary p-3 text-left phone:min-w-0 transition-colors hover:bg-bg-tertiary/40 ${BORDER[view.state]} ${
                 list.length > 1 ? 'cursor-grab active:cursor-grabbing' : ''
               }`}
             >
@@ -591,7 +591,7 @@ export default function AccountsOverview({
                 )}
 
                 {strategy && (
-                  <span className="text-caption text-text-muted">
+                  <span className="text-caption text-text-muted phone:min-w-0 phone:wrap-anywhere">
                     규칙 「{ruleName(strategy.ruleId)}」 · 대상 {strategy.symbols.length}종목 ·
                     비중 {strategy.positionSizePercent}%
                   </span>

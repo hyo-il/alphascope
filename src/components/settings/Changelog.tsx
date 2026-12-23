@@ -48,7 +48,7 @@ export default function Changelog() {
       <p className="mb-4 text-caption text-text-muted">최신 버전이 맨 위입니다. 버전을 누르면 바뀐 내용이 펼쳐집니다.</p>
 
       {/* 화면 폭을 꽉 채운다 (사용자 결정). 지난 버전 글은 기록이라 숫자 표기 측정에서 뺀다(data-measure-skip) */}
-      <div data-measure-skip>
+      <div data-measure-skip className="phone:wrap-anywhere">
         {CHANGELOG.map((entry, index) => {
           const more = hasDetail(entry);
           const isOpen = more && open.has(entry.version);

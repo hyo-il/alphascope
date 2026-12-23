@@ -47,7 +47,7 @@ function Stocks({ label, stocks, onOpen, touch = false }: { label: string; stock
   if (!stocks.length) return null;
   const line = (
     <LabeledLine label={label}>
-      <span className={`inline-flex flex-wrap gap-x-3 ${touch ? 'gap-y-6' : 'gap-y-1'}`} data-brief-stocks={label}>
+      <span className={`inline-flex flex-wrap gap-x-3 phone:max-w-full ${touch ? 'gap-y-6' : 'gap-y-1'}`} data-brief-stocks={label}>
         {stocks.map((st) => (
           <SymbolChartLink key={st.symbol} symbol={st.symbol} name={st.name} onOpen={onOpen} />
         ))}

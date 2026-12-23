@@ -653,7 +653,7 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
         <span className="text-caption text-warning">칸 크기는 시가총액의 제곱근에 비례합니다(크기 차이를 줄인 보기)</span>
       )}
       {/* 읽는 법 — 화면 폭과 상관없이 정보 아이콘(문구는 그대로, 키보드 포커스로도 열린다) */}
-      <span className="ml-auto flex items-center gap-1 text-caption text-text-muted">
+      <span className="ml-auto flex items-center gap-1 text-caption text-text-muted phone:pr-4">
         읽는 법
         <InfoTip label="지도 읽는 법">{guide}</InfoTip>
       </span>

@@ -255,7 +255,7 @@ export default function BacktestView() {
             </Button>
             {!running && firstError && <span className="min-w-0 text-caption text-text-muted">{firstError}</span>}
             {!running && !firstError && (
-              <span className="min-w-0 text-caption text-text-muted">
+              <span className="min-w-0 text-caption text-text-muted phone:wrap-anywhere">
                 {draft.symbols.length}종목 · {input.conditions.length > 1 ? `방법 ${input.conditions.length}개 비교` : `규칙 「${ruleNameOf(input.conditions[0].ruleId)}」`} · 기간 {draft.years}년
               </span>
             )}

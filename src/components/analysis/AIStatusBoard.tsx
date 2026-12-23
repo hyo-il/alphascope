@@ -85,7 +85,7 @@ export default function AIStatusBoard({ scheduled }: { scheduled?: ReactNode }) 
                 <li key={strategy.accountId} className="text-caption leading-relaxed">
                   <div className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-medium text-text-primary">{nameOf(strategy.accountId)}</span>
-                    <span className="text-text-secondary">규칙 「{ruleName(strategy.ruleId)}」</span>
+                    <span className="text-text-secondary phone:min-w-0 phone:wrap-anywhere">규칙 「{ruleName(strategy.ruleId)}」</span>
                     <span className={`inline-flex items-center gap-1 ${strategy.enabled ? 'text-bullish' : 'text-text-muted'}`}>
                       <AutoTradeIcon view={view} /> {strategy.enabled ? '켜짐' : '꺼짐'}
                     </span>
