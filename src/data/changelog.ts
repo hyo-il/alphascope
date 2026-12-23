@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.95.1',
+    date: '2026-12-23',
+    title: '휴대폰 관심 목록 관리 창을 한 줄씩',
+    description: '',
+    changes: ['휴대폰 관심 목록 관리 창을 한 줄씩 쌓아 폴더 이름이 다 보이고 누르기 쉽게'],
+  },
+  {
     version: 'v2.95.0',
     date: '2026-12-23',
     title: '휴대폰 「뒤로」 로 창 닫기 · 키보드 · 아이폰 화면 끝',
