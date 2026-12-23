@@ -247,6 +247,20 @@
   }
 }
 
+/*
+ * 폰 — 위아래로 미는 상자는 위아래 손짓만(v2.94.9 · 사용자 결정 2026-12-23 「좌우 흔들림 0」). **여기 한 곳** — 화면마다 쓰지 않는다.
+ * 세로만 스크롤로 정해도 가로가 `auto` 가 되어(CSS 규칙), 1px 이 안 되는 넘침도 아이폰 사파리에서는 손가락을 따라 좌우로 흔들린다.
+ * 넘친 것을 숨기지 않는다(`overflow-x: hidden` 아님) — 손짓만 막고, 넘친 칸은 그 칸을 고친다(`phonewidth:test`).
+ * 두 손가락 확대는 그대로 둔다. 옆으로 미는 상자(`ScrollTable` · `ScrollRow` · 시황 띠)는 그 상자가 자기 손짓을 새로 정하므로 막히지 않는다 —
+ * 세로 스크롤도 맡은 미는 표만 아래에서 뺀다. 차트 · 종목 지도의 손짓은 스스로 받는 것이라 그대로다.
+ */
+@variant phone {
+  :is([data-layout-body], .overflow-y-auto, .overflow-auto):not([data-scroll-table]) {
+    touch-action: pan-y pinch-zoom;
+    overscroll-behavior-x: none;
+  }
+}
+
 html,
 body,
 #root {

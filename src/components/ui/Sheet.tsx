@@ -123,6 +123,8 @@ function SheetPanel({
         data-side={side}
         data-state={state}
         onTouchStart={(e) => {
+          // 이 판에서 연 창(관심 목록 관리 등 — 손짓이 판까지 올라온다) 안을 옆으로 민 것은 판을 닫는 손짓이 아니다
+          if ((e.target as Element).closest('[role="dialog"]') !== e.currentTarget) return;
           const t = e.touches[0];
           touch.current = t ? { x: t.clientX, y: t.clientY } : null;
         }}
