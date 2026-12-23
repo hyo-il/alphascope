@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.94.10',
+    date: '2026-12-23',
+    title: '휴대폰 실시간 순위 미리보기 종목 이름',
+    description: '',
+    changes: ['휴대폰 실시간 순위 미리보기에서 종목 이름이 다 보이게(기간 버튼은 아래 줄로)'],
+  },
+  {
     version: 'v2.94.9',
     date: '2026-12-23',
     title: '휴대폰에서 화면이 좌우로 흔들리지 않게',
