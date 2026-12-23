@@ -26,6 +26,8 @@ import LoadError from '../ui/LoadError';
  *
  * - 화면이 보일 때만 30초마다 다시 받는다(숨은 탭 정지, 돌아오면 즉시 한 번).
  * - 위 = 미리보기(본문 칸 높이의 `PREVIEW_HEIGHT` 40% — 낮은 화면에서는 차트 칸 최소 200px `PREVIEW_CHART_MIN_H` 까지 커짐) · 아래 = 목록(나머지, 자기 칸 안에서 스크롤 — 차트는 위에 그대로).
+ * - **폰**(사용자 결정 2026-12-23): 화면 전체를 위아래로 한 번에 민다 — 위 미리보기(차트 최소 높이 고정) → 목록 전부(안쪽 세로 스크롤 없음) → 고정 문구.
+ *   한 화면 높이에 셋을 나누면 사파리(주소창 · 도구 막대)에서 목록이 0 에 가까워지고 미리보기가 고정 문구 위로 넘쳤다. 패드 · 1280 이상은 위 줄 그대로.
  * - 행에 마우스를 **150ms** 올리면 위 고정 패널에 미리보기. 마우스가 목록을 떠나도 마지막 종목을 둔다(깜빡임 방지).
  *   키보드 ↑↓ 로 옮겨도 바뀌고, Enter·행 클릭·[차트로 열기]는 **미리보기에서 고른 봉 그대로** 메인 차트를 연다.
  * - ⚠️ 보기 전용이다. 순위는 매수 신호가 아니다 — 급등 다음 날 추격은 이 앱의 진단에서 불리했다(하단 고정 문구).
@@ -40,7 +42,9 @@ const PREVIEW_HEIGHT = 'basis-[40%]';
 export default function RankingView({ onOpen }: { onOpen: (symbol: string, timeframe: PreviewTimeframe) => void }) {
   // 열 때마다 한국 시간으로 고른다(08:00 ~ 미국 프리장 시작(서머타임 17:00 · 아니면 18:00) 국내, 그 밖 미국) — 직접 바꾸면 이 화면에 있는 동안만 유지
   /** 폰 · 패드(v2.85.0 · 점검 90 · 98): 고르기 줄이 꺾일 때 줄 사이 24 · 표 줄 44 — 누르는 칸(44)이 위아래로 겹치지 않게. 1280 은 그대로 */
-  const touch = useLayoutMode() !== 'desk';
+  const mode = useLayoutMode();
+  const touch = mode !== 'desk';
+  const phone = mode === 'phone';
   const touchScreen = useTouchScreen();
   const [market, setMarket] = useState<LiveRankingMarket>(() => marketByKstTime());
   const [kind, setKind] = useState<LiveRankingKind>('amount');
@@ -141,7 +145,7 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
   const valueLabel = kind === 'volume' ? '거래량' : '거래대금';
 
   return (
-    <div className={`flex h-full flex-col ${PANEL_PAD}`}>
+    <div className={`flex h-full flex-col ${phone ? 'overflow-y-auto ' : ''}${PANEL_PAD}`}>
       {/* 제목 줄 / 고르기 줄을 나눈다 (디자인 규칙 7) */}
       <PageTitle className="shrink-0 pb-2 text-base font-semibold text-text-primary">실시간 순위</PageTitle>
       <header className={`mb-2 flex shrink-0 flex-wrap items-center ${touch ? 'gap-x-2 gap-y-6' : 'gap-2'}`}>
@@ -175,24 +179,24 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
         </LoadError>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className={phone ? 'flex shrink-0 flex-col gap-2' : 'flex min-h-0 flex-1 flex-col gap-2'}>
         {/*
           위 = 미리보기(머리 · 범례 · 차트 · 아래 안내 통째로) — 목록을 스크롤해도 그대로.
           높이 = 40% 와 「차트 칸 최소 높이(PREVIEW_CHART_MIN_H) + 머리 · 범례 · 안내」 중 큰 쪽 — min-h-0 을 두지 않아야 안쪽 최소 높이가 올라온다
         */}
-        <div className={`flex min-w-0 shrink-0 grow-0 ${PREVIEW_HEIGHT}`}>
+        <div className={phone ? 'flex min-w-0 shrink-0' : `flex min-w-0 shrink-0 grow-0 ${PREVIEW_HEIGHT}`}>
           <div className="flex w-full flex-col">
             <RankingPreview row={preview} pending={!data && !error} timeframe={previewTf} onTimeframeChange={setPreviewTf} />
           </div>
         </div>
 
-        {/* 아래 = 목록(나머지 높이) */}
+        {/* 아래 = 목록(나머지 높이 · 폰은 줄 수만큼) */}
         <ScrollTable pin={3}
           ref={listRef}
           tabIndex={0}
           onKeyDown={onKeyDown}
           onMouseLeave={leave}
-          className="min-h-0 min-w-0 flex-1 basis-0 overflow-y-auto rounded-xl bg-bg-secondary outline-none focus-visible:ring-1 focus-visible:ring-accent"
+          className={`${phone ? 'min-w-0 shrink-0' : 'min-h-0 min-w-0 flex-1 basis-0 overflow-y-auto'} rounded-xl bg-bg-secondary outline-none focus-visible:ring-1 focus-visible:ring-accent`}
           aria-label="순위 목록 — ↑↓ 로 옮기고 Enter 로 차트 열기"
         >
           <table className="w-full text-xs">
@@ -276,7 +280,8 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
           {data && data.rows.length > FIRST_PAGE && (
             <Button variant="secondary" size="sm"
               onClick={() => setShowAll((v) => !v)}
-              className={touch ? 'mt-2 w-full' : 'w-full'}>
+              // 폰 아래 8: 누르는 칸 44 가 목록 상자 밖으로 나가면 상자가 안에서 8px 밀려, 목록 위에서 민 손짓이 화면으로 가지 않는다
+              className={phone ? 'my-2 w-full' : touch ? 'mt-2 w-full' : 'w-full'}>
               {showAll ? '50위까지만 보기' : `더 보기 (+${data.rows.length - FIRST_PAGE})`}
             </Button>
           )}

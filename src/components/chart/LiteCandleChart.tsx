@@ -72,6 +72,7 @@ export default function LiteCandleChart({
   onReachStart,
   livePrice,
   touchLabels = false,
+  pageScroll = false,
 }: {
   candles: Candle[];
   barSpacing?: number;
@@ -87,6 +88,8 @@ export default function LiteCandleChart({
   livePrice?: number | null;
   /** 폰 · 패드 — 십자선 시각 앱 형식 · 십자선 가격 칸은 왼쪽(위 머리글) */
   touchLabels?: boolean;
+  /** 폰 — 차트 위에서 위아래로 밀면 차트가 아니라 화면이 밀린다(옆으로 밀기 = 차트 이동은 그대로) */
+  pageScroll?: boolean;
 }) {
   /** 왼쪽 십자선 가격 칸(touchLabels) — 십자선이 가격 칸(위 칸) 안에 있을 때만 */
   const [cross, setCross] = useState<{ y: number; text: string } | null>(null);
@@ -184,6 +187,11 @@ export default function LiteCandleChart({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- barSpacing 은 처음 값만 쓴다
   }, [intraday, touchLabels]);
+
+  // 위아래 손짓을 화면에 넘길지 — 차트를 다시 만들지 않고 옵션만(위에서 새로 만들었으면 그 차트에 다시)
+  useEffect(() => {
+    chartRef.current?.applyOptions({ handleScroll: { vertTouchDrag: !pageScroll } });
+  }, [pageScroll, intraday, touchLabels]);
 
   // 데이터 갱신
   // 가격 자릿수는 통화로 — 원화는 소수점 없이

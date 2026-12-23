@@ -285,11 +285,12 @@ export default function RankingPreview({
       {/* 폰: 실적 글(「미국 날짜」 [ⓘ] 이 누르는 칸 44)과 위 봉 단추 줄 사이 24 */}
       <header className={`flex shrink-0 items-center gap-2 px-3 ${EDGE_Y.both}${phone ? ' flex-wrap gap-y-6' : ''}`}>
         {row ? (
-          <div className="min-w-0 flex-1">
-            <StockName symbol={row.symbol} name={row.name ?? undefined} className="text-sm font-semibold text-text-primary" />
+          // 폰: 이 칸은 가격 한 낱말보다 좁아지지 않는다(좁으면 봉 단추가 다음 줄로) — 이름은 폭 계산에서 0 으로 두고 남는 폭에서 말줄임
+          <div className={phone ? 'min-w-min flex-1' : 'min-w-0 flex-1'}>
+            <StockName symbol={row.symbol} name={row.name ?? undefined} className={`text-sm font-semibold text-text-primary${phone ? ' w-0 min-w-full' : ''}`} />
             <p className="text-xs tabular-nums">
-              <span className="text-text-primary">{price != null ? formatPrice(price, row.currency) : '—'}</span>{' '}
-              {changeRate != null && <span className={changeColor(changeRate)}>{formatPercent(changeRate)}</span>}
+              <span className="text-text-primary phone:whitespace-nowrap">{price != null ? formatPrice(price, row.currency) : '—'}</span>{' '}
+              {changeRate != null && <span className={`${changeColor(changeRate)} phone:whitespace-nowrap`}>{formatPercent(changeRate)}</span>}
             </p>
             {!phone && <EarningsLine info={earnings} symbol={row.symbol} />}
           </div>
@@ -299,6 +300,8 @@ export default function RankingPreview({
               <>
                 <InlineSpinner /> 순위를 불러오는 중…
               </>
+            ) : touchScreen ? (
+              '목록의 종목을 누르면 차트가 열립니다.'
             ) : (
               '목록의 종목에 마우스를 올리면 여기 차트가 보입니다.'
             )}
@@ -330,6 +333,7 @@ export default function RankingPreview({
             onReachStart={loadOlder}
             livePrice={shown.key === key ? live?.close : null}
             touchLabels={mode !== 'desk'}
+            pageScroll={phone}
           />
         </div>
         {loadingOlder && (
