@@ -1974,8 +1974,11 @@ export function measure() {
     // v2.88.0 — 창 · 옆 판(`aria-modal`)이 떠 있으면 그 밖의 요소는 덮개 아래라 손가락이 닿지 않는다(덮개가 누름을 받음) — 세지 않는다.
     // 덮개 위에 따로 뜬 것(날짜 고르기 팝오버 등)은 그 자리 맨 위 요소가 자기라 그대로 센다.
     const modals = [...document.querySelectorAll('[aria-modal="true"]')].filter((m) => m.getClientRects().length > 0);
+    const zOf = (m: Element) => Number(getComputedStyle(m).zIndex) || Number(getComputedStyle(m.parentElement ?? m).zIndex) || 0;
+    const topModal = modals.reduce<Element | null>((t, m) => (!t || t.contains(m) || (!m.contains(t) && zOf(m) >= zOf(t)) ? m : t), null);
     const behindModal = (el: Element, r: DOMRect) => {
-      if (!modals.length || modals.some((m) => m.contains(el))) return false;
+      // 창이 겹쳐 떠 있으면 맨 위 창 안만 그대로 센다(v2.95.0 — 관심 목록 판 위에 뜬 관리 창 뒤의 줄이 겹침으로 잡혔다)
+      if (!modals.length || topModal!.contains(el)) return false;
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return !(top && (top === el || el.contains(top)));
     };

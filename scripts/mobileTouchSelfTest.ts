@@ -568,6 +568,14 @@ try {
         const rb = (await row.boundingBox())!;
         await tap(page, cdp!, rb.x + rb.width / 2, rb.y + rb.height / 2);
         await settle(page, 900);
+        // 부드럽게 올라오는 움직임이 끝날 때까지(여럿 함께 돌면 0.9초를 넘긴다 — v2.95.0)
+        await page.waitForFunction(() => {
+          const y = document.querySelector('[data-heatmap-root]')!.scrollTop;
+          const w = window as unknown as { __y?: number };
+          const same = w.__y === y;
+          w.__y = y;
+          return same;
+        }, undefined, { polling: 200, timeout: 5000 });
         const focused = await page.evaluate(() => document.querySelectorAll('[data-tiles] .ring-accent').length);
         const m2 = await box(page, '[data-tiles]');
         const root = await box(page, '[data-heatmap-root]');
