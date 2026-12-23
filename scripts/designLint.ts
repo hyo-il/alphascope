@@ -28,6 +28,8 @@
  *      `tokens.PRIMARY_BUTTON_COLOR`(`bg-accent-button`) 하나 — `ui/Button` `primary` 를 쓴다(진행 막대 · 점 · 끌기 선은 대상 밖).
  *  15. `danger-text`(빨간 글 단추 — v2.81.0 에 지움) — 화면 안 삭제 · 로그아웃 · 끄기는 `ghost` · `secondary`(테마 9-1 R2).
  *  16. 화면 글 안의 설정 이름 `*_ENABLED`(v2.81.0 · 테마 9-1 R4) — 주석 밖에 있으면 실패. 꺼진 기능 안내는 `ui/FeatureOff`.
+ *  17. 간격 숫자 직접 쓰기(v2.95.0 · 공통 0절 「칸 가장자리 줄 맞춤」) — 화면 코드의 `p-[13px]` · `gap-[…]` · `mt-[…]` 등. 간격은 정한 이름(`p-3` · `gap-2` …)으로,
+ *      안전 영역 · 키보드 여백은 `var(--safe-*)` · `var(--keyboard-*)` 로. 공용 부품(`ui/`)이 자기 칸을 맞추는 값은 대상 밖.
  * 끝나면 어긴 곳 수를 출력하고, 하나라도 있으면 exit 1.
  * 시험용: `DESIGN_LINT_EXTRA=<파일,…>` 를 주면 그 파일도 검사한다(`tooltip:test` · `toolbutton:test` 의 가짜 파일 — 커밋하지 않는다).
  *   `DESIGN_LINT_SCRIPTS_EXTRA=<파일,…>` = 9 번 검사에 더할 가짜 시험 파일.
@@ -51,6 +53,8 @@ const EXTRA = (process.env.DESIGN_LINT_EXTRA ?? '').split(',').map((f) => f.trim
 FILES.push(...EXTRA);
 
 const PALETTE = /\b(?:text|bg|border|ring|from|to|via|fill|stroke|outline|decoration|divide)-(?:red|blue|green|yellow|gray|slate|zinc|neutral|stone|orange|amber|lime|emerald|teal|cyan|sky|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
+/** 17 — 간격 자리의 직접 쓴 값(`var(--…)` 가 든 것은 이름을 쓴 것) */
+const SPACING_RAW = /(?<![\w-])-?(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy])-\[(?![^\]]*var\(--)[^\]]+\]/;
 const RULES: { id: string; test: (line: string, file: string) => boolean; why: string }[] = [
   { id: 'px-글자', test: (l) => /\btext-\[\d+(?:\.\d+)?px\]/.test(l), why: 'text-[NNpx] — 기준표의 text-base·sm·xs·caption 을 쓴다' },
   { id: '기본 팔레트 색', test: (l) => PALETTE.test(l), why: 'Tailwind 기본 팔레트 — 앱 색 토큰(text-primary·danger…)을 쓴다' },
@@ -69,6 +73,7 @@ const RULES: { id: string; test: (line: string, file: string) => boolean; why: s
   },
   // 12 — 덮개 색은 `--color-overlay`(`bg-overlay`) 하나(v2.73.0 · 테마 1-2). 맨 검정 반투명은 창 · 판마다 값이 갈라진다
   { id: '맨 검정 덮개', test: (l) => /\bbg-black\/\d+/.test(l), why: 'bg-black/NN — 덮개는 bg-overlay(--color-overlay) 하나' },
+  { id: '간격 숫자', test: (l, f) => !f.includes('/ui/') && SPACING_RAW.test(l), why: '간격 [NNpx] 직접 쓰기 — 정한 간격 이름(p-3 · gap-2 …)을 쓴다(안전 영역 · 키보드는 var(--safe-*))' },
   { id: '기준표 밖 크기', test: (l) => /\btext-(?:lg|2xl|3xl)\b/.test(l), why: 'text-lg·2xl — 기준표 4단계(+로그인 앱 제목 text-xl)만' },
   // 14 — 주 단추 바탕은 진한 파랑 하나(v2.81.0 · 테마 9-1 R1)
   {

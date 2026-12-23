@@ -398,6 +398,7 @@ const QUICK_ALWAYS: Record<string, string> = {
   'hooks:test': '훅(막는 명령 · Stop 검사)',
   'tidy:test': '코드 정리(서버 · 화면 · 스크립트 export · 소스 전체)',
   'testguard:test': 'DB 안전장치 · 가짜 토스(진짜 토스 요청 0)',
+  'imagesize:test': '그림 크기 · 출처 · 홈 화면 아이콘(src · public 의 그림 파일)',
 };
 /** 소스 폴더를 훑는 시험 — 그 폴더(앞 글자) 아래 파일이 바뀌면 고른다 */
 const SCAN_DIRS: Record<string, { dirs: string[]; why: string }> = {
