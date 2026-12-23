@@ -26,6 +26,8 @@ export const ROW_BUTTON_H = {
   manager: 'h-12',
   calendarDay: 'h-16',
   dateCell: 'h-8 touch:h-11',
+  /** 날짜 묶음 줄(`DateGroupList`) — 표 줄과 같은 높이 · 폰은 이름 · 요약이 여러 줄이 되므로 글 길이만큼(최소 44) */
+  dateGroup: 'h-10 touch:h-11 phone:h-auto! phone:min-h-11',
 } as const;
 /** 메뉴 · 메뉴 서랍 · 설정 왼쪽 묶음의 **지금 고른 줄**(테마 10절) — 떠 있는 바탕 + 앞 막대 3 × 24 강조색(`index.css` `nav-current`) + 굵게 */
 export const NAV_CURRENT = 'nav-current bg-bg-elevated font-semibold text-text-primary';

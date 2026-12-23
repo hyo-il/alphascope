@@ -7,7 +7,7 @@ import Button from '../ui/Button';
 import { ICON_SM } from '../ui/icon';
 import { useStockNames } from '../../hooks/useStockNames';
 import { stockNameOf } from '../../utils/stockNames';
-import { LIST_TABLE_ROW } from '../ui/tokens';
+import { ROW_BUTTON_H } from '../ui/tokens';
 
 /** 날짜 한 줄 — 펼치면 `render()` 가 그 날의 내용을 그린다(펼칠 때만 부른다) */
 export interface DateGroup {
@@ -79,7 +79,7 @@ export default function DateGroupList({
                 type="button"
                 onClick={() => toggle(g.key)}
                 aria-expanded={isOpen}
-                className={`flex w-full items-center gap-4 px-3 text-left text-xs transition-colors hover:bg-bg-tertiary/60 phone:flex-wrap phone:gap-y-0.5 phone:py-2 phone:h-auto! phone:min-h-11 ${LIST_TABLE_ROW} ${isOpen ? 'bg-bg-tertiary/60' : ''}`}
+                className={`flex w-full items-center gap-4 px-3 text-left text-xs transition-colors hover:bg-bg-tertiary/60 phone:flex-wrap phone:gap-y-0.5 phone:py-2 ${ROW_BUTTON_H.dateGroup} ${isOpen ? 'bg-bg-tertiary/60' : ''}`}
               >
                 <span className="w-24 shrink-0 tabular-nums text-text-secondary">{g.date}</span>
                 <span className="min-w-0 flex-1 text-text-primary">{g.title}</span>
