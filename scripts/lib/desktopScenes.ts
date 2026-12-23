@@ -213,6 +213,7 @@ const SESSIONS_8 = Array.from({ length: 8 }, (_, i) => ({
  * 업데이트 내역(163차) — 버전이 늘 때마다 줄이 하나 늘어 #root 전체를 견주면 매 차수 정답이 바뀐다.
  * 그래서 「제목 · 안내 글 자리」 + 「줄 모양 — 맨 앞을 뺀 줄에서 펼치는 줄 하나 · 펼치지 않는 한 줄(「보이는 변화 없음」) 하나, 이 차례로(클래스 · 가로 자리 · 폭 — 높이는 제목 길이에 따라 바뀌어 뺌)」
  * + 「맨 앞 줄의 「지금 버전」 딱지(v2.93.0 — 옛 NEW)」 + 「모든 버전이 보임([더 보기] 없음 — v2.93.0 공통 8절)」 만 잰다. 앞 두 줄을 그대로 재면 새 버전이 어느 종류냐에 따라 매 차수 정답이 바뀐다(v2.92.7).
+ * 버전 글자는 재기 전에 같은 글자 수로 맞춘다 — `v2.94.9` → `v2.94.10` 처럼 한 자 늘면 뒤 딱지가 8px 밀린다(v2.94.10).
  */
 const CHANGELOG_COUNT = (fs.readFileSync(path.join(ROOT, 'src/data/changelog.ts'), 'utf8').match(/^ {4}version: 'v/gm) ?? []).length;
 const changelogSnap = (page: PageLike): Promise<string[]> =>
@@ -221,6 +222,7 @@ const changelogSnap = (page: PageLike): Promise<string[]> =>
     const cls = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/).filter((c) => c && !/^(touch:|phone:|pad:)/.test(c)).sort().join(' ');
     const list = document.querySelector('[data-measure-skip]');
     const sections = list ? [...list.children].filter((x) => x.tagName === 'SECTION') : [];
+    for (const v of list?.querySelectorAll('[data-testid^="changelog-version-"]') ?? []) if (v.firstChild) v.firstChild.nodeValue = 'v2.94.9';
     out.push(`보이는 버전 ${sections.length} / ${count}`);
     out.push(`더 보기 단추 ${document.querySelectorAll('[data-testid="changelog-more"]').length}`);
     const main = list?.parentElement;
