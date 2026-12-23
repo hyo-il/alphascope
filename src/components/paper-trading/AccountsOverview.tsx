@@ -243,7 +243,7 @@ export default function AccountsOverview({
                 <DataCardRow
                   left={
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="min-w-0 break-keep text-sm font-semibold text-text-primary phone:wrap-anywhere">{item.account.name}</span>
+                      <span className="min-w-0 truncate text-sm font-semibold text-text-primary" data-tip-clip={item.account.name}>{item.account.name}</span>
                       {item.account.id === selectedId && (
                         <span className="shrink-0 rounded bg-bg-tertiary px-1.5 py-0.5 text-caption font-medium text-text-secondary">현재 계좌</span>
                       )}

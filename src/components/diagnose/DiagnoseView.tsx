@@ -156,7 +156,8 @@ function Card({
   const style = VERDICT_STYLE[verdict];
   const whyId = useId();
   return (
-    <div className="flex flex-col rounded-xl bg-bg-secondary p-3">
+    // relative — 화면 읽기용 숨긴 글(sr-only = absolute)이 카드 안에 머물게(없으면 스크롤 상자를 빠져나가 문서가 길어져 화면이 두 겹으로 밀렸다)
+    <div className="relative flex flex-col rounded-xl bg-bg-secondary p-3">
       {/* 좁은 카드에서는 배지가 아래 줄로 내려간다 — 제목이 105px 폭에 세 줄로 접혔다 */}
       <div className="mb-2 flex flex-wrap items-start gap-x-2 gap-y-1">
         <p className="min-w-[12rem] flex-1 text-xs font-semibold text-text-primary">{title}</p>
@@ -438,12 +439,13 @@ export default function DiagnoseView() {
           <p className="min-w-0 text-caption text-text-muted">
             목표 수익률·AI 가 실제로 쓸모 있는지 과거 데이터로 확인합니다 (기준선과 나란히).
           </p>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2 phone:w-full">
             {reports.length > 0 && (
               <Select
                 value={selected?.id ?? ''}
                 onChange={(e) => select(Number(e.target.value))}
-                aria-label="과거 리포트">
+                aria-label="과거 리포트"
+                className="phone:flex-1">
                 {reports.map((r) => (
                   <option key={r.id} value={r.id}>
                     {formatDateTime(r.createdAt)} · {r.server}

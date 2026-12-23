@@ -212,7 +212,7 @@ export default function CopySteps({
           (클립보드에는 마지막에 복사한 것 하나만 남습니다).
         </p>
       )}
-      <ol className={horizontal ? `grid gap-2 ${includeImage ? 'grid-cols-3' : 'grid-cols-2'}` : 'space-y-1'}>
+      <ol className={horizontal ? `grid gap-2 phone:grid-cols-1 ${includeImage ? 'grid-cols-3' : 'grid-cols-2'}` : 'space-y-1'}>
         {includeImage && (
           <>
             {stepCard(

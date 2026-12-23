@@ -328,9 +328,9 @@ const CaptureChart = forwardRef<CaptureChartHandle, Props>(function CaptureChart
         잘못 그려 글자가 아래로 밀리고 정보 바에 잘렸다. 규칙(이름 먼저·티커 뒤·이름 없으면 티커만)은 같다.
       */}
       <div className="flex h-8 shrink-0 items-center gap-2 bg-bg-primary px-3 text-sm leading-8">
-        <span className="font-semibold text-text-primary">{titleName || symbol}</span>
-        {titleName && <span className="text-sm text-text-secondary">{symbol}</span>}
-        <span className="text-sm text-text-secondary">· {TIMEFRAME_LABEL[timeframe]}</span>
+        <span className="font-semibold text-text-primary phone:min-w-0 phone:truncate">{titleName || symbol}</span>
+        {titleName && <span className="text-sm text-text-secondary phone:shrink-0">{symbol}</span>}
+        <span className="text-sm text-text-secondary phone:shrink-0">· {TIMEFRAME_LABEL[timeframe]}</span>
       </div>
       {/* 캡처 그림에도 같은 줄이 찍혀야 붙여넣은 쪽에서 언제·어느 봉인지 알 수 있다 */}
       <ChartInfoBar
