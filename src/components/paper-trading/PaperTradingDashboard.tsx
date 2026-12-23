@@ -402,7 +402,8 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
         <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-hidden">
           {!detail && <SkeletonCards count={4} className="shrink-0 grid-cols-2 md:grid-cols-4" />}
           {detail && (
-            <div className="grid shrink-0 grid-cols-2 gap-2 md:grid-cols-4">
+            // 폰 — 큰 금액 두 개가 나란히 못 들어가는 폭(320)이면 한 줄에 하나씩
+            <div className="grid shrink-0 grid-cols-2 gap-2 phone:grid-cols-[repeat(auto-fit,minmax(min(100%,164px),1fr))] md:grid-cols-4">
               {[
                 { label: '총 평가금액', value: formatPrice(detail.totalValue, currency), tone: 'text-text-primary' },
                 {
