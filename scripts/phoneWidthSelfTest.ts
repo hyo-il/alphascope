@@ -243,7 +243,7 @@ const [PART, PARTS] = (argOf('--part') ?? '1/1').split('/').map(Number);
 const SCENES = [...PAGES, ...POPUPS].filter((s) => !ONLY || ONLY.test(s.name)).filter((_, i) => i % PARTS === PART - 1);
 
 // ───────── 재기 ─────────
-interface Overflow { doc: number; client: number; boxes: string[]; outs: string[] }
+interface Overflow { doc: number; client: number; tall: number; boxes: string[]; outs: string[] }
 const measure = (page: Page) =>
   page.evaluate((PAN): Overflow => {
     const vw = document.documentElement.clientWidth;
@@ -315,6 +315,8 @@ const measure = (page: Page) =>
     outs.sort((a, b) => Math.max(b.right - vw, -b.left) - Math.max(a.right - vw, -a.left));
     return {
       doc: document.documentElement.scrollWidth,
+      // 문서 자체가 위아래로 밀리는가 — 스크롤은 안쪽 상자 몫(상자를 빠져나간 absolute 가 문서를 늘린다)
+      tall: document.documentElement.scrollHeight - document.documentElement.clientHeight,
       client: vw,
       boxes: boxes.slice(0, 3),
       outs: outs.slice(0, 3).map((o) => `${nameOf(o.el)} 폭 ${Math.round(o.w)} · ${Math.round(o.left)}~${Math.round(o.right)}`),
@@ -332,6 +334,12 @@ const smallFields = (page: Page) =>
 async function open(browser: Browser, scene: Scene, width: number, touch: boolean, height = HEIGHTS[0]) {
   const ctx = await browser.newContext({ viewport: { width, height }, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
   await ctx.addInitScript('window.__name = (f) => f');
+  // 맥 WebKit 의 스크롤 막대는 폭 8 을 차지한다 — 아이폰은 내용 위에 떠서 폭 0. 아이폰과 같게(크롬 손가락 화면은 원래 떠 있음)
+  if (touch) await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => {
+    const s = document.createElement('style');
+    s.textContent = '*::-webkit-scrollbar { width: 0 !important; height: 0 !important }';
+    document.head.append(s);
+  }));
   const page = await ctx.newPage();
   // 화면이 꺼지면(그리기 오류) 넘침 · 겹침이 0 으로 보인다 — 오류를 따로 센다
   const errors: string[] = [];
@@ -367,8 +375,8 @@ async function runScene(engine: string, browser: Browser, scene: Scene) {
         }
         const m = await guard.step(`재기 ${label} ${size}`, () => measure(page));
         const shown = !scene.popup || (await page.locator(scene.popup).count()) > 0;
-        const ok = shown && m.doc === m.client && m.client === width && !m.boxes.length && !m.outs.length;
-        const why = [!shown && '창이 열려 있지 않음', (m.doc !== m.client || m.client !== width) && `문서 ${m.doc} / ${m.client}`, m.boxes.length && `밀리는 상자 ${m.boxes.join(' | ')}`, m.outs.length && `나간 요소 ${m.outs.join(' | ')}`].filter(Boolean).join(' · ');
+        const ok = shown && m.doc === m.client && m.client === width && m.tall <= 0 && !m.boxes.length && !m.outs.length;
+        const why = [!shown && '창이 열려 있지 않음', (m.doc !== m.client || m.client !== width) && `문서 ${m.doc} / ${m.client}`, m.tall > 0 && `문서가 위아래로 ${m.tall} 밀림`, m.boxes.length && `밀리는 상자 ${m.boxes.join(' | ')}`, m.outs.length && `나간 요소 ${m.outs.join(' | ')}`].filter(Boolean).join(' · ');
         if (SHOT && (width === 402 || width === 320) && height === 660) await page.screenshot({ path: path.join(SHOT, `${label.replace(/[^\w가-힣]+/g, '_')}_${width}.png`) });
         line('폭', size, ok, '가로 넘침 0', why);
 
@@ -416,6 +424,120 @@ async function runScene(engine: string, browser: Browser, scene: Scene) {
   }
 }
 
+/**
+ * [손짓] 옆으로 밀려야 하는 것은 그대로 — 진짜 손가락 길(크롬 · 402 × 660). 막음이 실제로 듣는지도 본다(일부러 넘치게 한 칸).
+ */
+async function gestures(browser: Browser) {
+  const at = async (name: string) => {
+    const scene = [...PAGES, ...POPUPS].find((s) => s.name === name)!;
+    const o = await open(browser, scene, 402, true, 660);
+    return { ...o, cdp: await o.ctx.newCDPSession(o.page) };
+  };
+  const mid = async (page: Page, sel: string) => {
+    const b = (await page.locator(sel).first().boundingBox())!;
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width };
+  };
+  const pos = (page: Page, sel: string) => page.locator(sel).first().evaluate((el) => {
+    let up = el.parentElement;
+    while (up && !(/auto|scroll/.test(getComputedStyle(up).overflowY) && up.scrollHeight > up.clientHeight)) up = up.parentElement;
+    return { left: el.scrollLeft, top: up?.scrollTop ?? 0, side: up?.scrollLeft ?? 0 };
+  });
+  {
+    const { page, ctx, cdp } = await at('실시간 순위');
+    const CHART = '[data-testid="lite-candle-chart"]';
+    const LIST = '[aria-label^="순위 목록"]';
+    const c = await mid(page, CHART);
+    const before = await page.locator(CHART).screenshot();
+    await swipe(cdp, { x: c.x - 60, y: c.y - 40 }, { x: c.x + 60, y: c.y - 40 });
+    await page.waitForTimeout(400); // 차트가 다시 그려질 시간
+    const after = await page.locator(CHART).screenshot();
+    const p1 = await pos(page, CHART);
+    check('[손짓] 순위 미리보기 차트 — 옆으로 밀면 차트가 움직이고 화면은 그대로', !before.equals(after) && p1.top === 0 && p1.side === 0, JSON.stringify({ moved: !before.equals(after), ...p1 }));
+    await swipe(cdp, { x: c.x, y: c.y + 60 }, { x: c.x, y: c.y - 100 });
+    await settle(page, 1500);
+    const p2 = await pos(page, CHART);
+    check('[손짓] 순위 미리보기 차트 — 위로 밀면 화면이 밀림', p2.top > 50 && p2.side === 0, JSON.stringify(p2));
+    await page.locator(`${LIST} tr[data-index="6"]`).scrollIntoViewIfNeeded();
+    const l = await mid(page, `${LIST} tr[data-index="5"]`);
+    const x = await mid(page, LIST);
+    const t0 = (await pos(page, LIST)).top;
+    await swipe(cdp, { x: x.x + 120, y: l.y }, { x: x.x - 120, y: l.y });
+    await settle(page, 1500);
+    const p3 = await pos(page, LIST);
+    const room = await page.locator(LIST).evaluate((el) => el.scrollWidth - el.clientWidth);
+    check('[손짓] 순위 목록 표 — 옆으로 밀면 표만 밀림', room > 0 && p3.left > 0 && p3.side === 0 && p3.top === t0, JSON.stringify({ room, t0, ...p3 }));
+    await page.locator(LIST).evaluate((el) => (el.scrollLeft = 0));
+    await swipe(cdp, { x: x.x, y: l.y }, { x: x.x, y: l.y - 200 });
+    await settle(page, 1500);
+    const p4 = await pos(page, LIST);
+    check('[손짓] 순위 목록 위에서 위로 밀면 화면이 밀림(눌린 것으로 보지 않음)', p4.top > t0 + 50 && page.url().includes('#/ranking'), JSON.stringify({ t0, ...p4, url: page.url() }));
+    const more = page.getByRole('button', { name: /^더 보기/ });
+    await more.scrollIntoViewIfNeeded();
+    await more.tap();
+    await settle(page, 1200);
+    const n = await page.locator(`${LIST} tr[data-index]`).count();
+    check('[손짓] 순위 [더 보기] — 50줄 뒤까지', n > 50, String(n));
+    const star = page.locator(`${LIST} button[aria-label$="관심 목록에 추가"]`).first();
+    const label = (await star.getAttribute('aria-label'))!;
+    await star.tap();
+    await settle(page, 1200);
+    const starred = await page.locator(`${LIST} button[aria-label="${label.replace('관심 목록에 추가', '관심 종목')}"]`).count();
+    check('[손짓] 순위 별 — 누르면 담기고 차트로 가지 않음', starred > 0 && page.url().includes('#/ranking'), `${label} · ${starred} · ${page.url()}`);
+    await page.locator(`${LIST} tr[data-index="1"] td`).nth(2).tap();
+    await settle(page, 2500);
+    check('[손짓] 순위 행 — 누르면 차트로', page.url().includes('#/chart'), page.url());
+    await ctx.close();
+  }
+  {
+    const { page, ctx, cdp } = await at('증시 일정');
+    await settle(page, 3000); // 칩 수가 정해지기 전에 밀면 줄이 다시 그려지며 처음으로 돌아간다
+    const ROW = '[data-testid="phone-calendar-filters"] [data-scroll-row-inner]';
+    const r = await mid(page, ROW);
+    await swipe(cdp, { x: r.x + 120, y: r.y }, { x: r.x - 120, y: r.y });
+    await settle(page, 1500);
+    const p = await pos(page, ROW);
+    check('[손짓] 거르기 칩 줄 — 옆으로 밀면 줄만 밀림', p.left > 0 && p.side === 0, JSON.stringify(p));
+    await ctx.close();
+  }
+  {
+    // 막음이 듣는지 — 위아래 상자에 일부러 넘치는 칸을 넣고 민다. 막음을 풀면 밀려야 이 시험이 뜻이 있다
+    const { page, ctx, cdp } = await at('종목 지도');
+    await page.locator('[data-heatmap-root]').evaluate((el) => {
+      const d = document.createElement('div');
+      d.id = 'wide';
+      d.style.cssText = 'width:700px;height:80px;flex-shrink:0';
+      el.prepend(d);
+    });
+    const push = async () => {
+      const b = (await page.locator('#wide').boundingBox())!;
+      await swipe(cdp, { x: 320, y: b.y + 40 }, { x: 80, y: b.y + 40 });
+      await settle(page, 1200);
+      return page.locator('[data-heatmap-root]').evaluate((el) => el.scrollLeft);
+    };
+    const locked = await push();
+    await page.locator('[data-heatmap-root]').evaluate((el) => ((el as HTMLElement).style.touchAction = 'auto'));
+    const free = await push();
+    check('[손짓] 넘친 칸이 있어도 손가락으로 좌우로 밀리지 않음(막음을 풀면 밀림)', locked === 0 && free > 0, `막음 ${locked} · 풂 ${free}`);
+    await ctx.close();
+  }
+  {
+    const { page, ctx, cdp } = await at('관심 목록 관리 창');
+    const boxes = () => page.locator(DIALOG).count();
+    const n0 = await boxes();
+    await swipe(cdp, { x: 80, y: 560 }, { x: 320, y: 560 });
+    await settle(page, 900);
+    const n1 = await boxes();
+    check('[손짓] 관심 목록 관리 창 — 창 안을 옆으로 밀어도 닫히지 않음', n0 === 2 && n1 === n0, `${n0} → ${n1}`);
+    await ctx.close();
+    const s = await at('관심 목록 판');
+    await swipe(s.cdp, { x: 120, y: 560 }, { x: 330, y: 560 });
+    await settle(s.page, 900);
+    const n2 = await s.page.locator(DIALOG).count();
+    check('[손짓] 관심 목록 판 — 옆으로 밀면 닫힘(그대로)', n2 === 0, String(n2));
+    await s.ctx.close();
+  }
+}
+
 const { createServer } = await import('vite');
 const vite = await guard.step('Vite 띄우기', async () => {
   const v = await createServer({ root, configFile: path.join(root, 'vite.config.ts'), logLevel: 'error', server: { host: '127.0.0.1', port: PORT, strictPort: true, hmr: false } });
@@ -431,6 +553,7 @@ await Promise.all(
     await Promise.all(Array.from({ length: LANES }, async () => {
       for (let s = queue.shift(); s; s = queue.shift()) await runScene(engine, browser, s);
     }));
+    if (engine === 'chrome' && (ONLY ? ONLY.test('손짓') : PART === 1)) await gestures(browser).catch((e) => check('[손짓] 예외', false, String(e).slice(0, 400)));
     // WebKit — 입력 칸을 눌러도 확대 1
     if (engine === 'webkit' && !ONLY && PART === 1) {
       for (const s of [POPUPS.find((x) => x.name === '종목 찾기 창')!, PAGES.find((x) => x.name === '새 계좌 만들기')!, PAGES.find((x) => x.name === '로그인')!]) {

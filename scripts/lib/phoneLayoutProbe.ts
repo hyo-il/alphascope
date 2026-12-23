@@ -158,12 +158,15 @@ export const swipeSpot = (page: Page) =>
     const right = Math.min(innerWidth, r.right) - 24;
     const free = (x: number, y: number) => {
       const el = document.elementFromPoint(x, y);
-      return !!el && root.contains(el) && !el.closest(`${pan}, canvas, svg, input, select, textarea, [data-testid*="chart"], [data-heatmap-tile], [data-dialog-head], [data-dialog-handle]`);
+      // 본문 · 창 안쪽만 본다 — 창이 차트 칸 안에서 열리면 바깥 이름까지 걸린다
+      const busy = el?.closest(`${pan}, canvas, svg, input, select, textarea, [data-testid*="chart"], [data-heatmap-tile], [data-dialog-head], [data-dialog-handle]`);
+      return !!el && root.contains(el) && !(busy && root.contains(busy));
     };
     const near = (x: number) => {
       for (let i = 0; i < 80; i++) {
         const y = (top + bottom) / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * ((bottom - top) / 82);
-        if (free(x, y)) return y;
+        // 둘레 16 도 비어 있어야 한다 — 손가락은 넓어서, 크롬은 차트 바로 옆 여백을 눌러도 차트에 닿은 것으로 본다(화면이 아니라 차트를 밀게 된다)
+        if ([-16, 0, 16].every((dx) => [-16, 0, 16].every((dy) => free(x + dx, y + dy)))) return y;
       }
       return null;
     };
