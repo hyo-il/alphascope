@@ -514,7 +514,7 @@ const writeLedger = (dir: string, entries: Record<string, { result: string; seco
   const screen = selectQuick(root, ['src/components/settings/Changelog.tsx'], plain);
   const sp = screen.picks.map((p) => p.test);
   check(`[v2.93.3-Q1] 화면 파일 하나(Changelog.tsx) → 토스 · 서버 · 매매 · 자동매매 시험 0 · 「전부」 아님(고른 것: ${sp.join(' · ') || '없음'})`, screen.full.length === 0 && sp.every((t) => !AREA.includes(t)), sp.filter((t) => AREA.includes(t)).join(', '));
-  check('[v2.93.3-Q1] 늘 도는 시험 = machinecheck · hooks · tidy · testguard(4)', screen.always.map((a) => a.test).join(',') === 'hooks:test,machinecheck:test,testguard:test,tidy:test', screen.always.map((a) => a.test).join(','));
+  check('[v2.93.3-Q1] 늘 도는 시험 = machinecheck · hooks · tidy · testguard · imagesize(5)', screen.always.map((a) => a.test).join(',') === 'hooks:test,imagesize:test,machinecheck:test,testguard:test,tidy:test', screen.always.map((a) => a.test).join(','));
   const srv = selectQuick(root, ['server/autoTrading/sizing.ts'], plain);
   const vp = srv.picks.map((p) => p.test);
   check(`[v2.93.3-Q1] 서버 파일 하나(server/autoTrading/sizing.ts) → 그 영역 시험(autotrade · buyjudge · cashflow + 서버를 띄우는 시험) 들어감 · 「전부」 아님(${vp.length}개)`, srv.full.length === 0 && ['autotrade:test', 'buyjudge:test', 'cashflow:test', 'auth:test'].every((t) => vp.includes(t)) && vp.length < split.plain.length, vp.join(' · '));

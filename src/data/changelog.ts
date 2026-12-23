@@ -23,6 +23,17 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.95.0',
+    date: '2026-12-23',
+    title: '휴대폰 「뒤로」 로 창 닫기 · 키보드 · 아이폰 화면 끝',
+    description: '',
+    changes: [
+      '휴대폰 「뒤로」 로 열린 창이 닫혀요',
+      '입력할 때 키보드가 칸을 가리지 않게',
+      '아이폰 홈 화면에서 위아래 막대가 가려지지 않게',
+    ],
+  },
+  {
     version: 'v2.94.10',
     date: '2026-12-23',
     title: '휴대폰 실시간 순위 미리보기 종목 이름',
