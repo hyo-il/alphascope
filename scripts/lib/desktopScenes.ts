@@ -108,7 +108,7 @@ const rootSnap = (page: PageLike): Promise<string[]> =>
     }
     return out;
   });
-/** #root 아래 — 146차(클래스 순서 그대로 · 주 단추 바탕 옛 이름 · 손가락 이름 뺌) */
+/** #root 아래 — 146차(클래스 순서 그대로 · 주 단추 바탕 옛 이름 · 손가락 · 폰 · 패드 이름 뺌 — 1280 이상에는 듣지 않는 이름 · 자리 · 크기는 그대로 견줌) */
 const frameSnap = (page: PageLike): Promise<string[]> =>
   page.evaluate(() => {
     const out: string[] = [];
@@ -118,7 +118,7 @@ const frameSnap = (page: PageLike): Promise<string[]> =>
       if (r.width < 1 || r.height < 1) continue;
       const cls = (el.getAttribute('class') ?? '')
         .replace('bg-accent-button text-white hover:bg-accent-button-hover active:bg-accent-button-hover', 'bg-accent text-white hover:bg-accent-hover')
-        .replace(/(^|\s)(touch:\S+|touch-hit|touch-hit-gap)(?=\s|$)/g, '$1');
+        .replace(/(^|\s)((?:touch|phone|pad):\S+|touch-hit|touch-hit-gap)(?=\s|$)/g, '$1');
       out.push(`${el.tagName}|${cls}|${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)}`);
     }
     return out;
@@ -131,7 +131,7 @@ const shapeSnap = (sel: string) => (page: PageLike): Promise<string[]> =>
       for (const el of [top, ...top.querySelectorAll('*')]) {
         const r = el.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) continue;
-        const cls = (el.getAttribute('class') ?? '').replace(/(^|\s)(touch:\S+|touch-hit|touch-hit-gap)(?=\s|$)/g, '$1').replace(/\s+/g, ' ').trim();
+        const cls = (el.getAttribute('class') ?? '').replace(/(^|\s)((?:touch|phone|pad):\S+|touch-hit|touch-hit-gap)(?=\s|$)/g, '$1').replace(/\s+/g, ' ').trim();
         out.push(`${el.tagName}|${cls}|${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)}`);
       }
     }
