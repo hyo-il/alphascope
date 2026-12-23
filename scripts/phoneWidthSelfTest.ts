@@ -1,19 +1,21 @@
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
 /**
- * 「휴대폰에서 가로 넘침 0」 시험(`npm run phonewidth:test` · v2.94.8 · 공통 알림 2026-12-23-1 · `공통_화면부품.md` 0절) — 모든 화면 · 팝업 대표 ×
- * 휴대폰 폭 여섯(320 · 375 · 390 · 402 · 430 · 440 · 높이 874) × 크롬 · WebKit(사파리 엔진).
+ * 「휴대폰에서 가로 넘침 0 · 좌우 흔들림 0 · 겹침 0」 시험(`npm run phonewidth:test` · v2.94.8 · v2.94.9 · 공통 알림 2026-12-23-1 · `공통_화면부품.md` 0절) —
+ * 모든 화면 · 팝업 대표 × 휴대폰 폭 여섯(320 · 375 · 390 · 402 · 430 · 440) × 높이 둘(874 · 660 — 660 은 사파리 주소창 · 도구 막대를 뺀 보이는 높이) × 크롬 · WebKit(사파리 엔진).
  *
- * 장면마다 셋을 잰다:
- *   ① `document.documentElement` 의 `scrollWidth` = `clientWidth` = 그 폭
- *   ② 옆으로 밀리는 상자 0 — 정해진 미는 상자(`ui/ScrollTable` · `ui/ScrollRow`) 밖. 폰 본문 상자(`App.tsx` `PHONE_BODY`)는 넘친 내용을 스스로 밀어 보여
- *     ① 만 재면 넘침이 숨는다.
- *   ③ 화면 밖으로 나간 요소 0 — 가리는 상자(`overflow: hidden`)에 숨은 것도(말줄임 글 · 미는 상자 안 · 화면 밖 캡처 차트 빼고)
- * 넘치면 가장 오른쪽으로 나간 요소 셋(선택자 · 폭)을 찍는다. 값은 긴 견본(`fixtures/phoneWidth/longValues`).
- * 이어서 입력 칸 글자 16 이상(손가락 · 마우스 좁은 창) · WebKit 에서 입력 칸을 눌러도 확대 1.
+ * 크기마다 잰다:
+ *   [폭] ① 문서의 `scrollWidth` = `clientWidth` = 그 폭 ② 옆으로 밀리는 상자 0(1px 도 안 됨 · 소수점 넘침은 0.5px 부터) — 정해진 미는 상자(`ui/ScrollTable` · `ui/ScrollRow`) 밖.
+ *     폰 본문 상자(`App.tsx` `PHONE_BODY`)는 넘친 내용을 스스로 밀어 보여 ① 만 재면 넘침이 숨는다. ③ 화면 밖으로 나간 요소 0.
+ *   [밀기] 위아래 상자가 모두 가로 손짓을 막았고, 본문을 손가락으로 왼쪽 · 오른쪽으로 민 뒤 가로 위치 0. 크롬은 진짜 손가락 길(CDP 터치),
+ *     WebKit 은 Playwright 가 손가락 밀기를 못 보내 상자마다 옆으로 옮겨 보고 옮겨지는 것 0.
+ *   [겹침] 큰 덩어리끼리 · 보이는 글끼리(`lib/phoneLayoutProbe`).
+ *   [순위] 실시간 순위 50줄 — 미리보기 → 목록 → 고정 문구 차례 · 목록 안쪽 스크롤 없음 · 끝까지 닿음.
+ * 넘치면 가장 오른쪽으로 나간 요소 셋(선택자 · 폭)을 찍는다. 값은 긴 견본(`fixtures/phoneWidth`).
+ * 이어서 입력 칸 글자 16 이상(손가락 · 마우스 좁은 창) · WebKit 에서 입력 칸을 눌러도 확대 1 · [손짓] 옆으로 밀려야 하는 것은 그대로 밀림(크롬 402 × 660).
  *
  * `/api` 는 모두 가짜 응답(기록한 견본 · 모르는 주소 503 · 쓰기 503 — 사용자 서버 · 토스 · Gemini 0). 화면은 이 시험이 띄운 Vite.
- * 손으로 볼 때: `--only <장면 정규식>` · `--engine chrome|webkit` · `--table`(넘친 곳을 표로) · `--shot <폴더>`(가장 좁은 폭 사진).
+ * 손으로 볼 때: `--only <장면 정규식>` · `--engine chrome|webkit` · `--part 1/2`(나눠 돌리기) · `--table`(실패를 표로) · `--shot <폴더>`(320 · 402 × 660 사진).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { testPort } from './lib/testServerEnv';
@@ -24,6 +26,8 @@ import { createBrowserStepGuard } from './lib/browserStepGuard';
 import { settle } from './lib/settle';
 import { stockNamesReply } from './lib/stockNamesReply';
 import { longReply } from './fixtures/phoneWidth/longValues';
+import { diagnoseDetail, diagnoseList, targetRecords, targetStats } from './fixtures/phoneWidth/listSamples';
+import { overlaps, PAN_BOXES, pushAll, slid, swipe, swipeSpot, unlockedBoxes } from './lib/phoneLayoutProbe';
 import { heatmapSample } from './fixtures/mobileHeatmap/sample';
 import { calendarSample } from './fixtures/mobileSched/calendarSample';
 import { daySample, daysSample, mismatchSample, statusSample } from './fixtures/marketBrief/screenSample';
@@ -32,9 +36,9 @@ const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5210); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const WIDTHS = [320, 375, 390, 402, 430, 440];
-const HEIGHT = 874;
+const HEIGHTS = [874, 660];
 /** 엔진 하나에서 함께 여는 장면 수 */
-const LANES = 4;
+const LANES = 8;
 const argOf = (name: string) => {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : undefined;
@@ -85,6 +89,11 @@ function baseReply(u: string): Reply {
   if (p === '/api/buy-judge/history') return { json: HIST.history };
   if (p === '/api/buy-judge/days') return { json: HIST.days };
   if (p.startsWith('/api/buy-judge/history/')) return { json: HIST.symbolDays };
+  // 과거 봉 더 받기 — 견본에는 더 옛날 봉이 없다(다른 종목 봉으로 메우면 시간 차례가 어긋나 차트가 꺼진다)
+  if (p === '/api/candles' && u.includes('&before=')) return { json: { candles: [] } };
+  if (p === '/api/target-analysis') return { json: { ...(API[u] as object), records: targetRecords, stats: targetStats } };
+  if (p === '/api/diagnose/reports') return { json: { reports: diagnoseList } };
+  if (p.startsWith('/api/diagnose/reports/')) return { json: { detail: diagnoseDetail } };
   const names = stockNamesReply(API, u);
   if (names) return names;
   if (u in API) return { json: API[u] };
@@ -113,6 +122,8 @@ interface Scene {
   popup?: string;
   override?: (u: string) => Reply;
   loggedOut?: boolean;
+  /** 그 화면만의 검사 — 크기마다 · 어긋난 것만 돌려줌 */
+  also?: (page: Page) => Promise<string[]>;
 }
 const press = (name: string | RegExp, role: 'button' | 'radio' | 'tab' = 'button'): Act => async (page) => {
   await page.getByRole(role, { name, exact: typeof name === 'string' }).first().click({ timeout: 6000 });
@@ -141,6 +152,35 @@ const BJ_CLOCK = '2026-11-26T08:00:00.000Z';
 const ACC_CLOCK = '2026-11-26T05:00:00.000Z';
 const LIST_VIEW = (u: string): Reply => (u === '/api/paper/accounts-view' ? { json: { view: 'list' } } : undefined);
 
+/** 실시간 순위 — 미리보기 → 목록(50줄 · 안쪽 스크롤 없음) → 고정 문구 차례로 쌓이고, 밀어서 끝까지 닿는다 */
+const rankingStack = (page: Page) =>
+  page.evaluate(async () => {
+    const bad: string[] = [];
+    const preview = document.querySelector('section[aria-label="종목 미리보기"]');
+    const list = document.querySelector('[aria-label^="순위 목록"]');
+    const note = [...document.querySelectorAll('[data-layout-body] p')].find((p) => p.textContent?.includes('순위는 둘러보기용입니다'));
+    const rows = list?.querySelectorAll('tr[data-index]') ?? [];
+    if (!preview || !list || !note || rows.length < 50) return [`덩어리 없음 · 줄 ${rows.length}`];
+    const inView = (el: Element) => {
+      el.scrollIntoView({ block: 'nearest' });
+      const r = el.getBoundingClientRect();
+      const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
+      const hit = document.elementFromPoint(x, r.top + r.height / 2);
+      return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 0.5 && !!hit && (el.contains(hit) || hit.contains(el));
+    };
+    if (list.scrollHeight > list.clientHeight + 1) bad.push(`목록 안쪽 스크롤 ${list.scrollHeight}>${list.clientHeight}`);
+    if (!inView(rows[0])) bad.push('첫 줄이 보이지 않음');
+    if (!inView(rows[rows.length - 1])) bad.push('끝 줄에 닿지 않음');
+    if (!inView(note)) bad.push('고정 문구에 닿지 않음');
+    const [p, l, n, last] = [preview, list, note, rows[rows.length - 1]].map((el) => el.getBoundingClientRect());
+    if (p.bottom > l.top + 0.5) bad.push(`미리보기 ↔ 목록 ${Math.round(p.bottom - l.top)}`);
+    if (Math.max(l.bottom, last.bottom) > n.top + 0.5) bad.push(`목록 ↔ 고정 문구 ${Math.round(Math.max(l.bottom, last.bottom) - n.top)}`);
+    rows[0].scrollIntoView({ block: 'end' });
+    for (let el: Element | null = note; el; el = el.parentElement) el.scrollTop = 0;
+    return bad;
+  });
+const US_CLOCK = '2026-11-28T13:00:00.000Z';
+
 /** 화면 — `장면목록.json` 기본 15장면 + 화면 안 탭 */
 const PAGES: Scene[] = [
   { name: '종목 탐색', hash: '#/home' },
@@ -154,7 +194,8 @@ const PAGES: Scene[] = [
   { name: '차트 · 분석 방식', hash: '#/home', act: seq(chartTab('AI 분석'), press('분석 방식·프롬프트 수정 보기')) },
   { name: '기업 비교', hash: '#/home', act: async (page) => { await openChart(page); await page.evaluate(() => (location.hash = '#/compare')); await settle(page, 2000); } },
   { name: '종목 지도', hash: '#/heatmap' },
-  { name: '실시간 순위', hash: '#/ranking' },
+  { name: '실시간 순위', hash: '#/ranking', also: rankingStack },
+  { name: '실시간 순위 · 미국', hash: '#/ranking', fixed: US_CLOCK, also: rankingStack },
   { name: '오늘 시황', hash: '#/market-brief', fixed: '2026-10-29T06:50:00.000Z', act: press('수집 상태 보기') },
   { name: '증시 일정', hash: '#/calendar', fixed: '2026-11-27T05:00:00.000Z' },
   { name: '계좌 관리 카드', hash: '#/portfolio/paper', fixed: ACC_CLOCK },
@@ -197,15 +238,15 @@ const POPUPS: Scene[] = [
   { name: '지도 보기 설정 창', hash: '#/heatmap', act: press(/^보기:/), popup: DIALOG },
   { name: '날짜 고르기', hash: '#/calendar', fixed: '2026-11-27T05:00:00.000Z', act: press(/날짜 고르기$/) },
 ];
-const SCENES = [...PAGES, ...POPUPS].filter((s) => !ONLY || ONLY.test(s.name));
+/** 나눠 돌리기 — `--part 1/2`(장면을 번갈아 나눔). 여러 개를 함께 돌릴 때는 `TEST_SLOT` 으로 포트를 나눈다 */
+const [PART, PARTS] = (argOf('--part') ?? '1/1').split('/').map(Number);
+const SCENES = [...PAGES, ...POPUPS].filter((s) => !ONLY || ONLY.test(s.name)).filter((_, i) => i % PARTS === PART - 1);
 
 // ───────── 재기 ─────────
 interface Overflow { doc: number; client: number; boxes: string[]; outs: string[] }
 const measure = (page: Page) =>
-  page.evaluate((): Overflow => {
+  page.evaluate((PAN): Overflow => {
     const vw = document.documentElement.clientWidth;
-    // 시황 띠(테마 3-4 — 옆으로 미는 한 줄)도 정해진 미는 상자
-    const PAN = '[data-scroll-table], [data-scroll-row], button[aria-label="시황 펼치기"]';
     const skip = (el: Element) => Boolean(el.closest('[aria-hidden="true"], script, style'));
     const nameOf = (el: Element) => {
       const id = [...el.attributes].filter((a) => /^data-(?!state|size|tip|fade)/.test(a.name) || a.name === 'role' || a.name === 'aria-label').slice(0, 2).map((a) => `[${a.name}${a.value ? `="${a.value.slice(0, 24)}"` : ''}]`).join('');
@@ -215,6 +256,18 @@ const measure = (page: Page) =>
     };
     // 앞 단계가 옆으로 밀어 둔 자리는 처음 자리로(단추를 누르려고 밀린 상자)
     for (const el of document.querySelectorAll('body *')) if (el.scrollLeft && !el.closest(PAN)) el.scrollLeft = 0;
+    // 소수점 넘침 — `scrollWidth` 는 반올림이라 안 보인다. 위아래 상자의 안쪽 끝을 0.5px 넘게 지난 요소(사이에서 가린 것 빼고)
+    const past = new Set<Element>();
+    for (const el of document.querySelectorAll('body *')) {
+      if (skip(el) || el.closest(PAN) || el.closest('svg *')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      let p = el.parentElement;
+      if (getComputedStyle(el).position === 'fixed') continue;
+      while (p && getComputedStyle(p).overflowX === 'visible' && getComputedStyle(p).position !== 'fixed') p = p.parentElement;
+      if (!p || !/auto|scroll/.test(getComputedStyle(p).overflowX)) continue;
+      if (r.right > p.getBoundingClientRect().left + p.clientLeft + p.clientWidth + 0.5) past.add(p);
+    }
     const boxes: string[] = [];
     const outs: { el: Element; right: number; left: number; w: number }[] = [];
     for (const el of document.querySelectorAll('body *')) {
@@ -223,7 +276,7 @@ const measure = (page: Page) =>
       if (r.width < 1 || r.height < 1) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden') continue;
-      if (/auto|scroll/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1 && !el.closest(PAN) && !/^(TEXTAREA|INPUT)$/.test(el.tagName)) {
+      if (/auto|scroll/.test(cs.overflowX) && (el.scrollWidth > el.clientWidth || past.has(el)) && !el.closest(PAN) && !/^(TEXTAREA|INPUT)$/.test(el.tagName)) {
         // 원인 칸 — 상자 오른쪽 끝을 넘은 요소 가운데 가장 안쪽 것(넘친 자식이 없는 것)부터
         const edge = r.left + el.clientWidth;
         const dlg = el.closest('[role="dialog"]');
@@ -266,7 +319,7 @@ const measure = (page: Page) =>
       boxes: boxes.slice(0, 3),
       outs: outs.slice(0, 3).map((o) => `${nameOf(o.el)} 폭 ${Math.round(o.w)} · ${Math.round(o.left)}~${Math.round(o.right)}`),
     };
-  });
+  }, PAN_BOXES);
 /** 글을 적는 칸 · 드롭다운의 글자 크기(16 미만만) */
 const smallFields = (page: Page) =>
   page.evaluate(() =>
@@ -276,10 +329,13 @@ const smallFields = (page: Page) =>
       .map((x) => ({ ...x, ok: x.n >= 16 })),
   );
 
-async function open(browser: Browser, scene: Scene, width: number, touch: boolean) {
-  const ctx = await browser.newContext({ viewport: { width, height: HEIGHT }, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
+async function open(browser: Browser, scene: Scene, width: number, touch: boolean, height = HEIGHTS[0]) {
+  const ctx = await browser.newContext({ viewport: { width, height }, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
   await ctx.addInitScript('window.__name = (f) => f');
   const page = await ctx.newPage();
+  // 화면이 꺼지면(그리기 오류) 넘침 · 겹침이 0 으로 보인다 — 오류를 따로 센다
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e.stack ?? e).replace(/\s+/g, ' ').slice(0, 400)));
   await page.clock.setFixedTime(new Date(scene.fixed ?? '2026-11-28T08:00:00.000Z'));
   await page.route(/\/api\//, (r) => {
     const x = reply(r.request().url().replace(WEB, ''), r.request().method(), scene);
@@ -288,7 +344,7 @@ async function open(browser: Browser, scene: Scene, width: number, touch: boolea
   await guard.step(`페이지 열기(${width} ${scene.name})`, () => page.goto(`${WEB}/${scene.hash}`));
   await settle(page, 3000);
   if (scene.act) await guard.step(`장면 열기(${scene.name})`, () => scene.act!(page));
-  return { page, ctx };
+  return { page, ctx, errors };
 }
 
 const rows: string[] = [];
@@ -296,20 +352,54 @@ const fields = new Map<string, number>();
 async function runScene(engine: string, browser: Browser, scene: Scene) {
   const label = `${engine} ${scene.name}`;
   try {
-    const { page, ctx } = await open(browser, scene, WIDTHS[0], true);
-    for (const width of WIDTHS) {
-      if (width !== WIDTHS[0]) {
-        await page.setViewportSize({ width, height: HEIGHT });
-        await settle(page, 900, 150); // 크기를 바꾼 뒤 — 요청 없이 배치만 바뀐다
+    const { page, ctx, errors } = await open(browser, scene, WIDTHS[0], true);
+    const cdp = engine === 'chrome' ? await ctx.newCDPSession(page) : null;
+    const line = (kind: string, size: string, ok: boolean, what: string, why: string) => {
+      check(`[${kind}] ${label} ${size} — ${what}`, ok, why);
+      if (!ok) rows.push(`| ${scene.name} | ${size} | ${engine} | ${kind} | ${why.replace(/\|/g, '/')} |`);
+    };
+    for (const height of HEIGHTS) {
+      for (const width of WIDTHS) {
+        const size = `${width}×${height}`;
+        if (width !== WIDTHS[0] || height !== HEIGHTS[0]) {
+          await page.setViewportSize({ width, height });
+          await settle(page, 900, 150); // 크기를 바꾼 뒤 — 요청 없이 배치만 바뀐다
+        }
+        const m = await guard.step(`재기 ${label} ${size}`, () => measure(page));
+        const shown = !scene.popup || (await page.locator(scene.popup).count()) > 0;
+        const ok = shown && m.doc === m.client && m.client === width && !m.boxes.length && !m.outs.length;
+        const why = [!shown && '창이 열려 있지 않음', (m.doc !== m.client || m.client !== width) && `문서 ${m.doc} / ${m.client}`, m.boxes.length && `밀리는 상자 ${m.boxes.join(' | ')}`, m.outs.length && `나간 요소 ${m.outs.join(' | ')}`].filter(Boolean).join(' · ');
+        if (SHOT && (width === 402 || width === 320) && height === 660) await page.screenshot({ path: path.join(SHOT, `${label.replace(/[^\w가-힣]+/g, '_')}_${width}.png`) });
+        line('폭', size, ok, '가로 넘침 0', why);
+
+        const o = await guard.step(`겹침 재기 ${label} ${size}`, () => overlaps(page));
+        line('겹침', size, !o.blocks.length && !o.texts.length && (o.counted > 0 || !!scene.loggedOut), `덩어리 · 글 겹침 0`, [...o.blocks, ...o.texts].join(' | ') || '잰 것 없음');
+
+        // 옆 밀기 — 위아래 상자의 손짓 막음 + 실제로 민 뒤 가로 위치
+        const lock = await unlockedBoxes(page);
+        const moved: string[] = [];
+        if (cdp) {
+          const spot = await swipeSpot(page);
+          if (!spot) moved.push('손가락을 댈 자리 없음');
+          else {
+            // 옆 판은 60px 넘게 밀면 닫힌다(정한 손짓) — 그 아래로
+            const mid = (spot.l + spot.r) / 2;
+            const [l, r] = spot.side ? [mid - 25, mid + 25] : [spot.l, spot.r];
+            for (const [from, to, y] of [[r, l, spot.ry], [l, r, spot.ly]]) {
+              await guard.step(`옆 밀기 ${label} ${size}`, () => swipe(cdp, { x: from, y }, { x: to, y }));
+              moved.push(...(await slid(page)));
+            }
+          }
+        } else moved.push(...(await pushAll(page)));
+        line('밀기', size, !lock.bad.length && !moved.length, `옆으로 밀어도 가로 위치 0 · 위아래 상자 ${lock.n}개 가로 손짓 막음`, [...moved.map((x) => `밀림 ${x}`), ...lock.bad.slice(0, 3).map((x) => `손짓 안 막음 ${x}`)].join(' | '));
+
+        if (scene.also) {
+          const bad = await guard.step(`화면 검사 ${label} ${size}`, () => scene.also!(page));
+          line('순위', size, !bad.length, '미리보기 → 목록 50줄 → 고정 문구', bad.join(' | '));
+        }
       }
-      const m = await guard.step(`재기 ${label} ${width}`, () => measure(page));
-      const shown = !scene.popup || (await page.locator(scene.popup).count()) > 0;
-      const ok = shown && m.doc === m.client && m.client === width && !m.boxes.length && !m.outs.length;
-      const why = [!shown && '창이 열려 있지 않음', (m.doc !== m.client || m.client !== width) && `문서 ${m.doc} / ${m.client}`, m.boxes.length && `밀리는 상자 ${m.boxes.join(' | ')}`, m.outs.length && `나간 요소 ${m.outs.join(' | ')}`].filter(Boolean).join(' · ');
-      if (SHOT && width === WIDTHS[0]) await page.screenshot({ path: path.join(SHOT, `${label.replace(/[^\w가-힣]+/g, '_')}.png`) });
-      check(`[폭] ${label} ${width} — 가로 넘침 0`, ok, why);
-      if (!ok) rows.push(`| ${scene.name} | ${width} | ${engine} | ${why.replace(/\|/g, '/')} |`);
     }
+    check(`[오류] ${label} — 화면 오류 0`, !errors.length, errors.slice(0, 2).join(' | '));
     const f = await smallFields(page);
     fields.set(engine, (fields.get(engine) ?? 0) + f.length);
     if (f.length) check(`[글자] ${label} — 손가락 화면 입력 칸 ${f.length}개 16 이상`, f.every((x) => x.ok), f.filter((x) => !x.ok).map((x) => `${x.t} ${x.n}`).join(' · '));
@@ -342,7 +432,7 @@ await Promise.all(
       for (let s = queue.shift(); s; s = queue.shift()) await runScene(engine, browser, s);
     }));
     // WebKit — 입력 칸을 눌러도 확대 1
-    if (engine === 'webkit' && !ONLY) {
+    if (engine === 'webkit' && !ONLY && PART === 1) {
       for (const s of [POPUPS.find((x) => x.name === '종목 찾기 창')!, PAGES.find((x) => x.name === '새 계좌 만들기')!, PAGES.find((x) => x.name === '로그인')!]) {
         const { page, ctx } = await open(browser, s, 390, true);
         const field = page.locator('input:not([type=checkbox]):not([type=radio])').first();
@@ -358,6 +448,6 @@ await Promise.all(
   }),
 );
 await guard.step('Vite 닫기', () => vite.close());
-if (TABLE) console.log(`\n| 장면 | 폭 | 엔진 | 넘친 곳 |\n|---|---|---|---|\n${rows.join('\n')}`);
-console.log(`\n휴대폰 가로 넘침 0 — 장면 ${SCENES.length}개 × 폭 ${WIDTHS.length} × 엔진 ${ENGINES.length} · ${Math.round((Date.now() - started) / 1000)}초 · 통과 ${pass} · 실패 ${fail}`);
+if (TABLE) console.log(`\n| 장면 | 크기 | 엔진 | 무엇 | 곳 |\n|---|---|---|---|---|\n${rows.join('\n')}`);
+console.log(`\n휴대폰 가로 넘침 · 흔들림 · 겹침 0 — 장면 ${SCENES.length}개 × 폭 ${WIDTHS.length} × 높이 ${HEIGHTS.length} × 엔진 ${ENGINES.length} · ${Math.round((Date.now() - started) / 1000)}초 · 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);
