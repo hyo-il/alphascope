@@ -78,9 +78,9 @@ const earningsMemo = new Map<string, NextEarnings>();
 /** 스윙 "실적 14일 이내" 경고와 같은 기준 */
 const EARNINGS_WARN_DAYS = 14;
 
-/** `line`(폰 · v2.85.0 · 점검 80) — 봉 단추 줄 아래 폭 전체 한 줄(말줄임 없이 · 봉 단추 옆에서 4줄로 꺾이던 것) */
+/** `line`(폰 · v2.85.0 · 점검 80) — 봉 단추 줄 아래 폭 전체 한 줄(말줄임 없이 · 봉 단추 옆에서 4줄로 꺾이던 것). 폭 360 미만(320)은 미국 종목 글이 한 줄을 넘어 줄바꿈 */
 function EarningsLine({ info, symbol, line = false }: { info: NextEarnings | null | undefined; symbol: string; line?: boolean }) {
-  const at = line ? ' basis-full whitespace-nowrap' : '';
+  const at = line ? ' basis-full whitespace-nowrap phone:max-[359px]:whitespace-normal' : '';
   if (info === undefined) return <p className={'text-caption text-text-muted' + at} data-earnings-line>실적일 확인 중…</p>;
   if (!info || !info.date || info.daysUntil == null) return <p className={'text-caption text-text-muted/70' + at} data-earnings-line>실적일 정보 없음</p>;
   const when = info.daysUntil === 0 ? '오늘' : `D−${info.daysUntil}`;
@@ -282,12 +282,11 @@ export default function RankingPreview({
 
   return (
     <section className="flex min-w-0 flex-1 flex-col rounded-xl bg-bg-secondary" aria-label="종목 미리보기">
-      {/* 폰: 실적 글(「미국 날짜」 [ⓘ] 이 누르는 칸 44)과 위 봉 단추 줄 사이 24 */}
+      {/* 폰: 이름 · 가격 → 봉 단추 → 실적 글이 저마다 한 줄(이름이 줄 폭을 다 쓴다). 실적 글(「미국 날짜」 [ⓘ] 이 누르는 칸 44)과 위 봉 단추 줄 사이 24 */}
       <header className={`flex shrink-0 items-center gap-2 px-3 ${EDGE_Y.both}${phone ? ' flex-wrap gap-y-6' : ''}`}>
         {row ? (
-          // 폰: 이 칸은 가격 한 낱말보다 좁아지지 않는다(좁으면 봉 단추가 다음 줄로) — 이름은 폭 계산에서 0 으로 두고 남는 폭에서 말줄임
-          <div className={phone ? 'min-w-min flex-1' : 'min-w-0 flex-1'}>
-            <StockName symbol={row.symbol} name={row.name ?? undefined} className={`text-sm font-semibold text-text-primary${phone ? ' w-0 min-w-full' : ''}`} />
+          <div className={phone ? 'min-w-0 basis-full' : 'min-w-0 flex-1'}>
+            <StockName symbol={row.symbol} name={row.name ?? undefined} className="text-sm font-semibold text-text-primary" />
             <p className="text-xs tabular-nums">
               <span className="text-text-primary phone:whitespace-nowrap">{price != null ? formatPrice(price, row.currency) : '—'}</span>{' '}
               {changeRate != null && <span className={`${changeColor(changeRate)} phone:whitespace-nowrap`}>{formatPercent(changeRate)}</span>}
@@ -295,7 +294,7 @@ export default function RankingPreview({
             {!phone && <EarningsLine info={earnings} symbol={row.symbol} />}
           </div>
         ) : (
-          <p className="flex flex-1 items-center gap-1.5 text-xs text-text-muted">
+          <p className={`flex items-center gap-1.5 text-xs text-text-muted ${phone ? 'basis-full' : 'flex-1'}`}>
             {pending ? (
               <>
                 <InlineSpinner /> 순위를 불러오는 중…

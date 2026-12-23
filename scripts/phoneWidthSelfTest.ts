@@ -10,7 +10,8 @@
  *   [밀기] 위아래 상자가 모두 가로 손짓을 막았고, 본문을 손가락으로 왼쪽 · 오른쪽으로 민 뒤 가로 위치 0. 크롬은 진짜 손가락 길(CDP 터치),
  *     WebKit 은 Playwright 가 손가락 밀기를 못 보내 상자마다 옆으로 옮겨 보고 옮겨지는 것 0.
  *   [겹침] 큰 덩어리끼리 · 보이는 글끼리(`lib/phoneLayoutProbe`).
- *   [순위] 실시간 순위 50줄 — 미리보기 → 목록 → 고정 문구 차례 · 목록 안쪽 스크롤 없음 · 끝까지 닿음.
+ *   [순위] 실시간 순위 50줄 — 미리보기 → 목록 → 고정 문구 차례 · 목록 안쪽 스크롤 없음 · 끝까지 닿음. 미리보기 머리는 이름 → 가격 → 기간 버튼 → 실적 줄 차례 ·
+ *     보통 길이 이름(「미래에셋증권」 · 「Apple」)은 말줄임 없음 · 긴 이름은 머리 줄 폭을 다 쓴 뒤에만 말줄임(v2.94.10).
  * 넘치면 가장 오른쪽으로 나간 요소 셋(선택자 · 폭)을 찍는다. 값은 긴 견본(`fixtures/phoneWidth`).
  * 이어서 입력 칸 글자 16 이상(손가락 · 마우스 좁은 창) · WebKit 에서 입력 칸을 눌러도 확대 1 · [손짓] 옆으로 밀려야 하는 것은 그대로 밀림(크롬 402 × 660).
  *
@@ -180,6 +181,39 @@ const rankingStack = (page: Page) =>
     return bad;
   });
 const US_CLOCK = '2026-11-28T13:00:00.000Z';
+/** 실시간 순위 미리보기 머리 — 이름 → 가격 → 기간 버튼 → 실적 줄 차례 · 이름은 `name` 이 있으면 그 이름이 다 보이고, 긴 이름은 줄 폭을 다 쓴 뒤에만 말줄임 */
+const previewHead = (name?: string) => (page: Page) =>
+  page.evaluate((want) => {
+    const head = document.querySelector('section[aria-label="종목 미리보기"] header');
+    const label = head?.querySelector('[data-tip-clip]');
+    const price = head?.querySelector('p.tabular-nums');
+    const seg = head?.querySelector('[role="radiogroup"][aria-label="봉"]');
+    const earn = head?.querySelector('[data-earnings-line]');
+    if (!head || !label || !price || !seg || !earn) return ['미리보기 머리 칸 없음'];
+    const bad: string[] = [];
+    const [n, p, s, e] = [label, price, seg, earn].map((el) => el.getBoundingClientRect());
+    if (p.top < n.bottom - 0.5) bad.push(`가격이 이름 아래가 아님 ${Math.round(p.top - n.bottom)}`);
+    if (s.top < p.bottom - 0.5) bad.push(`기간 버튼이 가격 아래가 아님 ${Math.round(s.top - p.bottom)}`);
+    if (e.top < s.bottom - 0.5) bad.push(`실적 줄이 기간 버튼 아래가 아님 ${Math.round(e.top - s.bottom)}`);
+    const cut = label.scrollWidth > label.clientWidth;
+    if (want) {
+      if (label.textContent !== want) bad.push(`견본 이름이 아님 「${label.textContent}」`);
+      if (cut) bad.push(`이름 말줄임 ${label.scrollWidth}>${label.clientWidth}`);
+    } else if (cut) {
+      const cs = getComputedStyle(head);
+      const room = head.getBoundingClientRect().right - parseFloat(cs.paddingRight) - label.parentElement!.lastElementChild!.getBoundingClientRect().right;
+      if (room > 1) bad.push(`줄 폭이 남았는데 말줄임(남은 폭 ${Math.round(room)})`);
+    }
+    return bad;
+  }, name);
+const rankingCheck = (name?: string) => async (page: Page) => [...(await previewHead(name)(page)), ...(await rankingStack(page))];
+/** 순위 첫 줄만 보통 길이 이름으로 — 나머지는 긴 견본 그대로 */
+const firstName = (symbol: string, name: string) => (u: string): Reply => {
+  if (!u.startsWith('/api/rankings/live')) return undefined;
+  const r = baseReply(u);
+  const long = longReply(u, r?.json) as { rows: object[] };
+  return { json: { ...long, rows: long.rows.map((row, i) => (i === 0 ? { ...row, symbol, name } : row)) } };
+};
 
 /** 화면 — `장면목록.json` 기본 15장면 + 화면 안 탭 */
 const PAGES: Scene[] = [
@@ -194,8 +228,10 @@ const PAGES: Scene[] = [
   { name: '차트 · 분석 방식', hash: '#/home', act: seq(chartTab('AI 분석'), press('분석 방식·프롬프트 수정 보기')) },
   { name: '기업 비교', hash: '#/home', act: async (page) => { await openChart(page); await page.evaluate(() => (location.hash = '#/compare')); await settle(page, 2000); } },
   { name: '종목 지도', hash: '#/heatmap' },
-  { name: '실시간 순위', hash: '#/ranking', also: rankingStack },
-  { name: '실시간 순위 · 미국', hash: '#/ranking', fixed: US_CLOCK, also: rankingStack },
+  { name: '실시간 순위', hash: '#/ranking', also: rankingCheck() },
+  { name: '실시간 순위 · 미국', hash: '#/ranking', fixed: US_CLOCK, also: rankingCheck() },
+  { name: '실시간 순위 · 보통 이름', hash: '#/ranking', override: firstName('006800', '미래에셋증권'), also: rankingCheck('미래에셋증권') },
+  { name: '실시간 순위 · 미국 보통 이름', hash: '#/ranking', fixed: US_CLOCK, override: firstName('AAPL', 'Apple'), also: rankingCheck('Apple') },
   { name: '오늘 시황', hash: '#/market-brief', fixed: '2026-10-29T06:50:00.000Z', act: press('수집 상태 보기') },
   { name: '증시 일정', hash: '#/calendar', fixed: '2026-11-27T05:00:00.000Z' },
   { name: '계좌 관리 카드', hash: '#/portfolio/paper', fixed: ACC_CLOCK },
@@ -403,7 +439,7 @@ async function runScene(engine: string, browser: Browser, scene: Scene) {
 
         if (scene.also) {
           const bad = await guard.step(`화면 검사 ${label} ${size}`, () => scene.also!(page));
-          line('순위', size, !bad.length, '미리보기 → 목록 50줄 → 고정 문구', bad.join(' | '));
+          line('순위', size, !bad.length, '머리(이름 → 가격 → 기간 버튼 → 실적) · 미리보기 → 목록 50줄 → 고정 문구', bad.join(' | '));
         }
       }
     }
@@ -446,17 +482,28 @@ async function gestures(browser: Browser) {
     const { page, ctx, cdp } = await at('실시간 순위');
     const CHART = '[data-testid="lite-candle-chart"]';
     const LIST = '[aria-label^="순위 목록"]';
+    const before = await page.locator(CHART).screenshot(); // 사진을 찍으며 차트가 다 보이게 화면이 조금 밀릴 수 있다 — 자리는 그 뒤에 잰다
     const c = await mid(page, CHART);
-    const before = await page.locator(CHART).screenshot();
+    const p0 = await pos(page, CHART);
     await swipe(cdp, { x: c.x - 60, y: c.y - 40 }, { x: c.x + 60, y: c.y - 40 });
     await page.waitForTimeout(400); // 차트가 다시 그려질 시간
     const after = await page.locator(CHART).screenshot();
     const p1 = await pos(page, CHART);
-    check('[손짓] 순위 미리보기 차트 — 옆으로 밀면 차트가 움직이고 화면은 그대로', !before.equals(after) && p1.top === 0 && p1.side === 0, JSON.stringify({ moved: !before.equals(after), ...p1 }));
+    check('[손짓] 순위 미리보기 차트 — 옆으로 밀면 차트가 움직이고 화면은 그대로', !before.equals(after) && p1.top === p0.top && p1.side === 0, JSON.stringify({ moved: !before.equals(after), top0: p0.top, ...p1 }));
+    const bar = page.getByRole('radiogroup', { name: '봉', exact: true });
+    const picked: string[] = [];
+    for (const t of ['주', '일']) {
+      await bar.getByRole('radio', { name: t, exact: true }).tap();
+      await settle(page, 1200);
+      const on = await bar.getByRole('radio', { checked: true }).innerText();
+      const foot = await page.locator('section[aria-label="종목 미리보기"] footer').innerText();
+      if (on === t && foot.startsWith(`${t}봉`)) picked.push(t);
+    }
+    check('[손짓] 순위 미리보기 기간 버튼 — 누르면 봉이 바뀜(주 → 일)', picked.join() === '주,일', picked.join());
     await swipe(cdp, { x: c.x, y: c.y + 60 }, { x: c.x, y: c.y - 100 });
     await settle(page, 1500);
     const p2 = await pos(page, CHART);
-    check('[손짓] 순위 미리보기 차트 — 위로 밀면 화면이 밀림', p2.top > 50 && p2.side === 0, JSON.stringify(p2));
+    check('[손짓] 순위 미리보기 차트 — 위로 밀면 화면이 밀림', p2.top > p1.top + 50 && p2.side === 0, JSON.stringify({ top1: p1.top, ...p2 }));
     await page.locator(`${LIST} tr[data-index="6"]`).scrollIntoViewIfNeeded();
     const l = await mid(page, `${LIST} tr[data-index="5"]`);
     const x = await mid(page, LIST);
