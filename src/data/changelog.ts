@@ -23,6 +23,16 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.94.9',
+    date: '2026-12-23',
+    title: '휴대폰에서 화면이 좌우로 흔들리지 않게',
+    description: '위아래로 넘길 때 화면이 옆으로 따라 움직이지 않아요.',
+    changes: [
+      '휴대폰에서 화면이 좌우로 흔들리지 않게',
+      '휴대폰 실시간 순위 — 목록이 보이고 글이 겹치지 않게(화면 전체를 위아래로 밀어요)',
+    ],
+  },
+  {
     version: 'v2.94.8',
     date: '2026-12-23',
     title: '휴대폰에서 화면이 옆으로 밀리지 않게',
