@@ -13,7 +13,7 @@
  * 이어서 입력 칸 글자 16 이상(손가락 · 마우스 좁은 창) · WebKit 에서 입력 칸을 눌러도 확대 1.
  *
  * `/api` 는 모두 가짜 응답(기록한 견본 · 모르는 주소 503 · 쓰기 503 — 사용자 서버 · 토스 · Gemini 0). 화면은 이 시험이 띄운 Vite.
- * 손으로 볼 때: `--only <장면 정규식>` · `--engine chrome|webkit` · `--table`(넘친 곳을 표로).
+ * 손으로 볼 때: `--only <장면 정규식>` · `--engine chrome|webkit` · `--table`(넘친 곳을 표로) · `--shot <폴더>`(가장 좁은 폭 사진).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { testPort } from './lib/testServerEnv';
@@ -42,6 +42,7 @@ const argOf = (name: string) => {
 const ONLY = argOf('--only') ? new RegExp(argOf('--only')!) : null;
 const ENGINE = argOf('--engine');
 const TABLE = process.argv.includes('--table');
+const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 
 const guard = createBrowserStepGuard();
 let pass = 0;
@@ -305,6 +306,7 @@ async function runScene(engine: string, browser: Browser, scene: Scene) {
       const shown = !scene.popup || (await page.locator(scene.popup).count()) > 0;
       const ok = shown && m.doc === m.client && m.client === width && !m.boxes.length && !m.outs.length;
       const why = [!shown && '창이 열려 있지 않음', (m.doc !== m.client || m.client !== width) && `문서 ${m.doc} / ${m.client}`, m.boxes.length && `밀리는 상자 ${m.boxes.join(' | ')}`, m.outs.length && `나간 요소 ${m.outs.join(' | ')}`].filter(Boolean).join(' · ');
+      if (SHOT && width === WIDTHS[0]) await page.screenshot({ path: path.join(SHOT, `${label.replace(/[^\w가-힣]+/g, '_')}.png`) });
       check(`[폭] ${label} ${width} — 가로 넘침 0`, ok, why);
       if (!ok) rows.push(`| ${scene.name} | ${width} | ${engine} | ${why.replace(/\|/g, '/')} |`);
     }

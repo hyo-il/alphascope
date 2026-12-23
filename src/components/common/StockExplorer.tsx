@@ -282,14 +282,15 @@ function SymbolGrid({
             onClick={() => onSelect(symbol)}
             className={
               touch
-                ? 'flex min-w-0 flex-1 flex-col items-start rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-bg-tertiary'
+                ? 'flex min-w-0 flex-1 flex-col items-start rounded-xl px-3 py-2.5 text-left phone:pr-0 transition-colors hover:bg-bg-tertiary'
                 : `flex w-full flex-col items-start rounded-xl bg-bg-secondary px-3 py-2.5 text-left transition-colors hover:border-accent hover:bg-bg-tertiary ${
                     // 긴 이름이 휴지통 밑으로 들어가지 않게 자리를 비운다.
                     onRemove ? 'pr-8' : ''
                   }`
             }
           >
-            <span className="flex min-w-0 items-baseline gap-1.5 phone:max-w-full">
+            {/* 폰: 이름 옆에 티커가 안 들어가면 티커를 다음 줄로 — 짧은 이름이 말줄임되지 않게 · 이름만으로 넘치면 말줄임 */}
+            <span className="flex min-w-0 items-baseline gap-1.5 phone:max-w-full phone:flex-wrap phone:gap-y-0">
               <span className="truncate text-sm font-semibold text-text-primary">
                 {nameOf(symbol) || symbol}
               </span>
