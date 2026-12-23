@@ -77,7 +77,7 @@ export default function PositionList({ positions, onSelectSymbol }: Props) {
         </DataCardList>
         {/* 합계 — 한 통화일 때만(표와 같음) · 목록 아래 한 줄 */}
         {single && (
-          <div className="flex items-start justify-between gap-3 px-4 py-3 tabular-nums" data-testid="position-cards-total">
+          <div className="flex items-start justify-between gap-3 px-4 py-3 tabular-nums" data-testid="position-cards-total" data-indent="합계는 카드 안 글과 같은 줄">
             <div className="min-w-0">
               <p className="text-xs font-medium text-text-primary">합계</p>
               <p className="text-caption text-text-secondary">매수 {formatPrice(totalCost, single)}</p>

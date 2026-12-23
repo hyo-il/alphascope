@@ -27,16 +27,22 @@ function snapshot(): LayoutMode {
   return current;
 }
 
-function subscribe(onChange: () => void): () => void {
-  const onResize = () => {
-    const next = read();
-    if (next === current) return;
-    current = next;
-    onChange();
+/**
+ * 창 크기가 바뀌면 다시 읽고 **구독한 곳 모두**에 알린다(값이 같으면 React 가 그리지 않는다).
+ * 「바뀐 때만 알리기」 를 여기서 하면 첫 구독자만 새 모양을 받고, 열려 있던 창은 옛 모양에 남는다(v2.95.0).
+ */
+function onResizeRead(reread: () => void): (onChange: () => void) => () => void {
+  return (onChange) => {
+    const onResize = () => {
+      reread();
+      onChange();
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   };
-  window.addEventListener('resize', onResize);
-  return () => window.removeEventListener('resize', onResize);
 }
+
+const subscribe = onResizeRead(() => (current = read()));
 
 export function useLayoutMode(): LayoutMode {
   return useSyncExternalStore(subscribe, snapshot, () => 'desk');
@@ -49,16 +55,7 @@ export function useLayoutMode(): LayoutMode {
 let short: boolean | null = null;
 const readShort = () =>
   typeof document !== 'undefined' && getComputedStyle(document.documentElement).getPropertyValue('--layout-short').trim() === '1';
-function subscribeShort(onChange: () => void): () => void {
-  const onResize = () => {
-    const next = readShort();
-    if (next === short) return;
-    short = next;
-    onChange();
-  };
-  window.addEventListener('resize', onResize);
-  return () => window.removeEventListener('resize', onResize);
-}
+const subscribeShort = onResizeRead(() => (short = readShort()));
 function shortSnapshot(): boolean {
   if (short == null) short = readShort();
   return short;
@@ -75,16 +72,7 @@ export function usePhoneLandscape(): boolean {
 let touch: boolean | null = null;
 const readTouch = () =>
   typeof document !== 'undefined' && getComputedStyle(document.documentElement).getPropertyValue('--touch-screen').trim() === '1';
-function subscribeTouch(onChange: () => void): () => void {
-  const onResize = () => {
-    const next = readTouch();
-    if (next === touch) return;
-    touch = next;
-    onChange();
-  };
-  window.addEventListener('resize', onResize);
-  return () => window.removeEventListener('resize', onResize);
-}
+const subscribeTouch = onResizeRead(() => (touch = readTouch()));
 export function useTouchScreen(): boolean {
   return useSyncExternalStore(subscribeTouch, () => {
     if (touch == null) touch = readTouch();

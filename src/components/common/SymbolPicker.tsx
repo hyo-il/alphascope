@@ -137,7 +137,7 @@ function GroupHead({
   indent?: boolean;
 }) {
   return (
-    <div className={`flex items-center gap-2 py-1 ${indent ? 'pl-4 pr-1' : 'px-1'}`}>
+    <div className={`flex items-center gap-2 py-1 ${indent ? 'pl-4 pr-1' : 'px-1 phone:pl-0 pad:pl-0'}`}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -286,7 +286,7 @@ function CatalogPickerDialog({
       }
     >
       {/* 왼쪽 — 맨 위 탭 둘: [목록에서 고르기] 목록 안 찾기 + 묶음 목록 / [새 종목 검색] 목록 밖 종목 추가 */}
-      <div className="flex min-w-0 flex-1 flex-col gap-2 border-r border-border/40 p-3 phone:min-h-0 phone:border-b phone:border-r-0">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 border-r border-border/40 p-3 phone:min-h-0 phone:px-4 pad:px-4 phone:border-b phone:border-r-0">
         <Tabs
           label="종목 고르는 방법"
           size="sm"
@@ -366,12 +366,12 @@ function CatalogPickerDialog({
                         {g.rows.map((r) => (
                           <RowButton key={r.symbol} row={r} on={sel.has(r.symbol)} disabled={rowDisabled(r.symbol)} showSector onToggle={toggle} />
                         ))}
-                        {g.rows.length === 0 && <li className="px-2 py-1.5 text-caption text-text-muted">{q ? '맞는 종목이 없습니다.' : '빈 폴더입니다.'}</li>}
+                        {g.rows.length === 0 && <li className="px-2 py-1.5 text-caption text-text-muted phone:px-0 pad:px-0">{q ? '맞는 종목이 없습니다.' : '빈 폴더입니다.'}</li>}
                       </ul>
                     )}
                   </section>
                 ))}
-                {watchCount === 0 && <p className="px-2 py-1.5 text-caption text-text-muted">{q ? '맞는 종목이 없습니다.' : '관심 목록이 비어 있습니다.'}</p>}
+                {watchCount === 0 && <p className="px-2 py-1.5 text-caption text-text-muted phone:px-0 pad:px-0">{q ? '맞는 종목이 없습니다.' : '관심 목록이 비어 있습니다.'}</p>}
               </div>
             )}
           </section>
@@ -442,17 +442,17 @@ function CatalogPickerDialog({
                   />
                 ))}
                 {addedRows.length === 0 && (
-                  <li className="px-2 py-1.5 text-caption text-text-muted">{q ? '맞는 종목이 없습니다.' : '위 「종목 추가」 로 넣은 종목이 여기에 보입니다.'}</li>
+                  <li className="px-2 py-1.5 text-caption text-text-muted phone:px-0 pad:px-0">{q ? '맞는 종목이 없습니다.' : '위 「종목 추가」 로 넣은 종목이 여기에 보입니다.'}</li>
                 )}
               </ul>
             )}
           </section>
-          {uni.data && <p className="px-1 pt-2 text-caption text-text-muted">분야 묶음 = 미국 시가총액 상위 100 기준 {uni.data.asOf.slice(0, 10)}</p>}
+          {uni.data && <p className="px-1 pt-2 text-caption text-text-muted phone:px-0 pad:px-0">분야 묶음 = 미국 시가총액 상위 100 기준 {uni.data.asOf.slice(0, 10)}</p>}
         </div>
       </div>
 
       {/* 오른쪽 — 고른 종목 */}
-      <div className="flex w-[300px] shrink-0 flex-col gap-2 p-3 phone:max-h-[40%] phone:w-full">
+      <div className="flex w-[300px] shrink-0 flex-col gap-2 p-3 phone:max-h-[40%] phone:w-full phone:px-4 pad:px-4">
         <div className="flex items-center gap-2">
           <p className="text-xs font-semibold text-text-primary">
             고른 종목 {draft.length}
@@ -476,7 +476,7 @@ function CatalogPickerDialog({
               <ListRemoveButton onClick={() => remove([s])} name={s} label="고른 종목에서 삭제" />
             </li>
           ))}
-          {draft.length === 0 && <li className="px-2 py-1.5 text-caption text-text-muted">왼쪽에서 종목을 누르면 여기에 보입니다.</li>}
+          {draft.length === 0 && <li className="px-2 py-1.5 text-caption text-text-muted phone:px-0 pad:px-0">왼쪽에서 종목을 누르면 여기에 보입니다.</li>}
         </ul>
       </div>
     </Dialog>

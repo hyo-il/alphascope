@@ -12,11 +12,12 @@
  *   [겹침] 큰 덩어리끼리 · 보이는 글끼리(`lib/phoneLayoutProbe`).
  *   [순위] 실시간 순위 50줄 — 미리보기 → 목록 → 고정 문구 차례 · 목록 안쪽 스크롤 없음 · 끝까지 닿음. 미리보기 머리는 이름 → 가격 → 기간 버튼 → 실적 줄 차례 ·
  *     보통 길이 이름(「미래에셋증권」 · 「Apple」)은 말줄임 없음 · 긴 이름은 머리 줄 폭을 다 쓴 뒤에만 말줄임(v2.94.10).
+ *   [줄] 칸 가장자리 줄 맞춤(v2.95.0 · `lib/edgeAlignProbe`) — 폰 402 · 패드 834 에서 쌓인 덩어리 왼쪽 끝 · 오른쪽에 붙은 것 끝 차이 1 안.
  * 넘치면 가장 오른쪽으로 나간 요소 셋(선택자 · 폭)을 찍는다. 값은 긴 견본(`fixtures/phoneWidth`).
  * 이어서 입력 칸 글자 16 이상(손가락 · 마우스 좁은 창) · WebKit 에서 입력 칸을 눌러도 확대 1 · [손짓] 옆으로 밀려야 하는 것은 그대로 밀림(크롬 402 × 660).
  *
  * `/api` 는 모두 가짜 응답(기록한 견본 · 모르는 주소 503 · 쓰기 503 — 사용자 서버 · 토스 · Gemini 0). 화면은 이 시험이 띄운 Vite.
- * 손으로 볼 때: `--only <장면 정규식>` · `--engine chrome|webkit` · `--part 1/2`(나눠 돌리기) · `--table`(실패를 표로) · `--shot <폴더>`(320 · 402 × 660 사진).
+ * 손으로 볼 때: `--only <장면 정규식>` · `--engine chrome|webkit` · `--part 1/2`(나눠 돌리기) · `--edge`([줄] 만) · `--table`(실패를 표로) · `--shot <폴더>`(320 · 402 × 660 사진).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { testPort } from './lib/testServerEnv';
@@ -28,6 +29,7 @@ import { settle } from './lib/settle';
 import { stockNamesReply } from './lib/stockNamesReply';
 import { longReply } from './fixtures/phoneWidth/longValues';
 import { diagnoseDetail, diagnoseList, targetRecords, targetStats } from './fixtures/phoneWidth/listSamples';
+import { edgeGaps } from './lib/edgeAlignProbe';
 import { overlaps, PAN_BOXES, pushAll, slid, swipe, swipeSpot, unlockedBoxes } from './lib/phoneLayoutProbe';
 import { heatmapSample } from './fixtures/mobileHeatmap/sample';
 import { calendarSample } from './fixtures/mobileSched/calendarSample';
@@ -47,6 +49,8 @@ const argOf = (name: string) => {
 const ONLY = argOf('--only') ? new RegExp(argOf('--only')!) : null;
 const ENGINE = argOf('--engine');
 const TABLE = process.argv.includes('--table');
+/** 줄 맞춤만 — 1440 의 어긋난 곳은 찍기만 */
+const EDGE_ONLY = process.argv.includes('--edge');
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 
 const guard = createBrowserStepGuard();
@@ -393,6 +397,7 @@ async function open(browser: Browser, scene: Scene, width: number, touch: boolea
 
 const rows: string[] = [];
 const fields = new Map<string, number>();
+const aligned = new Map<string, number>();
 async function runScene(engine: string, browser: Browser, scene: Scene) {
   const label = `${engine} ${scene.name}`;
   try {
@@ -402,6 +407,26 @@ async function runScene(engine: string, browser: Browser, scene: Scene) {
       check(`[${kind}] ${label} ${size} — ${what}`, ok, why);
       if (!ok) rows.push(`| ${scene.name} | ${size} | ${engine} | ${kind} | ${why.replace(/\|/g, '/')} |`);
     };
+    /** 줄 맞춤 — 폰(402) · 패드(834)는 어긋남 0 · 1440 은 `--edge` 로 볼 때 찍기만(1280 이상은 바꾸지 않음) */
+    const edges = async (w: number, h: number) => {
+      const size = `${w}×${h}`;
+      await page.setViewportSize({ width: w, height: h });
+      // 창 모양까지 바뀐 뒤(폰 아래 판 → 가운데 창). 안 바뀌면 열린 창이 옛 모양에 남은 것
+      const turned = w < 768 || (await page.waitForFunction(() => !document.querySelector('[data-dialog-sheet]'), undefined, { timeout: 5000 }).then(() => true, () => false));
+      await settle(page, 1200, 250);
+      const g = await guard.step(`줄 맞춤 재기 ${label} ${size}`, () => edgeGaps(page));
+      aligned.set(engine, (aligned.get(engine) ?? 0) + g.counted);
+      const bad = [...g.left, ...g.right];
+      if (w >= 1280) for (const x of bad) console.log(`EDGE|${w}|${engine}|${scene.name}|${x}`);
+      else line('줄', size, turned && !bad.length, `쌓인 덩어리 왼쪽 · 오른쪽 끝 차이 1 안(${g.counted}곳)`, [!turned && '창이 옛 모양에 남음', ...bad].filter(Boolean).join(' | '));
+    };
+    if (EDGE_ONLY) {
+      await edges(402, 874);
+      await edges(834, 1112);
+      if (engine === 'chrome') await edges(1440, 1000);
+      await ctx.close();
+      return;
+    }
     for (const height of HEIGHTS) {
       for (const width of WIDTHS) {
         const size = `${width}×${height}`;
@@ -447,6 +472,8 @@ async function runScene(engine: string, browser: Browser, scene: Scene) {
     const f = await smallFields(page);
     fields.set(engine, (fields.get(engine) ?? 0) + f.length);
     if (f.length) check(`[글자] ${label} — 손가락 화면 입력 칸 ${f.length}개 16 이상`, f.every((x) => x.ok), f.filter((x) => !x.ok).map((x) => `${x.t} ${x.n}`).join(' · '));
+    await edges(402, 874);
+    await edges(834, 1112);
     await ctx.close();
     // 마우스 좁은 창(맥 창을 줄임 — 손가락 화면이 아님) — 폭 조건은 CSS 한 줄이라 크롬에서만
     if (f.length && engine === 'chrome') {
@@ -600,9 +627,9 @@ await Promise.all(
     await Promise.all(Array.from({ length: LANES }, async () => {
       for (let s = queue.shift(); s; s = queue.shift()) await runScene(engine, browser, s);
     }));
-    if (engine === 'chrome' && (ONLY ? ONLY.test('손짓') : PART === 1)) await gestures(browser).catch((e) => check('[손짓] 예외', false, String(e).slice(0, 400)));
+    if (engine === 'chrome' && !EDGE_ONLY && (ONLY ? ONLY.test('손짓') : PART === 1)) await gestures(browser).catch((e) => check('[손짓] 예외', false, String(e).slice(0, 400)));
     // WebKit — 입력 칸을 눌러도 확대 1
-    if (engine === 'webkit' && !ONLY && PART === 1) {
+    if (engine === 'webkit' && !ONLY && !EDGE_ONLY && PART === 1) {
       for (const s of [POPUPS.find((x) => x.name === '종목 찾기 창')!, PAGES.find((x) => x.name === '새 계좌 만들기')!, PAGES.find((x) => x.name === '로그인')!]) {
         const { page, ctx } = await open(browser, s, 390, true);
         const field = page.locator('input:not([type=checkbox]):not([type=radio])').first();
@@ -613,7 +640,8 @@ await Promise.all(
         await ctx.close();
       }
     }
-    if (!ONLY) check(`[글자] ${engine} — 입력 칸을 실제로 쟀음(${fields.get(engine) ?? 0}개)`, (fields.get(engine) ?? 0) >= 10);
+    if (!ONLY) check(`[줄] ${engine} — 쌓인 덩어리를 실제로 쟀음(${aligned.get(engine) ?? 0}곳)`, (aligned.get(engine) ?? 0) >= 200);
+    if (!ONLY && !EDGE_ONLY) check(`[글자] ${engine} — 입력 칸을 실제로 쟀음(${fields.get(engine) ?? 0}개)`, (fields.get(engine) ?? 0) >= 10);
     await guard.step(`${engine} 닫기`, () => browser.close());
   }),
 );

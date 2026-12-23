@@ -195,7 +195,7 @@ export default function WatchlistManager({
         <div className="flex min-h-0 flex-1">
           {/* ── 좌: 그룹 목록 ───────────────────────────── */}
           <nav className="flex w-[30%] min-w-[160px] shrink-0 flex-col border-r border-border">
-            <ul data-list className="min-h-0 flex-1 space-y-1 overflow-y-auto p-1">
+            <ul data-list data-indent="좁은 두 칸 — 줄 상자를 칸 끝까지" className="min-h-0 flex-1 space-y-1 overflow-y-auto p-1">
               {/*
                 「폴더 없음」 — 이름변경·삭제·순서변경이 없다.
                 그래서 아이콘(손잡이·▲▼·✕) 없이 굵은 글씨 + 아래 구분선으로 그룹 행과 구분한다.
@@ -336,7 +336,7 @@ export default function WatchlistManager({
               읽히고, 바로 아래 그룹 행들과 구분되지 않았다. 목록(`flex-1`)이 남은 높이를
               가져가므로 그룹이 적어도 이 버튼은 컬럼 바닥에 붙는다.
             */}
-            <div className="mt-auto shrink-0 border-t border-border p-3">
+            <div className="mt-auto shrink-0 border-t border-border p-3 phone:px-4 pad:px-4">
               {newFolder === null ? (
                 <Button variant="secondary" size="md"
                   onClick={() => setNewFolder('')}
@@ -485,6 +485,7 @@ export default function WatchlistManager({
 
             <div
               data-list
+              data-indent="좁은 두 칸 — 줄 상자를 칸 끝까지"
               className="min-h-0 flex-1 space-y-1 overflow-y-auto p-1"
             >
               {symbols.length === 0 ? (

@@ -44,7 +44,8 @@ export default function NavDrawer({
       // 폭 300 · 화면이 340 보다 좁으면 화면 − 40
       widthClass="w-[min(300px,calc(100vw-40px))]"
       header={
-        <div className="flex h-[52px] shrink-0 items-center gap-2 pl-4 pr-2">
+        // 앱 이름 왼쪽 끝 = 메뉴 아이콘(목록 여백 8 + 줄 안쪽 12)
+        <div className="flex h-[52px] shrink-0 items-center gap-2 pl-5 pr-2">
           <span className="min-w-0 flex-1 truncate text-base font-semibold text-text-primary">AlphaScope</span>
           <IconButton icon={X} label="닫기" onClick={onClose} data-sheet-close />
         </div>

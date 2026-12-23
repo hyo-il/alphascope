@@ -27,7 +27,7 @@ export default function TradePlan({ plan, currency = 'USD' }: { plan: JudgeRefer
   const total = reward + risk || 1;
 
   return (
-    <div className="flex gap-3">
+    <div data-indent="가격 사다리 — 세로 막대 옆 표" className="flex gap-3">
       <div className="flex w-1.5 shrink-0 flex-col overflow-hidden rounded">
         <span className="bg-bullish/50" style={{ flexGrow: reward / total }} />
         <span className="h-px shrink-0 bg-text-primary" />

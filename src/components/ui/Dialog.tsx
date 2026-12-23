@@ -312,7 +312,8 @@ export default function Dialog({
           <div {...dragProps} data-dialog-handle className="flex shrink-0 touch-none justify-center pt-2" aria-hidden="true">
             <span className="h-1 w-9 rounded-xs bg-bg-elevated" />
           </div>
-          <div {...dragProps} data-dialog-head className="flex h-[52px] shrink-0 touch-none items-center gap-2 border-b border-border/40 pl-4 pr-2">
+          <div {...dragProps} data-dialog-head className="flex h-[52px] shrink-0 touch-none items-center gap-2 border-b border-border/40 pl-4 pr-0.5">
+            {/* [닫기] 그림의 오른쪽 끝 = 아래 단추 줄 오른쪽 끝 16(누르는 칸 44 안에서 그림은 14 안쪽) */}
             {/* 폰 머리 = 제목 한 줄(R8) — 옆 도움 글은 아래 몸 맨 위로 */}
             <h2 id={titleId} className="min-w-0 truncate text-sm font-semibold text-text-primary" data-tip-clip={typeof title === 'string' ? title : undefined}>
               {title}

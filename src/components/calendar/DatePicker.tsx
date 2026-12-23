@@ -55,7 +55,7 @@ export default function DatePicker({
         <IconButton icon={ChevronRight} label="다음 달" onClick={() => move(1)} />
         <IconButton icon={ChevronsRight} label="1년 뒤" onClick={() => move(12)} />
       </div>
-      <div className="grid grid-cols-7 gap-0.5 text-center text-caption">
+      <div data-indent="달력 칸 — 글자 가운데" className="grid grid-cols-7 gap-0.5 text-center text-caption">
         {WEEKDAYS.map((w) => (
           <span key={w} className="py-1 text-text-muted">
             {w}

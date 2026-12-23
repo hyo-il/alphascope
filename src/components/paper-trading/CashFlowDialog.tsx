@@ -73,7 +73,7 @@ export default function CashFlowDialog({
       }
     >
       <form
-        className="space-y-3 px-4 py-4 text-xs"
+        className="space-y-3 px-4 py-4 text-xs phone:px-0 pad:px-0"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();

@@ -92,7 +92,7 @@ export default function Changelog() {
               )}
 
               {isOpen && (
-                <div id={id} className="space-y-2 px-3 pb-4 pt-2 pl-9">
+                <div id={id} data-indent="펼친 내용은 버전 글자 아래" className="space-y-2 px-3 pb-4 pt-2 pl-9">
                   <p className="text-xs font-medium text-text-primary">{entry.title}</p>
                   {entry.description.trim() !== '' && entry.description.trim() !== entry.title.trim() && (
                     <p className="text-caption leading-relaxed text-text-secondary">{entry.description}</p>

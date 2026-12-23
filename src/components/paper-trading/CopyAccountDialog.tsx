@@ -76,7 +76,7 @@ export default function CopyAccountDialog({
         </>
       }
     >
-      <div className="space-y-3 px-4 py-4 text-xs">
+      <div className="space-y-3 px-4 py-4 text-xs phone:px-0 pad:px-0">
         <p className="leading-relaxed text-text-secondary">
           「{account.name}」을 복사합니다 — 같은 초기 자금 · 통화 · 수수료 · 매매 규칙 · 대상 종목 · 계좌 운용 · 안전장치 · AI 검증 설정. 보유 종목·거래 기록은
           복사하지 않고, 자동매매는 꺼진 채로 만들어집니다.
