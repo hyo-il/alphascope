@@ -10,6 +10,7 @@
  *   [밀기] 위아래 상자가 모두 가로 손짓을 막았고, 본문을 손가락으로 왼쪽 · 오른쪽으로 민 뒤 가로 위치 0. 크롬은 진짜 손가락 길(CDP 터치),
  *     WebKit 은 Playwright 가 손가락 밀기를 못 보내 상자마다 옆으로 옮겨 보고 옮겨지는 것 0.
  *   [겹침] 큰 덩어리끼리 · 보이는 글끼리(`lib/phoneLayoutProbe`).
+ *   [덮개] 창 덮개가 화면 네 변까지 닿음(폰 모든 창 · 패드 [줄] 의 창).
  *   [순위] 실시간 순위 50줄 — 미리보기 → 목록 → 고정 문구 차례 · 목록 안쪽 스크롤 없음 · 끝까지 닿음. 미리보기 머리는 이름 → 가격 → 기간 버튼 → 실적 줄 차례 ·
  *     보통 길이 이름(「미래에셋증권」 · 「Apple」)은 말줄임 없음 · 긴 이름은 머리 줄 폭을 다 쓴 뒤에만 말줄임(v2.94.10).
  *   [줄] 칸 가장자리 줄 맞춤(v2.95.0 · `lib/edgeAlignProbe`) — 폰 402 · 패드 834 에서 쌓인 덩어리 왼쪽 끝 · 오른쪽에 붙은 것 끝 차이 1 안.
@@ -48,6 +49,17 @@ const EDGE_ONLY = process.argv.includes('--edge');
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 
 const guard = createBrowserStepGuard();
+/** 창 · 옆 판의 덮개가 화면 네 변까지 닿는지 — 창이 없으면 null · 다 덮으면 빈 글(v2.95.0 — 부른 화면의 쌓기 간격이 덮개에 붙어 아래 8px 이 비치던 것) */
+const veilGap = (page: Page): Promise<string | null> =>
+  page.evaluate(() => {
+    const veils = [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].filter((el) => el.getClientRects().length > 0 && el.classList.contains('inset-0'));
+    if (!veils.length) return null;
+    return veils
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.left > 0.5 || r.top > 0.5 || r.right < innerWidth - 0.5 || r.bottom < innerHeight - 0.5)
+      .map((r) => `덮개 ${r.left},${r.top} ~ ${r.right},${r.bottom}(화면 ${innerWidth}×${innerHeight})`)
+      .join(' | ');
+  });
 let pass = 0;
 let fail = 0;
 function check(name: string, ok: boolean, detail = '') {
@@ -196,6 +208,8 @@ async function runScene(engine: string, browser: Browser, scene: Scene) {
       const g = await guard.step(`줄 맞춤 재기 ${label} ${size}`, () => edgeGaps(page));
       aligned.set(engine, (aligned.get(engine) ?? 0) + g.counted);
       const bad = [...g.left, ...g.right];
+      const veil = w < 1280 ? await veilGap(page) : null;
+      if (veil != null) line('덮개', size, veil === '', '창 덮개가 화면을 다 덮음', veil);
       if (w >= 1280) for (const x of bad) console.log(`EDGE|${w}|${engine}|${scene.name}|${x}`);
       else line('줄', size, turned && !bad.length, `쌓인 덩어리 왼쪽 · 오른쪽 끝 차이 1 안(${g.counted}곳)`, [!turned && '창이 옛 모양에 남음', ...bad].filter(Boolean).join(' | '));
     };
@@ -222,6 +236,8 @@ async function runScene(engine: string, browser: Browser, scene: Scene) {
 
         const o = await guard.step(`겹침 재기 ${label} ${size}`, () => overlaps(page));
         line('겹침', size, !o.blocks.length && !o.texts.length && (o.counted > 0 || !!scene.loggedOut), `덩어리 · 글 겹침 0`, [...o.blocks, ...o.texts].join(' | ') || '잰 것 없음');
+        const veil = await veilGap(page);
+        if (veil != null) line('덮개', size, veil === '', '창 덮개가 화면을 다 덮음(가장자리에 뒤 화면이 비치지 않음)', veil);
 
         // 옆 밀기 — 위아래 상자의 손짓 막음 + 실제로 민 뒤 가로 위치
         const lock = await unlockedBoxes(page);

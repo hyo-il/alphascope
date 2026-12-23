@@ -620,8 +620,11 @@ export function targets(): Target[] {
       name: 'search-관심목록관리',
       hash: '#/chart',
       open: async (page) => {
-        await page.getByRole('button', { name: '관심 목록 관리 (폴더·순서)' }).click();
-        await page.getByRole('dialog').getByRole('button', { name: '종목 추가', exact: true }).click();
+        const manage = page.getByRole('button', { name: '관심 목록 관리 (폴더·순서)' });
+        // 폰 · 패드는 관심 목록 판을 먼저 연다(v2.95.0)
+        if (!(await manage.first().isVisible())) await page.getByRole('button', { name: '관심 목록', exact: true }).first().click();
+        await manage.click();
+        await page.getByRole('dialog').last().getByRole('button', { name: '종목 추가', exact: true }).click();
         await page.waitForTimeout(500);
       },
     },
@@ -2021,6 +2024,8 @@ export function measure() {
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
         const g = a.el.closest('[role="radiogroup"]');
         if (g && g === b.el.closest('[role="radiogroup"]')) continue;
+        // v2.95.0 — 버튼에 붙어 뜨는 창(`ui/Popover`)과 그 아래 가려진 화면은 다른 층이라 겹침이 아니다(창 안끼리 · 화면끼리는 그대로 잰다)
+        if (a.el.closest('[data-popover]') !== b.el.closest('[data-popover]')) continue;
         const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
         const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
         if (ox > 2 && oy > 2) issues.push({ kind: '누르는 칸 겹침', detail: `${label(a.el)} ↔ ${label(b.el)} (${Math.round(ox)}×${Math.round(oy)})` });

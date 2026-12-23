@@ -11,6 +11,7 @@ import { FIELD_H, LIST_ROW, TOUCH_FIELD_TEXT, TOUCH_LIST_ROW, TOUCH_SIDE_GAP } f
 import { useBacktestUniverse } from '../../hooks/useBacktest';
 import { useWatchlist } from '../../hooks/useWatchlist';
 import { useStockNames } from '../../hooks/useStockNames';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { DEFAULT_FOLDER_ID } from '../../types/watchlist';
 import { isChoseongOnly, toChoseong, toJamo } from '../../utils/hangul';
 import { stockNameOf } from '../../utils/stockNames';
@@ -195,6 +196,8 @@ function CatalogPickerDialog({
   const uni = useBacktestUniverse();
   const { folders } = useWatchlist();
   /** 고르는 중 — 열 때 지금 목록을 복사한다. [추가] 때만 밖으로 나간다 */
+  /** 폰은 두 칸이 위아래로 쌓인다 */
+  const phone = useLayoutMode() === 'phone';
   const [draft, setDraft] = useState<string[]>(() => uniq(selected));
   const [draftAdded, setDraftAdded] = useState<string[]>(() => added);
   const [query, setQuery] = useState('');
@@ -476,7 +479,7 @@ function CatalogPickerDialog({
               <ListRemoveButton onClick={() => remove([s])} name={s} label="고른 종목에서 삭제" />
             </li>
           ))}
-          {draft.length === 0 && <li className="px-2 py-1.5 text-caption text-text-muted phone:px-0 pad:px-0">왼쪽에서 종목을 누르면 여기에 보입니다.</li>}
+          {draft.length === 0 && <li className="px-2 py-1.5 text-caption text-text-muted phone:px-0 pad:px-0">{phone ? '위에서' : '왼쪽에서'} 종목을 누르면 여기에 보입니다.</li>}
         </ul>
       </div>
     </Dialog>

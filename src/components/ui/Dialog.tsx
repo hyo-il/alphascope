@@ -31,6 +31,7 @@ import { DIALOG_SWIPE_CLOSE_PX, PHONE_DIALOG_MAX_H } from './tokens';
  *   × · Esc · 아래 줄 [취소](`DialogCancel`) · 다른 메뉴 · 뒤로 가기에서 「저장하지 않고 닫을까요?」(`store/leaveGuard` 한 곳) ·
  *   바깥 누름은 닫지도 묻지도 않는다. 아래 줄 [취소] 는 `DialogCancel` 을 쓴다(창의 닫기 길 하나 — 직접 `onClose` 를 부르면 묻지 않는다).
  * - **화면 모양**(v2.74.0 · 테마 3-5 · 조건은 `hooks/useLayoutMode` 한 곳 — 1280 이상은 위 모양 그대로):
+ *   - 폰 · 패드 덮개는 바깥 여백 0 — 창을 부른 화면의 쌓기 간격(`space-y`)이 덮개에도 붙어 아래에 뒤 화면이 8px 비치지 않게.
  *   - 폰 = **아래에서 올라오는 판** — 폭 화면 전체 · 위 모서리만 둥근 12 · 최대 높이 = 보이는 높이 − 64(키보드가 올라오면 키보드 위 자리로 — `services/visibleViewport.ts`) ·
  *     `size` 는 쓰지 않는다(정해진 높이도 없음 — 내용이 짧으면 판도 짧고, 넘치면 몸만 밀어 봄) · 위 가운데 손잡이 36 × 4 · 머리 52 ·
  *     아래 단추 줄은 판 아래에 붙고 아래 안전 여백만큼 띄움 · 단추 높이 44 · 아래에서 200ms 올라옴(움직임 줄이기면 바로 — `index.css` `.sheet-panel`).
@@ -285,7 +286,7 @@ export default function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         style={{ zIndex: z }}
-        className="fixed inset-0 flex items-end justify-center bg-overlay pt-[var(--keyboard-top)] pb-[var(--keyboard-inset)]"
+        className="fixed inset-0 m-0! flex items-end justify-center bg-overlay pt-[var(--keyboard-top)] pb-[var(--keyboard-inset)]"
         onPointerDown={(e) => {
           downOnBackdrop.current = e.target === e.currentTarget;
         }}
@@ -353,7 +354,7 @@ export default function Dialog({
       aria-modal="true"
       aria-labelledby={titleId}
       style={{ zIndex: z }}
-      className={`fixed inset-0 flex items-center justify-center bg-overlay ${pad ? 'p-6' : 'p-4'}`}
+      className={`fixed inset-0 flex items-center justify-center bg-overlay ${pad ? 'pad:m-0! p-6' : 'p-4'}`}
       onMouseDown={(e) => {
         // 바꾼 것이 있으면 바깥 누름은 닫지도 묻지도 않는다(공통 3-3)
         if (!pad && closeOnBackdrop && onClose && !dirty && e.target === e.currentTarget) requestClose();
