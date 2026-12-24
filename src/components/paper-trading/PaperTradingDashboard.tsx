@@ -393,7 +393,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
       <AutoTradeBar accountId={selectedId} />
 
       {error && (
-        <div data-tone="error" className="border-b border-danger/30 bg-danger/10 px-4 py-1.5 text-caption text-danger">
+        <div data-tone="error" className="border-b border-invalid/30 bg-invalid/10 px-4 py-1.5 text-caption text-invalid">
           {error}
         </div>
       )}

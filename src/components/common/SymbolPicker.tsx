@@ -99,7 +99,7 @@ function RowButton({
         onClick={() => onToggle(row.symbol)}
         aria-pressed={on}
         disabled={disabled}
-        className={`flex ${LIST_ROW} min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors disabled:opacity-40 ${
+        className={`flex ${LIST_ROW} min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors disabled:opacity-blocked ${
           on ? 'bg-bg-elevated text-text-primary' : 'hover:bg-bg-tertiary'
         }`}
       >
@@ -464,7 +464,7 @@ function CatalogPickerDialog({
           {draft.length > 0 && <RemoveAllButton onClick={() => setDraft([])} className="ml-auto" />}
         </div>
         {softLimit != null && (
-          <p data-tone={soft ? 'invalid' : undefined} className={`text-caption ${soft ? 'text-danger' : 'text-text-muted'}`}>
+          <p data-tone={soft ? 'invalid' : undefined} className={`text-caption ${soft ? 'text-invalid' : 'text-text-muted'}`}>
             {softLimitText ? softLimitText(draft.length, softLimit) : `${softLimit}개까지 — 지금 ${draft.length}개`}
           </p>
         )}
@@ -582,7 +582,7 @@ export default function SymbolPicker(props: SymbolPickerProps) {
     </SymbolCollapse>
     {/* 한도 안내는 접혀 있어도 보인다(접기 밖) */}
     {soft && softLimit != null && (
-      <p data-tone="invalid" className="text-caption text-danger">
+      <p data-tone="invalid" className="text-caption text-invalid">
         {softLimitText ? softLimitText(selected.length, softLimit) : `${softLimit}개까지 — 지금 ${selected.length}개`}
       </p>
     )}

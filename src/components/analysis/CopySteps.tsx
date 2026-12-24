@@ -256,7 +256,7 @@ export default function CopySteps({
                           onClick={() => void handleImage()}
                           disabled={busy}
                           data-size="button-sm"
-                          className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-40`}
+                          className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-blocked`}
                         >
                           {captureLabel}
                         </button>
@@ -280,7 +280,7 @@ export default function CopySteps({
                         onClick={onOpenCapture}
                         disabled={capturePending}
                         data-size="button-sm"
-                        className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-50`}
+                        className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-blocked`}
                       >
                         {capturePending ? '캡처 준비 중…' : '차트 캡처하기'}
                       </button>
@@ -318,7 +318,7 @@ export default function CopySteps({
                     onClick={() => void handleImage()}
                     disabled={busy}
                     data-size="button-sm"
-                    className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-40`}
+                    className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-blocked`}
                   >
                     {captureLabel}
                   </button>
@@ -342,7 +342,7 @@ export default function CopySteps({
                   onClick={onOpenCapture}
                   disabled={capturePending}
                   data-size="button-sm"
-                  className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-50`}
+                  className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-blocked`}
                 >
                   {capturePending ? '캡처 준비 중…' : '차트 캡처하기'}
                 </button>
@@ -364,7 +364,7 @@ export default function CopySteps({
               onClick={() => void handleText()}
               disabled={!promptReady}
               data-size="button-sm"
-              className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-50`}
+              className={`${STEP_BUTTON} text-text-primary transition-colors hover:bg-bg-elevated/70 disabled:opacity-blocked`}
             >
               {promptReady ? `${promptLabel}` : '데이터 불러오는 중…'}
             </button>

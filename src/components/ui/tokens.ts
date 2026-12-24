@@ -149,7 +149,7 @@ export const PRIMARY_BUTTON_COLOR = 'bg-accent-button text-white hover:bg-accent
 /**
  * 매수 · 매도 색 — 「매수 = 초록(bullish) · 매도 = 빨강(bearish)」(미국 증권 기준 · 테마 9-1 R3) 정의는 여기 한 곳.
  * 빠른주문 지정가 · 시장가 · `Button` 의 `buy` · `sell` 이 함께 쓴다. 색 바탕 위 글은 `bg-primary`(흰 글은 대비 4.5 미달).
- * 꺼진 버튼은 각 버튼의 `disabled:opacity-40` 으로만 옅어진다. 딱지(거래 내역 등)는 `ORDER_BUY_BADGE` · `ORDER_SELL_BADGE` + 글자 「매수」 「매도」.
+ * 꺼진 버튼은 각 버튼의 `disabled:opacity-blocked` 으로만 옅어진다. 딱지(거래 내역 등)는 `ORDER_BUY_BADGE` · `ORDER_SELL_BADGE` + 글자 「매수」 「매도」.
  */
 export const ORDER_BUY_COLOR = 'bg-bullish text-bg-primary hover:brightness-110';
 export const ORDER_SELL_COLOR = 'bg-bearish text-bg-primary hover:brightness-110';

@@ -28,7 +28,7 @@ export default function ModeSelector({ mode, onChange, portfolioAvailable }: Pro
             data-tip={disabled ? '보유 중인 종목이 없습니다' : item.description}
             className={`whitespace-nowrap rounded px-2.5 py-1 text-xs transition-colors ${
               active ? 'bg-bg-elevated font-medium text-text-primary' : 'text-text-secondary hover:text-text-primary'
-            } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
+            } ${disabled ? 'cursor-not-allowed opacity-blocked' : ''}`}
           >
             {item.label}
           </button>

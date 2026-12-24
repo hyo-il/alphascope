@@ -12,7 +12,7 @@ const Select = forwardRef<HTMLSelectElement, Omit<SelectHTMLAttributes<HTMLSelec
         ref={ref}
         {...rest}
         data-size="field"
-        className={`min-w-0 rounded-md border border-transparent bg-bg-tertiary pl-2 text-xs text-text-primary focus:border-accent focus:outline-none disabled:opacity-50 ${FIELD_H} ${TOUCH_FIELD_TEXT} ${className}`}
+        className={`min-w-0 rounded-md border border-transparent bg-bg-tertiary pl-2 text-xs text-text-primary focus:border-accent focus:outline-none disabled:opacity-blocked ${FIELD_H} ${TOUCH_FIELD_TEXT} ${className}`}
       >
         {children}
       </select>

@@ -127,7 +127,7 @@ const NumberField = forwardRef<HTMLInputElement, Props>(function NumberField(
     <span
       data-size="field"
       className={`relative flex min-w-0 items-center rounded-md border bg-bg-tertiary focus-within:border-accent ${FIELD_H} ${widthClass} ${
-        showInvalid ? 'border-danger' : changed ? 'border-text-primary/70' : 'border-transparent'
+        showInvalid ? 'border-invalid' : changed ? 'border-text-primary/70' : 'border-transparent'
       } ${className} ${boxClassName}`}
     >
       <input
@@ -186,7 +186,7 @@ const NumberField = forwardRef<HTMLInputElement, Props>(function NumberField(
           onBlur?.(e);
         }}
         aria-invalid={showInvalid || undefined}
-        className={`h-full w-full min-w-0 border-0 bg-transparent px-2 text-right text-xs tabular-nums text-text-primary focus:outline-none disabled:opacity-50 ${TOUCH_FIELD_TEXT} ${TOUCH_FIELD_INNER} ${changed ? 'font-medium' : ''}`}
+        className={`h-full w-full min-w-0 border-0 bg-transparent px-2 text-right text-xs tabular-nums text-text-primary focus:outline-none disabled:opacity-blocked ${TOUCH_FIELD_TEXT} ${TOUCH_FIELD_INNER} ${changed ? 'font-medium' : ''}`}
       />
       {blocked && maxText && (
         <span role="status" className="absolute right-0 top-full z-10 mt-0.5 whitespace-nowrap text-caption text-warning">

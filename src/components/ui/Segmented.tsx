@@ -65,7 +65,7 @@ export default function Segmented<T extends string | number>({
             data-tone={on && o.activeTone === 'sell' ? 'sell' : undefined}
             disabled={o.disabled}
             onClick={() => !on && onChange(o.value)}
-            className={`inline-flex items-center justify-center whitespace-nowrap rounded-md text-xs transition-colors disabled:opacity-40 ${pad} ${TOUCH_HIT} ${
+            className={`inline-flex items-center justify-center whitespace-nowrap rounded-md text-xs transition-colors disabled:opacity-blocked ${pad} ${TOUCH_HIT} ${
               on ? ACTIVE[o.activeTone ?? 'default'] : 'text-text-secondary hover:text-text-primary'
             }`}
           >

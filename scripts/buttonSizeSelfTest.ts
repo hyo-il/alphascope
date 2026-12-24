@@ -132,12 +132,12 @@ const sizedNow = (page: Page) =>
       .map((e) => ({ kind: e.getAttribute('data-size') ?? '', h: Math.round(e.getBoundingClientRect().height * 10) / 10, name: (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 16) })),
   );
 
-/** 빨강 rgb 두 가지(하락 · 매도 bearish · 틀린 칸 danger) */
+/** 빨강 rgb 두 가지(하락 · 매도 bearish · 틀린 칸 invalid) */
 const redsOf = (page: Page) =>
   page.evaluate(() => {
     const probe = document.createElement('div');
     document.body.appendChild(probe);
-    const out = ['--color-bearish', '--color-danger'].map((v) => {
+    const out = ['--color-bearish', '--color-invalid'].map((v) => {
       probe.style.color = `var(${v})`;
       return getComputedStyle(probe).color;
     });

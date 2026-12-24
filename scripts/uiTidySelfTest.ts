@@ -323,7 +323,7 @@ try {
       await page.getByRole('button', { name: '새 규칙 만들기' }).first().click({ timeout: 10_000 });
       const dlg = page.getByRole('dialog', { name: '새 규칙 만들기' });
       await dlg.getByRole('button', { name: '저장' }).waitFor({ timeout: 5000 });
-      const red = () => dlg.locator('[data-field-error], [aria-invalid="true"], .border-danger').count();
+      const red = () => dlg.locator('[data-field-error], [aria-invalid="true"], .border-invalid').count();
       check(`[141-1] ${size.width}px 새 규칙 창을 처음 열 때(이름 비어 있음) 빨간 표시 0`, (await red()) === 0);
       const nameBox = dlg.getByRole('textbox').first();
       await nameBox.focus();

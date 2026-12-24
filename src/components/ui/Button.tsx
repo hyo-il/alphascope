@@ -55,7 +55,7 @@ const Button = forwardRef<
       data-form-submit={submit || undefined}
       data-tone={TONE[variant]}
       data-size={KIND[size]}
-      className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors disabled:opacity-40 ${VARIANT[variant]} ${SIZE[size]} ${TOUCH_HIT} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors disabled:opacity-blocked ${VARIANT[variant]} ${SIZE[size]} ${TOUCH_HIT} ${className}`}
     >
       {busy ? <LoaderCircle {...iconProps} className="animate-spin" /> : Icon && <Icon {...iconProps} />}
       {children}

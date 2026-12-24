@@ -72,7 +72,7 @@ export default function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
           autoComplete="current-password"
           className="w-full" />
 
-        {error && <p data-tone="invalid" className="mt-2 text-xs leading-relaxed text-danger">{error}</p>}
+        {error && <p data-tone="invalid" className="mt-2 text-xs leading-relaxed text-invalid">{error}</p>}
 
         <Button busy={busy} variant="primary" size="lg"
           type="submit"

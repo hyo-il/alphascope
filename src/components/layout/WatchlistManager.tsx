@@ -653,4 +653,4 @@ export default function WatchlistManager({
 }
 
 const ACTION =
-  'shrink-0 rounded bg-bg-tertiary px-2 py-1 text-xs text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-40 disabled:hover:bg-bg-tertiary disabled:hover:text-text-secondary';
+  'shrink-0 rounded bg-bg-tertiary px-2 py-1 text-xs text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-blocked disabled:hover:bg-bg-tertiary disabled:hover:text-text-secondary';

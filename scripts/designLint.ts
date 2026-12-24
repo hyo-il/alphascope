@@ -14,9 +14,9 @@
  *      지금 있는 곳은 아래 `NEGATIVE_MARGIN_OK`(이름 붙은 허용 목록 — 파일 · 그 줄 클래스 · 까닭)와 그 줄 위 한 줄 주석으로만 둔다.
  *   9. `scripts/` 의 시험 · 점검이 툴팁 글로 요소를 찾음(`[title=` · `[data-tip=` · `[data-tip-clip=` · `getByTitle(`) — 툴팁 글이 바뀌면
  *      시험이 대상을 못 찾는다(129차 `design:check` 장면 2개). 역할 + 이름(`getByRole`) 또는 `data-testid` 로 찾는다(허용: `SCRIPT_FIND_OK`).
- *  10. 화면 코드의 맨 `border-danger`(입력 칸 빨간 테두리) — 빨간 테두리는 공용 입력 부품(`ui/Input` · `ui/NumberField`)만 그린다.
+ *  10. 화면 코드의 맨 `border-invalid`(입력 칸 빨간 테두리) — 빨간 테두리는 공용 입력 부품(`ui/Input` · `ui/NumberField`)만 그린다.
  *      보이는 때(칸을 떠난 뒤 · [저장] 을 누른 뒤)는 `ui/fieldReveal` 한 곳 — 화면은 `invalid` · `rejected` 만 넘긴다(v2.71.2).
- *      옅은 테두리(`border-danger/40` 등 알림 상자) · `hover:` 같은 상태 접두는 입력 칸이 아니라 대상 밖.
+ *      옅은 테두리(`border-invalid/40` 등 알림 상자) · `hover:` 같은 상태 접두는 입력 칸이 아니라 대상 밖.
  *  11. 화면 코드에서 직접 만든 덮개(v2.72.2 · 공통 화면 부품 7-2) — 막는 로딩은 `common/LoadingOverlay` 하나 · 창은 `ui/Dialog` 하나.
  *      `fixed inset-0` · `absolute inset-0` + 반투명 바탕(`bg-…/NN` · `backdrop-`) · 기다리는 동안 `pointer-events-none` 으로 막기(같은 줄에 busy · loading · saving …)는
  *      실패(허용: 부품 세 파일 · 아래 `OVERLAY_OK`). 읽기만 하는 기다림은 막지 않고 표시만(불투명 판 · 흐림 · 도는 원).
@@ -57,7 +57,7 @@ const PALETTE = /\b(?:text|bg|border|ring|from|to|via|fill|stroke|outline|decora
 const SPACING_RAW = /(?<![\w-])-?(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy])-\[(?![^\]]*var\(--)[^\]]+\]/;
 const RULES: { id: string; test: (line: string, file: string) => boolean; why: string }[] = [
   { id: 'px-글자', test: (l) => /\btext-\[\d+(?:\.\d+)?px\]/.test(l), why: 'text-[NNpx] — 기준표의 text-base·sm·xs·caption 을 쓴다' },
-  { id: '기본 팔레트 색', test: (l) => PALETTE.test(l), why: 'Tailwind 기본 팔레트 — 앱 색 토큰(text-primary·danger…)을 쓴다' },
+  { id: '기본 팔레트 색', test: (l) => PALETTE.test(l), why: 'Tailwind 기본 팔레트 — 앱 색 토큰(text-primary·accent…)을 쓴다' },
   { id: 'className #hex', test: (l) => /className=.*#[0-9a-fA-F]{3,8}\b/.test(l), why: 'className 안 #hex — 토큰을 쓴다' },
   {
     id: '맨 input',
@@ -68,8 +68,8 @@ const RULES: { id: string; test: (line: string, file: string) => boolean; why: s
   { id: '가운데 좁힘', test: (l) => /\bmx-auto\b/.test(l) && /\bmax-w-/.test(l), why: 'mx-auto max-w-* — 화면은 폭을 꽉 채운다(읽기 폭 상한이 필요한 작은 상자는 예외 주석)' },
   {
     id: '입력 칸 빨간 테두리',
-    test: (l, f) => !f.includes('/ui/') && /(?<![\w:/-])border-danger(?![\w/-])/.test(l),
-    why: '맨 border-danger — 입력 칸 빨간 테두리는 공용 부품(ui/Input · ui/NumberField)의 invalid · rejected 로(보이는 때는 ui/fieldReveal 한 곳)',
+    test: (l, f) => !f.includes('/ui/') && /(?<![\w:/-])border-invalid(?![\w/-])/.test(l),
+    why: '맨 border-invalid — 입력 칸 빨간 테두리는 공용 부품(ui/Input · ui/NumberField)의 invalid · rejected 로(보이는 때는 ui/fieldReveal 한 곳)',
   },
   // 12 — 덮개 색은 `--color-overlay`(`bg-overlay`) 하나(v2.73.0 · 테마 1-2). 맨 검정 반투명은 창 · 판마다 값이 갈라진다
   { id: '맨 검정 덮개', test: (l) => /\bbg-black\/\d+/.test(l), why: 'bg-black/NN — 덮개는 bg-overlay(--color-overlay) 하나' },

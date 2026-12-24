@@ -44,10 +44,22 @@
   --color-bullish: #33c463;
   --color-bearish: #ff5b5b;
   /*
-   * 삭제·오류·위험 (v2.42.0) — 값은 bearish 와 같은 빨강이지만 **뜻이 다르다**: 가격 하락 = bearish, 삭제·오류·위험 = danger.
+   * 틀린 칸 · 오류 알림 글(v2.95.2 · 공통 12절 · 옛 이름 danger) — 값은 bearish 와 같은 빨강이지만 **뜻이 다르다**(가격 하락 = bearish).
    * 한 토큰에 두 뜻을 싣지 않는다 — 색을 바꿀 때 뜻별로 따로 바꿀 수 있다.
    */
-  --color-danger: #ff5b5b;
+  --color-invalid: var(--color-bearish);
+  /*
+   * 위험 동작(v2.95.2 · 공통 12절 AlphaScope 예외 — 주황) — 삭제 · 모두 삭제 · 기록 삭제 · 초기화처럼 되돌릴 수 없는 단추 · 메뉴 · 휴지통에만.
+   * 경고(warning)와 값이 같다 — 모양으로 구분한다(위험 = 단추 · 메뉴 · 휴지통 / 경고 = 글 · 딱지 · 알림 띠).
+   * 화면 코드는 이 이름을 직접 쓰지 않는다 — `Button` danger · danger-text · `IconButton` danger · `tokens.DANGER_*`(`design:lint`).
+   */
+  --color-danger: #ffa726;
+  --color-on-danger: #141414;
+  --color-danger-soft: #3e311f;
+  /* 성공(저장됨 · 연결됨) — 상승 초록과 같은 값 · 뜻은 따로 */
+  --color-success: var(--color-bullish);
+  /* 막힘(누를 수 없는 단추 · 칸) — 원래 색 그대로 흐리게. 쓰는 꼴 `disabled:opacity-blocked` 하나 */
+  --opacity-blocked: 0.45;
   --color-warning: #ffa726;
   /*
    * 관심 별 (v2.42.3) — 담은 별(채운 별)만 노랑. 경고(warning 주황)와 다른 색이라 "경고" 로 읽히지 않는다.

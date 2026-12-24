@@ -323,7 +323,7 @@ export default function AnalysisHistory({
                             detailView === view
                               ? 'bg-bg-elevated text-text-primary'
                               : 'text-text-muted hover:text-text-primary'
-                          } disabled:opacity-40`}
+                          } disabled:opacity-blocked`}
                         >
                           {view === 'answer' ? '분석 답변' : '당시 프롬프트'}
                         </button>

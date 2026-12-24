@@ -78,7 +78,7 @@ export default function SyncIndicator() {
           setBusy(true);
           void retrySave().finally(() => setBusy(false));
         }}
-        className="mt-1 rounded border border-current px-1.5 py-0.5 transition-opacity hover:opacity-70 disabled:opacity-40"
+        className="mt-1 rounded border border-current px-1.5 py-0.5 transition-opacity hover:opacity-70 disabled:opacity-blocked"
       >
         {busy ? '보내는 중…' : '다시 시도'}
       </button>

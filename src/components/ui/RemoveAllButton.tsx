@@ -22,7 +22,7 @@ export default function RemoveAllButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-caption text-text-secondary transition-colors hover:bg-bg-tertiary hover:text-text-primary disabled:opacity-40 disabled:hover:bg-transparent ${TOUCH_HIT} ${className}`}
+      className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-caption text-text-secondary transition-colors hover:bg-bg-tertiary hover:text-text-primary disabled:opacity-blocked disabled:hover:bg-transparent ${TOUCH_HIT} ${className}`}
     >
       {label}
     </button>

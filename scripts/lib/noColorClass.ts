@@ -4,9 +4,10 @@
  * 한 줄 꼴: `태그|클래스 …|x,y,w,h` — 클래스 순서는 그대로 두고 색 이름만 거른다.
  */
 const COLOR_NAMES =
-  '(?:bullish|bearish|danger|warning|star|white|black|transparent|current|overlay|border|chart-grid|accent(?:-button)?(?:-hover)?|text-(?:primary|secondary|muted)|bg-(?:primary|secondary|tertiary|elevated|box)|heat-[a-z0-9-]+)';
+  '(?:bullish|bearish|invalid|(?:on-)?danger(?:-soft)?|success|warning|star|white|black|transparent|current|overlay|border|chart-grid|accent(?:-button)?(?:-hover)?|text-(?:primary|secondary|muted)|bg-(?:primary|secondary|tertiary|elevated|box)|heat-[a-z0-9-]+)';
 const COLOR_CLASS = new RegExp(`^(?:[a-z-]+:)*(?:text|bg|border|ring|fill|stroke|decoration|outline)-${COLOR_NAMES}(?:/\\d+)?$`);
-const EXTRA = /^(?:[a-z-]+:)*brightness-\d+$/;
+/** 밝기 · 막힘 흐림(v2.95.2 — 0.4 · 0.5 로 갈라져 있던 값을 `--opacity-blocked` 한 곳으로) */
+const EXTRA = /^(?:(?:[a-z-]+:)*brightness-\d+|(?:disabled:)opacity-(?:40|50|blocked))$/;
 
 function noColorClass(cls: string): string {
   return cls

@@ -3,7 +3,7 @@
  *
  * 141차 지시서 「꼭 지킬 동작」(시험 이름 앞의 [141-n]) 가운데 코드로 보는 것 — 화면 쪽(1 · 2 · 3)은 `uitidy:test`(v2.93.0 에 지운 화면의 시험 둘은 빠짐):
  *   1(소스) 입력 칸 빨간 테두리는 공용 부품 두 곳(`ui/Input` · `ui/NumberField`)만 · 보이는 때 판단은 `ui/fieldReveal` 한 곳
- *   4 화면 코드 입력 칸에 맨 `border-danger` 를 넣으면 `design:lint` 실패(가짜 파일 · 끝나면 지움 · 커밋 안 함)
+ *   4 화면 코드 입력 칸에 맨 `border-invalid` 를 넣으면 `design:lint` 실패(가짜 파일 · 끝나면 지움 · 커밋 안 함)
  *   5 서버 · 매매 · 주문 · 로그인 코드 바뀐 파일 0 · 서버가 함께 쓰는 `src/` 54개 바뀐 줄 0(업데이트 내역 더하기 제외) · `designCheck.ts` 판정 부분 0(141차 동안만)
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
@@ -33,9 +33,9 @@ const noComments = (t: string) => t.split('\n').filter((l) => !/^\s*(\*|\/\/|\/\
 {
   const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx$/.test(e.name) ? [path.join(d, e.name)] : []));
   const files = walk(path.join(root, 'src/components'));
-  const plain = /(?<![\w:/-])border-danger(?![\w/-])/;
+  const plain = /(?<![\w:/-])border-invalid(?![\w/-])/;
   const owners = files.filter((f) => plain.test(noComments(fs.readFileSync(f, 'utf8')))).map((f) => path.relative(root, f)).sort();
-  check('[141-1] 맨 border-danger(입력 칸 빨간 테두리)를 그리는 곳 = ui/Input · ui/NumberField 둘뿐', owners.join('|') === 'src/components/ui/Input.tsx|src/components/ui/NumberField.tsx', owners.join('|'));
+  check('[141-1] 맨 border-invalid(입력 칸 빨간 테두리)를 그리는 곳 = ui/Input · ui/NumberField 둘뿐', owners.join('|') === 'src/components/ui/Input.tsx|src/components/ui/NumberField.tsx', owners.join('|'));
   const users = files.filter((f) => !f.endsWith('fieldReveal.tsx') && /useFieldInvalid\(/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.basename(f)).sort();
   check('[141-1] 보이는 때 판단(useFieldInvalid)을 쓰는 곳 = Input · NumberField(공용 부품)', users.join('|') === 'Input.tsx|NumberField.tsx', users.join('|'));
   const form = code('src/components/ui/FormRow.tsx');
@@ -44,7 +44,7 @@ const noComments = (t: string) => t.split('\n').filter((l) => !/^\s*(\*|\/\/|\/\
   check('[141-1] Dialog 판 하나가 폼 묶음(저장 시도) — Button submit 이 data-form-submit', /useFormScope\(\)/.test(dialog) && /data-form-submit=\{submit \|\| undefined\}/.test(code('src/components/ui/Button.tsx')));
 }
 
-// ── [141-4] design:lint — 지금 코드 0 · 화면 코드 입력 칸에 맨 border-danger 를 넣으면 실패 ──
+// ── [141-4] design:lint — 지금 코드 0 · 화면 코드 입력 칸에 맨 border-invalid 를 넣으면 실패 ──
 {
   const now = lint({});
   check('[141-4] design:lint 지금 코드 0개', now.status === 0, (now.stdout ?? '').slice(-400));
@@ -53,7 +53,7 @@ const noComments = (t: string) => t.split('\n').filter((l) => !/^\s*(\*|\/\/|\/\
   try {
     fs.mkdirSync(path.dirname(fake), { recursive: true });
     // 글자를 이어 붙여 이 시험 파일 자체는 검사에 걸리지 않게(scripts/ 는 화면 검사 대상이 아니지만 같은 모양으로)
-    const red = 'border-' + 'danger';
+    const red = 'border-' + 'invalid';
     fs.writeFileSync(
       fake,
       [
@@ -74,7 +74,7 @@ const noComments = (t: string) => t.split('\n').filter((l) => !/^\s*(\*|\/\/|\/\
     const r = lint({ DESIGN_LINT_EXTRA: fake });
     const out = r.stdout ?? '';
     const hit = (n: number) => new RegExp(`Red\\.tsx:${n} {2}\\[입력 칸 빨간 테두리\\]`).test(out);
-    check('[141-4] 화면 코드 입력 칸에 맨 border-danger(className · 조건 글) → lint 실패 2줄 · 옅은 테두리(/40) · hover: 줄은 통과', r.status === 1 && hit(5) && hit(6) && !hit(7) && !hit(8), out.slice(-600));
+    check('[141-4] 화면 코드 입력 칸에 맨 border-invalid(className · 조건 글) → lint 실패 2줄 · 옅은 테두리(/40) · hover: 줄은 통과', r.status === 1 && hit(5) && hit(6) && !hit(7) && !hit(8), out.slice(-600));
   } finally {
     fs.rmSync(path.dirname(fake), { recursive: true, force: true });
   }

@@ -62,7 +62,7 @@ export default function SyncStatusLine() {
             type="button"
             disabled={busy}
             onClick={retry}
-            className="rounded border border-current px-1.5 py-0.5 text-text-secondary transition-opacity hover:opacity-70 disabled:opacity-40"
+            className="rounded border border-current px-1.5 py-0.5 text-text-secondary transition-opacity hover:opacity-70 disabled:opacity-blocked"
           >
             다시 시도
           </button>

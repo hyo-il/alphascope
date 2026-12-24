@@ -38,7 +38,7 @@ const IconButton = forwardRef<
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       data-size="icon-button"
-      className={`inline-flex shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-40 ${ICON_BUTTON_SIZE} ${color} ${TOUCH_HIT} ${TOUCH_HIT_GAP} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-blocked ${ICON_BUTTON_SIZE} ${color} ${TOUCH_HIT} ${TOUCH_HIT_GAP} ${className}`}
     >
       {busy ? <LoaderCircle {...ICON} className="animate-spin" /> : <Icon {...ICON} />}
     </button>
