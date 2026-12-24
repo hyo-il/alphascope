@@ -8,7 +8,7 @@ import { InlineSpinner } from '../common/LoadingOverlay';
 import { SkeletonTable } from '../common/SkeletonLoader';
 import Badge from '../ui/Badge';
 import PageTitle from '../ui/PageTitle';
-import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, ROW_BUTTON_H, NAV_CURRENT, TOUCH_WRAP_GAP } from '../ui/tokens';
+import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, ROW_BUTTON_H, NAV_CURRENT, TOUCH_WRAP_GAP, TABLE_HEAD } from '../ui/tokens';
 // 키 문자열을 여기에 다시 적지 않는다 — 옛 키만 지워 '비우기' 가 동작하지 않던 원인이다.
 import { RECENT_KEY, WATCHLIST_KEYS } from '../../hooks/useWatchlist';
 import { CHANGELOG } from '../../data/changelog';
@@ -370,25 +370,25 @@ function AuthSection() {
       ) : (
         <ScrollTable>
         <table className="w-full text-left text-xs">
-          <thead className="text-caption text-text-muted">
-            <tr className="border-b border-border/60">
+          <thead className={TABLE_HEAD}>
+            <tr className="border-b border-bg-tertiary">
               <th className={`${TABLE_NAME_COL} py-2 pr-4 font-normal`}>기기</th>
-              <th className={`${TABLE_NUM_COL} py-2 pr-6 font-normal`}>처음 로그인</th>
-              <th className={`${TABLE_NUM_COL} py-2 pr-6 font-normal`}>마지막 사용</th>
+              <th className={`${TABLE_NUM_COL} py-2 pr-6 text-right font-normal`}>처음 로그인</th>
+              <th className={`${TABLE_NUM_COL} py-2 pr-6 text-right font-normal`}>마지막 사용</th>
               <th className={`${TABLE_NUM_COL} py-2 font-normal`} aria-label="로그아웃" />
             </tr>
           </thead>
           <tbody>
             {(!showAll ? sessions.slice(0, FIRST_DEVICES) : sessions).map((s) => (
-              <tr key={s.id} className={`border-b border-border/30 last:border-b-0 ${LIST_TABLE_ROW}`}>
+              <tr key={s.id} className={`border-b border-bg-tertiary last:border-b-0 ${LIST_TABLE_ROW}`}>
                 <td className="pr-4">
                   <span className="inline-flex items-center gap-2 whitespace-nowrap">
                     {s.device}
                     {s.current && <Badge>이 기기</Badge>}
                   </span>
                 </td>
-                <td className={`${TABLE_NUM_COL} pr-6 tabular-nums text-text-secondary`}>{formatDateTime(s.createdAt)}</td>
-                <td className={`${TABLE_NUM_COL} pr-6 tabular-nums text-text-secondary`}>{formatDateTime(s.lastSeenAt)}</td>
+                <td className={`${TABLE_NUM_COL} pr-6 text-right tabular-nums text-text-secondary`}>{formatDateTime(s.createdAt)}</td>
+                <td className={`${TABLE_NUM_COL} pr-6 text-right tabular-nums text-text-secondary`}>{formatDateTime(s.lastSeenAt)}</td>
                 <td className={`${TABLE_NUM_COL} text-right`}>
                   {/* 음수 여백(design:lint 허용 목록): 글자형 버튼의 안쪽 여백만큼 밀어 글자 끝을 표 오른쪽 끝에 맞춘다 */}
                   <Button variant="ghost" size="sm" className="-mr-2.5" busy={removing === s.id} disabled={removing !== null || busy} onClick={() => logoutOne(s)}>

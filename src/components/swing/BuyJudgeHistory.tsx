@@ -6,7 +6,7 @@ import StockName from '../common/StockName';
 import { SkeletonCards } from '../common/SkeletonLoader';
 import { Badge, Button, EmptyState, InfoTip, Segmented } from '../ui';
 import { ICON_SM } from '../ui/icon';
-import { LIST_TABLE_ROW, PHONE_TABLE_MIN_W, TABLE_NUM_COL, TOUCH_BAR_PAD, TOUCH_LIST_ROW } from '../ui/tokens';
+import { LIST_TABLE_ROW, PHONE_TABLE_MIN_W, TABLE_NUM_COL, TOUCH_BAR_PAD, TOUCH_LIST_ROW, TABLE_HEAD } from '../ui/tokens';
 import { fetchJudgeDays, useBuyJudgeDays, useBuyJudgeHistory } from '../../hooks/useBuyJudge';
 import DateGroupList, { SymbolsTitle } from '../common/DateGroupList';
 import { daySymbols } from '../../utils/buyJudgeOrder';
@@ -153,8 +153,8 @@ export default function BuyJudgeHistory() {
                     <col className="w-24" />
                     <col className="w-24" />
                   </colgroup>
-                  <thead className="text-caption text-text-muted">
-                    <tr className="border-b border-border/50">
+                  <thead className={TABLE_HEAD}>
+                    <tr className="border-b border-bg-tertiary">
                       <th className="py-2 pr-4">종목</th>
                       <th className="whitespace-nowrap py-2 pr-4">판단 · 점수</th>
                       <th className="whitespace-nowrap py-2 pr-2">규칙</th>
@@ -165,7 +165,7 @@ export default function BuyJudgeHistory() {
                   </thead>
                   <tbody>
                     {d.rows.map((r) => (
-                      <tr key={`${r.symbol}-${r.ruleName}`} className={`border-b border-border/30 last:border-b-0 ${LIST_TABLE_ROW}`}>
+                      <tr key={`${r.symbol}-${r.ruleName}`} className={`border-b border-bg-tertiary last:border-b-0 ${LIST_TABLE_ROW}`}>
                         <td className="max-w-0 py-1 pr-4">
                           <StockName symbol={r.symbol} className="max-w-full" />
                         </td>
@@ -236,8 +236,8 @@ export default function BuyJudgeHistory() {
                         <table className={`w-full text-left text-caption ${PHONE_TABLE_MIN_W}`}>
                           <tbody>
                             {list.map((d) => (
-                              <tr key={`${d.marketDate}-${d.ruleName}`} className="border-b border-border/30 last:border-b-0">
-                                <td className={`${TABLE_NUM_COL} py-1 pr-4 tabular-nums text-text-secondary`}>{d.marketDate}</td>
+                              <tr key={`${d.marketDate}-${d.ruleName}`} className={`border-b border-bg-tertiary last:border-b-0 ${LIST_TABLE_ROW}`}>
+                                <td className={`${TABLE_NUM_COL} py-1 pr-4 text-right tabular-nums text-text-secondary`}>{d.marketDate}</td>
                                 <td className={`${TABLE_NUM_COL} py-1 pr-4`}>
                                   <VerdictText verdict={d.verdict} score={d.score} maxScore={d.maxScore} gateReason={d.gateReason} stackReason />
                                 </td>

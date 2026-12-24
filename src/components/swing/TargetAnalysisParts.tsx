@@ -1,3 +1,4 @@
+import Badge from '../ui/Badge';
 import Select from '../ui/Select';
 import { useMemo, useState } from 'react';
 import { modal, toast } from '../../store/uiStore';
@@ -71,7 +72,7 @@ export function ResultCard({
     // 테두리 없이 바탕색만(기준표 8 — 표의 펼친 줄 안에 들어가 상자 안 상자가 되지 않게). 새 결과만 accent 테두리
     <div className={`space-y-2 text-caption ${flat ? '' : 'rounded-lg bg-bg-tertiary/40 p-3'} ${isNew ? 'border border-accent' : ''}`}>
       <div className="flex flex-wrap items-baseline gap-2">
-        {isNew && <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-caption text-text-secondary">NEW</span>}
+        {isNew && <Badge>NEW</Badge>}
         <StockName symbol={record.symbol} className="text-sm font-semibold text-text-primary" />
         <span className="text-text-secondary">
           +{record.targetPct}% / −{record.stopPct}% · {record.days}거래일 · 기준 {record.baseDate} 종가{' '}

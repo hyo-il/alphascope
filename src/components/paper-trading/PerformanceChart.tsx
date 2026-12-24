@@ -140,7 +140,7 @@ export default function PerformanceChart({ snapshots }: Props) {
         )}
         {stats.ret == null && <span className="mr-auto" />}
         {RANGES.map((r) => (
-          <Chip key={r.id} size="xs" selected={range === r.id} onClick={() => setRange(r.id)}>
+          <Chip key={r.id} selected={range === r.id} onClick={() => setRange(r.id)}>
             {r.label}
           </Chip>
         ))}

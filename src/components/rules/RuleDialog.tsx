@@ -20,7 +20,7 @@ import { ruleFieldErrors, ruleNameError, ruleWarnings, RULE_INPUT_LIMITS as L } 
 import { modal, toast } from '../../store/uiStore';
 import { askDiscard } from '../../store/leaveGuard';
 import { Badge, Button, Checkbox, Dialog, DisclosureButton, FieldError, FieldTouch, FormRow, Input, NumberField, NumberUnitGroup, Select } from '../ui';
-import { DATA_CARD_IN_DIALOG } from '../ui/tokens';
+import { DATA_CARD_IN_DIALOG, TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import WarnIcon from '../ui/WarnIcon';
 import { usageText } from './usage';
@@ -47,7 +47,7 @@ const RECOMMENDED = { rsiBelow: 30, rsiAbove: 70 } as const;
 
 function Rec({ show = true }: { show?: boolean }) {
   return show ? (
-    <Badge tone="accent" title="자주 사용되는 설정입니다 (수익이 확인된 설정은 아닙니다)">
+    <Badge tone="accent" data-tip="자주 사용되는 설정입니다 (수익이 확인된 설정은 아닙니다)">
       추천
     </Badge>
   ) : null;
@@ -296,8 +296,8 @@ export default function RuleDialog({
           ) : (
           <ScrollTable pin={2}>
           <table className="w-full text-left text-xs" data-rows-differ>
-            <thead className="text-caption text-text-muted">
-              <tr className="border-b border-border/50">
+            <thead className={TABLE_HEAD}>
+              <tr className="border-b border-bg-tertiary">
                 {/* 사용 48px + 조건 140px = 188px — 위 「이름」 폼 줄의 값 칸 시작(이름 칸 176px + 간격 12px)과 같은 선 */}
                 <th className="w-12 whitespace-nowrap py-1.5 text-center">사용</th>
                 <th className="w-[8.75rem] whitespace-nowrap py-1.5">조건</th>
@@ -310,7 +310,7 @@ export default function RuleDialog({
                 const c = body.buy[key];
                 return (
                   <FieldTouch key={key}>
-                  <tr className="border-b border-border/30">
+                  <tr className={`border-b border-bg-tertiary ${LIST_TABLE_ROW}`}>
                     {/* 체크 박스는 칸 가운데 — 머리 「사용」 글자와 가로 가운데가 같은 선 · 옆 칸 이름과 세로 가운데가 같은 선(글자 줄 안에 두면 2px 내려간다). 브라우저 기본 여백(왼 4·오 3px)을 지워 정확히 가운데 */}
                     <td className="py-1.5 text-center">
                       <Checkbox
@@ -356,7 +356,7 @@ export default function RuleDialog({
             <tfoot>
               {/* 매수 기준 — 점수 칸과 같은 열(입력칸·단위·설명 시작점이 위 줄과 한 선) */}
               <FieldTouch>
-              <tr>
+              <tr className={LIST_TABLE_ROW}>
                 <td className="py-2" />
                 <td className="whitespace-nowrap py-2 font-medium text-text-primary">매수 기준</td>
                 <td className="py-2 pr-4">

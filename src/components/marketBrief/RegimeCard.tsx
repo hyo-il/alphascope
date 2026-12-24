@@ -30,7 +30,7 @@ function RegimeBody({ brief }: { brief: MarketBrief }) {
         <>
           {ai.market_regime && (
             <div className="flex items-center gap-2">
-              <Badge tone={REGIME_TONE[ai.market_regime]} title={REGIME_TIP[ai.market_regime]}>
+              <Badge tone={REGIME_TONE[ai.market_regime]} data-tip={REGIME_TIP[ai.market_regime]}>
                 {ai.market_regime}
               </Badge>
               <span className="text-caption text-text-muted">{REGIME_TIP[ai.market_regime]}</span>

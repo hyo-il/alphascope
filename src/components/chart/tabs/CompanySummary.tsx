@@ -1,5 +1,5 @@
+import { useLastTab } from '../../../hooks/useLastTab';
 import { PANEL_PAD, PANEL_X } from '../../ui/tokens';
-import { useState } from 'react';
 import type { Candle } from '../../../types/toss';
 import { useFundamentals, usePeers } from '../../../hooks/useCompany';
 import { Skeleton, SkeletonCards } from '../../common/SkeletonLoader';
@@ -70,7 +70,7 @@ export default function CompanySummary({
   symbol: string;
   candles: Candle[];
 }) {
-  const [tab, setTab] = useState<SubTab>('basic');
+  const [tab, setTab] = useLastTab<SubTab>('company', SUB_TABS.map((t) => t.id), 'basic');
   const { data, loading, error } = useFundamentals(symbol, true);
   // 기업 정보를 받은 뒤에 동종업계를 부른다 (섹터를 알아야 비교 대상이 정해진다).
   const peers = usePeers(symbol, tab === 'peers' && Boolean(data));

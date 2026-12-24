@@ -30,7 +30,7 @@ export default function AsyncBoundary({
 
   if (error) {
     return (
-      <LoadError className="rounded-xl bg-bg-secondary p-4" onRetry={onRetry}>
+      <LoadError className="rounded-card bg-bg-secondary p-4" onRetry={onRetry}>
         {error}
       </LoadError>
     );
@@ -38,7 +38,7 @@ export default function AsyncBoundary({
 
   if (isEmpty) {
     return (
-      <p className="rounded-xl bg-bg-secondary p-6 text-center text-sm text-text-muted">
+      <p className="rounded-card bg-bg-secondary p-6 text-center text-sm text-text-muted">
         {emptyMessage}
       </p>
     );

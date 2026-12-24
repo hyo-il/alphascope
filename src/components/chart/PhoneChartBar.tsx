@@ -74,7 +74,7 @@ export function PhoneChipRow({
       <ScrollRow className="h-full min-w-0 flex-1" innerClassName={`flex h-full items-center ${PHONE_CHIP_GAP}`} testId="phone-timeframes">
         <div role="group" aria-label="봉 단위" className={`flex shrink-0 items-center ${PHONE_CHIP_GAP}`}>
           {TIMEFRAME_ITEMS.map((tf) => (
-            <Chip key={tf.value} size="lg" selected={tf.value === timeframe} onClick={() => tf.value !== timeframe && onTimeframeChange(tf.value)}>
+            <Chip key={tf.value} selected={tf.value === timeframe} onClick={() => tf.value !== timeframe && onTimeframeChange(tf.value)}>
               {tf.short}
             </Chip>
           ))}

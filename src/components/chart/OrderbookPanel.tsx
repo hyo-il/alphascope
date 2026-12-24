@@ -208,7 +208,7 @@ export default function OrderbookPanel({
         full
           ? 'flex w-full flex-col bg-bg-secondary'
           : desk
-            ? 'm-2 flex min-h-[241px] flex-1 flex-col overflow-hidden rounded-xl bg-bg-secondary'
+            ? 'm-2 flex min-h-[241px] flex-1 flex-col overflow-hidden rounded-card bg-bg-secondary'
             : 'flex min-h-[241px] w-[248px] flex-1 flex-col border-l border-border bg-bg-secondary'
       }
     >

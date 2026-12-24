@@ -1,3 +1,4 @@
+import Segmented from '../ui/Segmented';
 import { sellTone } from './signalStyle';
 import { formatDate, formatDateTime } from '../../utils/dateFormat';
 import Select from '../ui/Select';
@@ -312,22 +313,16 @@ export default function AnalysisHistory({
 
                 {isOpen && (
                   <div className="border-t border-border px-3 py-2">
-                    <div className="mb-1.5 flex gap-1">
-                      {(['answer', 'prompt'] as const).map((view) => (
-                        <button
-                          key={view}
-                          type="button"
-                          onClick={() => setDetailView(view)}
-                          disabled={view === 'prompt' && !record.prompt}
-                          className={`rounded px-2 py-0.5 text-caption transition-colors ${
-                            detailView === view
-                              ? 'bg-bg-elevated text-text-primary'
-                              : 'text-text-muted hover:text-text-primary'
-                          } disabled:opacity-blocked`}
-                        >
-                          {view === 'answer' ? '분석 답변' : '당시 프롬프트'}
-                        </button>
-                      ))}
+                    <div className="mb-1.5">
+                      <Segmented
+                        label="기록에서 볼 것"
+                        value={detailView}
+                        onChange={setDetailView}
+                        options={[
+                          { value: 'answer', label: '분석 답변' },
+                          { value: 'prompt', label: '당시 프롬프트', disabled: !record.prompt },
+                        ]}
+                      />
                     </div>
                     <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-mono text-caption leading-relaxed text-text-secondary">
                       {detailView === 'prompt'

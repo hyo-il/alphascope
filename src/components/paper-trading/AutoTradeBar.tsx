@@ -1,3 +1,4 @@
+import Badge from '../ui/Badge';
 import { formatDateTime, formatTime } from '../../utils/dateFormat';
 import Button from '../ui/Button';
 import { Skeleton } from '../common/SkeletonLoader';
@@ -131,15 +132,9 @@ export default function AutoTradeBar({ accountId }: { accountId: number | null }
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
         <span className="text-xs font-medium text-text-primary">자동매매</span>
 
-        <span
-          className={`rounded px-1.5 py-0.5 text-caption font-medium ${
-            on ? 'bg-bullish/15 text-bullish' : 'bg-bg-tertiary text-text-muted'
-          }`}
-        >
-          {on ? '켜짐' : '꺼짐'}
-        </span>
+        <Badge tone={on ? 'bullish' : 'neutral'}>{on ? '켜짐' : '꺼짐'}</Badge>
 
-        <span className="rounded-lg bg-bg-tertiary/40 px-1.5 py-0.5 text-caption text-text-secondary phone:min-w-0 phone:wrap-anywhere">
+        <span className="text-caption text-text-secondary phone:min-w-0 phone:wrap-anywhere">
           {rule ? `규칙 「${rule.name}」` : rules ? '매매 규칙 없음' : '…'}
         </span>
 
@@ -158,11 +153,15 @@ export default function AutoTradeBar({ accountId }: { accountId: number | null }
           대기에 경고색을 쓰면 고장처럼 보인다. 멈춤(설정·하루 손실·서버 꺼짐)만 경고색.
         */}
         {on && status?.blockedReason && status.blockedKind === 'market_closed' && (
-          <span className="rounded bg-bg-tertiary px-2 py-0.5 text-caption text-text-secondary">대기 — 대상 종목의 시장이 닫혀 있습니다</span>
+          <span className="flex items-center gap-1.5 text-caption text-text-secondary">
+            <Badge>대기</Badge>
+            대상 종목의 시장이 닫혀 있습니다
+          </span>
         )}
         {on && status?.blockedReason && status.blockedKind !== 'market_closed' && (
-          <span className="rounded bg-warning/15 px-2 py-0.5 text-caption text-warning">
-            <WarnIcon />{status.blockedReason}
+          <span className="flex min-w-0 items-center gap-1.5 text-caption text-warning">
+            <Badge tone="warning"><WarnIcon />멈춤</Badge>
+            {status.blockedReason}
           </span>
         )}
         {on && !status?.blockedReason && status && (

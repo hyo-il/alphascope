@@ -1,3 +1,4 @@
+import { useLastTab } from '../../../hooks/useLastTab';
 import { TOUCH_HIT } from '../../ui/tokens';
 import { formatDateTime } from '../../../utils/dateFormat';
 import { FeatureOff, PANEL_PAD, PANEL_X, Tabs } from '../../ui';
@@ -51,7 +52,7 @@ export default function ChartAiPanel({
   toggles: IndicatorToggles;
   getChartSnapshot: ComponentProps<typeof ManualAnalysis>['getChartSnapshot'];
 }) {
-  const [tab, setTab] = useState<SubTab>('manual');
+  const [tab, setTab] = useLastTab<SubTab>('chartAi', SUB_TABS.map((t) => t.id), 'manual');
   const setPage = useAppStore((s) => s.setPage);
   /** 수동 분석 전체 모드인지 — 펼침은 기억하지 않는다 */
   const [full, setFull] = useState(false);

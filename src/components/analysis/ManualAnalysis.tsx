@@ -1,3 +1,4 @@
+import Badge from '../ui/Badge';
 import { formatTime } from '../../utils/dateFormat';
 import { PANEL_PAD, TOUCH_FIELD_TEXT } from '../ui/tokens';
 import Button from '../ui/Button';
@@ -338,7 +339,7 @@ export default function ManualAnalysis({
             </Button>
           )}
           <DisclosureButton open={editorOpen} onToggle={() => setEditorOpen((v) => !v)} label="프롬프트 수정 보기" controls="manual-prompt-editor" />
-          {edited !== null && <span className="rounded bg-warning/15 px-1.5 py-0.5 text-caption text-warning">수정됨</span>}
+          {edited !== null && <Badge tone="warning">수정됨</Badge>}
           {capture && capture.symbol === symbol && (
             <span className="ml-auto text-caption text-text-muted">
               캡처 {formatTime(capture.capturedAt)}

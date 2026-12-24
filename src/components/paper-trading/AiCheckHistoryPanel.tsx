@@ -6,7 +6,7 @@ import { SkeletonTable } from '../common/SkeletonLoader';
 import { Badge, Button, EmptyState, InfoTip, Segmented } from '../ui';
 import { ICON_SM } from '../ui/icon';
 import WarnIcon from '../ui/WarnIcon';
-import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
+import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP, TABLE_HEAD } from '../ui/tokens';
 import { changeColor, formatPrice, formatSigned } from '../../utils/formatters';
 import { currencyOfSymbol } from '../../utils/market';
 import {
@@ -115,9 +115,9 @@ export default function AiCheckHistoryPanel({
       ) : (
         <ScrollTable className="rounded-lg bg-bg-tertiary/40">
           <table className="w-full text-left text-xs">
-            <thead className="text-caption text-text-muted">
-              <tr className="border-b border-border/50">
-                <th className={`${TABLE_NUM_COL} py-2 pl-3 pr-2`}>날짜</th>
+            <thead className={TABLE_HEAD}>
+              <tr className="border-b border-bg-tertiary">
+                <th className={`${TABLE_NUM_COL} py-2 pl-3 pr-2 text-right`}>날짜</th>
                 <th className={`${TABLE_NAME_COL} py-2 pl-4 pr-3`}>종목</th>
                 <th className={`${TABLE_NUM_COL} py-2 pr-2`}>결과</th>
                 <th className={`${TABLE_NUM_COL} py-2 pl-4 pr-2`}>{accountName ? '계좌' : '이 계좌'}</th>
@@ -135,7 +135,7 @@ export default function AiCheckHistoryPanel({
                 return (
                   <Fragment key={r.useId}>
                     <tr
-                      className={`cursor-pointer border-b border-border/30 hover:bg-bg-tertiary/60 ${LIST_TABLE_ROW} ${isOpen ? 'bg-bg-tertiary/60' : ''}`}
+                      className={`cursor-pointer border-b border-bg-tertiary hover:bg-bg-tertiary/60 ${LIST_TABLE_ROW} ${isOpen ? 'bg-bg-tertiary/60' : ''}`}
                       onClick={() => toggle(r.useId)}
                       // 키보드로도 펼치기 — 줄 자신에 초점이 있을 때만(안의 종목 이름에서 누른 키는 이름의 몫 · 계좌 목록 줄 `openOnKey` 와 같은 규칙)
                       tabIndex={0}
@@ -146,8 +146,8 @@ export default function AiCheckHistoryPanel({
                       }}
                       aria-expanded={isOpen}
                     >
-                      <td className={`${TABLE_NUM_COL} py-1 pl-3 pr-2 tabular-nums text-text-secondary`}>
-                        <span className="flex items-center gap-1.5">
+                      <td className={`${TABLE_NUM_COL} py-1 pl-3 pr-2 text-right tabular-nums text-text-secondary`}>
+                        <span className="flex items-center justify-end gap-1.5">
                           {isOpen ? <ChevronDown {...ICON_SM} className="shrink-0 text-text-muted" /> : <ChevronRight {...ICON_SM} className="shrink-0 text-text-muted" />}
                           {r.marketDate}
                         </span>
@@ -177,7 +177,7 @@ export default function AiCheckHistoryPanel({
                       ))}
                     </tr>
                     {isOpen && (
-                      <tr className="border-b border-border/30 bg-bg-secondary/60">
+                      <tr className="border-b border-bg-tertiary bg-bg-secondary/60">
                         <td colSpan={7} className="px-4 py-2">
                           <div className="w-0 min-w-full">
                             <ul className="list-disc space-y-0.5 pl-5 text-caption text-text-secondary">

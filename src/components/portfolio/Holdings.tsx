@@ -3,7 +3,7 @@ import PortfolioSummaryBar from './PortfolioSummary';
 import { useExchangeRate, usePortfolio } from '../../hooks/useCompany';
 import { changeColor, formatPercent, formatUsd, formatSignedMoney } from '../../utils/formatters';
 import ScrollTable from '../ui/ScrollTable';
-import { TABLE_NAME_CELL_TOUCH, TABLE_ONE_LINE_TOUCH } from '../ui/tokens';
+import { TABLE_NAME_CELL_TOUCH, TABLE_ONE_LINE_TOUCH, TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import { useState } from 'react';
 import DataCard, { DataCardList, DataCardRow, DataCardSkeleton } from '../ui/DataCard';
 import StockName from '../common/StockName';
@@ -105,8 +105,8 @@ function HoldingsBody({ onSelectSymbol, onRetry }: Props & { onRetry: () => void
           <p className="px-4 py-6 text-center text-sm text-text-muted">보유 중인 해외주식이 없습니다.</p>
         ) : (
           <table className="w-full min-w-[592px] text-xs tabular-nums">
-            <thead className="sticky top-0 bg-bg-secondary text-text-muted">
-              <tr>
+            <thead className={TABLE_HEAD}>
+              <tr className="border-b border-bg-tertiary">
                 <th className="py-1.5 pl-4 pr-2 text-left font-normal">종목</th>
                 <th className="py-1.5 px-2 text-right font-normal">수량</th>
                 <th className="py-1.5 px-2 text-right font-normal">평균단가</th>
@@ -121,7 +121,7 @@ function HoldingsBody({ onSelectSymbol, onRetry }: Props & { onRetry: () => void
                 <tr
                   key={holding.symbol}
                   onClick={() => onSelectSymbol(holding.symbol)}
-                  className="cursor-pointer border-t border-border/60 hover:bg-bg-tertiary/60"
+                  className={`cursor-pointer border-b border-bg-tertiary hover:bg-bg-tertiary/60 ${LIST_TABLE_ROW}`}
                   data-tip={`${holding.symbol} 차트 보기`}
                 >
                   <td className={`py-1.5 pl-4 pr-2 ${TABLE_NAME_CELL_TOUCH}`}>

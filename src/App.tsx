@@ -1,3 +1,4 @@
+import Badge from './components/ui/Badge';
 import InfoTip from './components/ui/InfoTip';
 import WarnIcon from './components/ui/WarnIcon';
 import { starIconOf } from './components/ui/StarIcon';
@@ -730,8 +731,9 @@ function AppBody({ onLogout }: { onLogout: () => void }) {
           )}
 
           {isMock && (
-            <span className="ml-auto rounded bg-warning/15 px-2 py-1 text-caption text-warning">
-              <WarnIcon />모의 데이터 — 서버 설정에서 토스 연결 정보를 넣으면 실시간으로 바뀝니다
+            <span className="ml-auto flex items-center gap-2 text-caption text-warning">
+              <Badge tone="warning"><WarnIcon />모의 데이터</Badge>
+              서버 설정에서 토스 연결 정보를 넣으면 실시간으로 바뀝니다
             </span>
           )}
         </header>

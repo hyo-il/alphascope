@@ -1,6 +1,7 @@
+import Badge from '../../ui/Badge';
 import { formatDate, formatTime } from '../../../utils/dateFormat';
 import { changeColor, formatSigned } from '../../../utils/formatters';
-import { PANEL_PAD } from '../../ui/tokens';
+import { PANEL_PAD, TABLE_HEAD, LIST_TABLE_ROW } from '../../ui/tokens';
 import { useInvestorFlow } from '../../../hooks/useInvestorFlow';
 import {
   FLOW_SIDE_LABEL,
@@ -95,8 +96,8 @@ export default function InvestorFlowPanel({ symbol }: { symbol: string }) {
         )}
         <ScrollTable>
         <table className="tabular-nums">
-          <thead className="text-text-muted">
-            <tr>
+          <thead className={TABLE_HEAD}>
+            <tr className="border-b border-bg-tertiary">
               <th className="pr-4 text-left font-normal" />
               <th className="pr-4 text-right font-normal">5일 합계</th>
               <th className="pr-4 text-right font-normal">{period?.days ?? 20}일 합계</th>
@@ -107,7 +108,7 @@ export default function InvestorFlowPanel({ symbol }: { symbol: string }) {
             {SIDES.map((side) => {
               const s = flow.sums[side];
               return (
-                <tr key={side}>
+                <tr key={side} className={`border-b border-bg-tertiary ${LIST_TABLE_ROW}`}>
                   <td className="pr-4">
                     <span className="mr-1 inline-block h-2 w-2 rounded-sm" style={{ background: SIDE_COLOR[side] }} />
                     {FLOW_SIDE_LABEL[side]}
@@ -129,9 +130,9 @@ export default function InvestorFlowPanel({ symbol }: { symbol: string }) {
 
       <ScrollTable>
       <table className="w-full tabular-nums">
-        <thead className="text-text-muted">
-          <tr className="border-b border-border/50">
-            <th className="py-1 text-left font-normal">날짜</th>
+        <thead className={TABLE_HEAD}>
+          <tr className="border-b border-bg-tertiary">
+            <th className="w-px whitespace-nowrap py-1 text-right font-normal">날짜</th>
             <th className="text-right font-normal">외국인</th>
             <th className="text-right font-normal">기관</th>
             <th className="text-right font-normal">개인</th>
@@ -141,13 +142,11 @@ export default function InvestorFlowPanel({ symbol }: { symbol: string }) {
         </thead>
         <tbody>
           {flow.records.map((r) => (
-            <tr key={r.date} className="border-b border-border/50">
-              <td className="py-1 text-text-secondary">
+            <tr key={r.date} className={`border-b border-bg-tertiary ${LIST_TABLE_ROW}`}>
+              <td className="py-1 text-right text-text-secondary">
                 {r.date}
                 {r.provisional && (
-                  <span className="ml-1 rounded bg-warning/15 px-1 text-caption text-warning" data-tip="장중 잠정치 — 개인·기타법인은 그날 저녁 확정치 때 채워집니다">
-                    잠정
-                  </span>
+                  <Badge tone="warning" data-tip="장중 잠정치 — 개인·기타법인은 그날 저녁 확정치 때 채워집니다" className="ml-1">잠정</Badge>
                 )}
               </td>
               <td className="text-right"><Net side={r.foreigner} /></td>

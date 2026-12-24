@@ -301,7 +301,7 @@ export default function ChartCaptureModal({
           차트를 새로 만들면 맞춰 둔 범위와 조작감이 초기화되기 때문이다.
         */}
         <div className={shot ? 'hidden' : 'flex min-h-0 flex-1 flex-col gap-3'}>
-          <div className={`flex flex-wrap items-center gap-1 ${TOUCH_SIDE_GAP}`}>
+          <div className={`flex flex-wrap items-center gap-1 touch:gap-y-3 ${TOUCH_SIDE_GAP}`}>
             {TIMEFRAME_ITEMS.map((item) => (
               <Chip key={item.value} selected={tf === item.value} onClick={() => changeTimeframe(item.value)}>
                 {item.label}

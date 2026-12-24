@@ -271,7 +271,7 @@ export default function AnalysisTimeline({
           </span>
         )}
         {highlightSince && (
-          <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-caption text-text-secondary">
+          <span className="text-caption text-text-secondary">
             방금 분석한 결과를 표시하고 있습니다
           </span>
         )}
@@ -284,7 +284,7 @@ export default function AnalysisTimeline({
       </div>
 
       {loadError && (
-        <LoadError className="rounded-xl bg-bg-secondary px-3 py-3" busy={loading} onRetry={() => void load()}>
+        <LoadError className="rounded-card bg-bg-secondary px-3 py-3" busy={loading} onRetry={() => void load()}>
           분석 히스토리를 불러오지 못했습니다: {loadError}
         </LoadError>
       )}
@@ -314,7 +314,7 @@ export default function AnalysisTimeline({
       )}
 
       {agreement.length > 0 && (
-        <div className="rounded-xl bg-bg-secondary p-3 text-xs">
+        <div className="rounded-card bg-bg-secondary p-3 text-xs">
           <p className="mb-1 font-medium text-text-primary">두 AI 가 같은 날 함께 본 종목</p>
           <div className="flex flex-wrap gap-2">
             {agreement.map((pair, index) => (
@@ -339,7 +339,7 @@ export default function AnalysisTimeline({
             helpLabel="AI 분석 히스토리"
           />
         ) : (
-          <p className="rounded-xl bg-bg-secondary px-3 py-3 text-xs text-text-muted">이 출처의 결과가 없습니다.</p>
+          <p className="rounded-card bg-bg-secondary px-3 py-3 text-xs text-text-muted">이 출처의 결과가 없습니다.</p>
         ))}
 
       {shown.map((item) =>
@@ -386,7 +386,7 @@ function ClaudeCard({
       : null;
 
   return (
-    <div className="rounded-xl bg-bg-secondary p-3">
+    <div className="rounded-card bg-bg-secondary p-3">
       <div className="flex flex-wrap items-center gap-2">
         <AISourceBadge source="claude" suffix="수동" />
         <StockName symbol={record.symbol} className="text-text-primary" />

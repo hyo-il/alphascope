@@ -1,3 +1,4 @@
+import Chip from '../ui/Chip';
 import Button from '../ui/Button';
 import { ICON_SM } from '../ui/icon';
 import { ExternalLink } from 'lucide-react';
@@ -71,25 +72,15 @@ export default function CompareAIPrompt({ summaries, loading }: Props) {
   };
 
   return (
-    <section className="rounded-xl bg-bg-secondary p-3">
+    <section className="rounded-card bg-bg-secondary p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h3 className="text-xs font-medium text-text-secondary">AI 비교 평가</h3>
 
         <div className="flex gap-1">
           {HORIZONS.map((h) => (
-            <button
-              key={h.id}
-              type="button"
-              onClick={() => setHorizon(h.id)}
-              data-tip={h.period}
-              className={`rounded border px-2 py-0.5 text-caption transition-colors ${
-                horizon === h.id
-                  ? 'border-transparent bg-bg-elevated font-medium text-text-primary'
-                  : 'border-transparent bg-bg-tertiary text-text-secondary hover:text-text-primary'
-              }`}
-            >
+            <Chip key={h.id} selected={horizon === h.id} onClick={() => setHorizon(h.id)} data-tip={h.period}>
               {h.label}
-            </button>
+            </Chip>
           ))}
         </div>
 

@@ -5,9 +5,8 @@ import Checkbox from '../ui/Checkbox';
 import Chip from '../ui/Chip';
 import ScrollRow from '../ui/ScrollRow';
 import Dialog, { useDialogEsc } from '../ui/Dialog';
-import { ICON_SM } from '../ui/icon';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import TrashIcon from '../common/TrashIcon';
 import IconButton from '../ui/IconButton';
 import { useDragReorder } from '../../hooks/useDragReorder';
@@ -272,19 +271,19 @@ export default function WatchlistManager({
             <nav className="shrink-0 border-b border-border py-1">
               <ScrollRow testId="phone-folder-chips" className={PHONE_CHIP_ROW_H} innerClassName={`flex h-full items-center px-4 ${PHONE_CHIP_GAP}`}>
                 <div data-drop-target={LOOSE} className={chipDrop(LOOSE)}>
-                  <Chip size="lg" selected={isLoose} onClick={() => setSelectedFolderId(LOOSE)}>
+                  <Chip selected={isLoose} onClick={() => setSelectedFolderId(LOOSE)}>
                     폴더 없음 ({looseCount})
                   </Chip>
                 </div>
                 {movable.map((f) => (
                   // 종목을 끌어 칩 위에 놓으면 그 폴더로 · 칩을 길게 눌러 옆으로 끌면 폴더 순서
                   <div key={f.id} {...folderDrag.item(f.id)} data-drop-target={f.id} onKeyDown={onFolderKey(f.id)} onDoubleClick={() => startRename(f)} className={chipDrop(f.id)}>
-                    <Chip size="lg" selected={f.id === folder?.id} onClick={() => setSelectedFolderId(f.id)}>
+                    <Chip selected={f.id === folder?.id} onClick={() => setSelectedFolderId(f.id)}>
                       {f.name} ({f.symbols.length})
                     </Chip>
                   </div>
                 ))}
-                <Chip size="lg" selected={false} onClick={() => setNewFolder('')}>
+                <Chip selected={false} onClick={() => setNewFolder('')}>
                   + 폴더 추가
                 </Chip>
               </ScrollRow>
@@ -534,7 +533,6 @@ export default function WatchlistManager({
             {adding && (
               <div className={`shrink-0 border-b border-border px-4 ${phone ? 'py-3' : 'py-2'}`}>
                 <div className="flex items-center gap-2">
-                  {!phone && <Search {...ICON_SM} className="shrink-0 text-text-muted" />}
                   <div className="min-w-0 flex-1">
                     <SymbolSearch
                       symbol=""

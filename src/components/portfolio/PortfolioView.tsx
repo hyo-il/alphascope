@@ -1,3 +1,4 @@
+import Badge from '../ui/Badge';
 import { usePageTab } from '../../hooks/usePageTab';
 import PageHeader from '../ui/PageHeader';
 import InfoTip from '../ui/InfoTip';
@@ -60,7 +61,7 @@ export default function PortfolioView({ onSelectSymbol }: Props) {
             // 폰에서도 배지와 [ⓘ] 은 한 덩어리(배지 글은 넘치면 줄바꿈 · [ⓘ] 은 옆 — 시험 mobileaccount:test 8줄)
             <span className="flex items-center gap-1" data-testid="paper-badge">
               {/* 딱지는 「모의」 한 낱말 + [?] 안에 「실제 주문은 나가지 않습니다」(폰 · 패드 v2.88.0 · 1280 이상 v2.90.0 — 모든 크기 같음) */}
-              <span className="rounded bg-warning/15 px-2 py-0.5 text-caption text-warning">모의</span>
+              <Badge tone="warning">모의</Badge>
               <InfoTip label="모의투자 안내">
                 {`${PAPER_NO_ORDER}. `}
                 모의투자 — 실제 거래가 아닙니다. 시세는 실시간이지만 주문·체결·잔고는 앱 안의 가상 자금으로만 처리되며, 증권사에 주문이 전송되지 않습니다.

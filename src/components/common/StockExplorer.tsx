@@ -1,9 +1,11 @@
+import { CARD, CARD_PRESS } from '../ui/tokens';
 import { useEffect, useMemo, useState } from 'react';
 import { ListRemoveButton, RemoveAllButton, Button } from '../ui';
 import { usePaperAccounts } from '../../hooks/usePaperTrading';
 import type { PaperPositionValued } from '../../types/paper';
 import type { Quote } from '../../types/toss';
 import { useQuotes } from '../../hooks/useQuotes';
+import { SkeletonCards } from './SkeletonLoader';
 import SymbolSearch from './SymbolSearch';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { useStockNames } from '../../hooks/useStockNames';
@@ -13,7 +15,7 @@ import { STALE_QUOTE_TIP } from './quoteText';
 interface Props {
   onSelect: (symbol: string) => void;
   watchlist: string[];
-  /** 관심 목록을 서버에서 받기 전(이 기기 목록이 빔) — 「비어 있습니다」 대신 「불러오는 중…」 */
+  /** 관심 목록을 서버에서 받기 전(이 기기 목록이 빔) — 「비어 있습니다」 대신 카드 뼈대 */
   watchlistPending?: boolean;
   recent: string[];
   /*
@@ -91,7 +93,7 @@ export default function StockExplorer({
   const { selectedId: accountId } = usePaperAccounts();
 
   // 모의투자 보유 종목 — 계좌가 없으면 그냥 비워 둔다.
-  /** 보유 종목을 받는 중 — 받기 전에는 섹션을 「불러오는 중…」 으로 둔다 */
+  /** 보유 종목을 받는 중 — 받기 전에는 섹션을 카드 뼈대로 둔다 */
   const [holdingsLoading, setHoldingsLoading] = useState(false);
   useEffect(() => {
     if (!accountId) {
@@ -152,6 +154,8 @@ export default function StockExplorer({
     symbols: string[],
     options: {
       empty?: string;
+      /** 처음 받는 중 — 카드 모양 뼈대(공통 13절) */
+      loading?: boolean;
       /** 삭제 가능한 섹션만 넘긴다 — 인기(고정 목록)·보유(실제 포지션)에는 주지 않는다 */
       onRemove?: (symbol: string) => void;
       removeLabel?: string;
@@ -165,6 +169,14 @@ export default function StockExplorer({
     const shown = shownOf(title, symbols, limited);
     const hidden = symbols.length - shown.length;
     const isOpen = expanded.includes(title);
+    if (!symbols.length && options.loading) {
+      return (
+        <section key={title} className="space-y-2" role="status" aria-label={`${title} 불러오는 중`}>
+          <h3 className="text-xs font-medium text-text-secondary">{title}</h3>
+          <SkeletonCards count={3} className="grid-cols-2 sm:grid-cols-3" />
+        </section>
+      );
+    }
     if (!symbols.length) {
       return options.empty ? (
         <section key={title} className="space-y-2">
@@ -219,13 +231,14 @@ export default function StockExplorer({
 
         {section('인기 종목', POPULAR)}
         {section('관심 종목', watchlist, {
-          empty: watchlistPending ? '불러오는 중…' : '관심 목록이 비어 있습니다. 종목 화면의 별 아이콘으로 추가해 보세요.',
+          loading: watchlistPending,
+          empty: '관심 목록이 비어 있습니다. 종목 화면의 별 아이콘으로 추가해 보세요.',
           onRemove: onRemoveWatch,
           removeLabel: '관심 목록에서 삭제 (모든 폴더)',
           limited: true,
         })}
         {/* 보유는 실제 모의투자 포지션이다 — 여기 삭제를 두면 매도로 오해한다 */}
-        {section('보유 종목 (모의투자)', held, { limited: true, empty: holdingsLoading ? '불러오는 중…' : undefined })}
+        {section('보유 종목 (모의투자)', held, { limited: true, loading: holdingsLoading })}
         {section('최근 조회', recent, {
           onRemove: onRemoveRecent,
           removeLabel: '최근 조회에서 삭제',
@@ -276,16 +289,16 @@ function SymbolGrid({
             겹쳐 지우려다 차트로 넘어간다. 관심 목록 패널과 같은 구조다
             (wrapper + 카드 버튼 + 삭제 버튼).
           */
-          <div key={symbol} className={touch ? 'flex rounded-xl bg-bg-secondary' : 'relative'} data-explore-card={touch ? symbol : undefined}>
+          <div key={symbol} className={touch ? 'flex rounded-card bg-bg-secondary' : 'relative'} data-explore-card={touch ? symbol : undefined}>
           <button
             type="button"
             onClick={() => onSelect(symbol)}
             className={
               touch
-                ? 'flex min-w-0 flex-1 flex-col items-start rounded-xl px-3 py-2.5 text-left phone:pr-0 transition-colors hover:bg-bg-tertiary'
-                : `flex w-full flex-col items-start rounded-xl bg-bg-secondary px-3 py-2.5 text-left transition-colors hover:border-accent hover:bg-bg-tertiary ${
+                ? `flex min-w-0 flex-1 flex-col items-start rounded-card p-(--space-card) text-left phone:pr-0 ${CARD_PRESS}`
+                : `flex h-full w-full flex-col items-start text-left ${CARD} ${CARD_PRESS} ${
                     // 긴 이름이 휴지통 밑으로 들어가지 않게 자리를 비운다.
-                    onRemove ? 'pr-8' : ''
+                    onRemove ? 'pr-10' : ''
                   }`
             }
           >

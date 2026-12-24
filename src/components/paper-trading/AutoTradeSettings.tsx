@@ -1,3 +1,4 @@
+import Badge from '../ui/Badge';
 import Button from '../ui/Button';
 import Dialog, { DialogCancel } from '../ui/Dialog';
 import { Children, useEffect, useState } from 'react';
@@ -69,11 +70,14 @@ export default function AutoTradeSettings({ strategy, onSave, onClose, doneMessa
         desk ? (
           // 1280 이상(v2.90.0) — 계좌 관리 딱지와 같은 「모의」 + [?] · 폰 · 패드는 그대로
           <span className="flex items-center gap-1">
-            <span className="rounded bg-warning/15 px-2 py-0.5 text-caption text-warning">모의</span>
+            <Badge tone="warning">모의</Badge>
             <InfoTip label="모의투자 안내">실제 주문은 나가지 않습니다.</InfoTip>
           </span>
         ) : (
-          <span className="rounded bg-warning/15 px-2 py-0.5 text-caption text-warning">모의 — 실제 주문은 나가지 않습니다</span>
+          <span className="flex items-center gap-1.5 text-caption text-warning">
+            <Badge tone="warning">모의</Badge>
+            실제 주문은 나가지 않습니다
+          </span>
         )
       }
       onClose={onClose}

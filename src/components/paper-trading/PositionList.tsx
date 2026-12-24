@@ -1,4 +1,4 @@
-import { TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP, TOUCH_TABLE_ROW } from '../ui/tokens';
+import { TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP, TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import SymbolChartLink from '../common/SymbolChartLink';
 import type { PaperPositionValued } from '../../types/paper';
 import { changeColor, formatPrice, formatSignedMoney, formatSigned, moneyDigits } from '../../utils/formatters';
@@ -97,8 +97,8 @@ export default function PositionList({ positions, onSelectSymbol }: Props) {
   return (
     <ScrollTable deskScroll>
       <table className="w-full whitespace-nowrap text-xs">
-        <thead className="text-text-muted">
-          <tr className="border-b border-border/50">
+        <thead className={TABLE_HEAD}>
+          <tr className="border-b border-bg-tertiary">
             <th className={`${TABLE_NAME_COL} px-3 py-2 text-left font-normal`}>종목</th>
             <th className={`${TABLE_NUM_COL} ${TABLE_NUM_GAP} py-2 pr-3 text-right font-normal`}>수량</th>
             <th className={`${TABLE_NUM_COL} ${TABLE_NUM_GAP} py-2 pr-3 text-right font-normal`}>평균 매수가</th>
@@ -110,7 +110,7 @@ export default function PositionList({ positions, onSelectSymbol }: Props) {
         </thead>
         <tbody>
           {positions.map((p) => (
-            <tr key={p.symbol} className={`border-b border-border/60 hover:bg-bg-tertiary/40 ${TOUCH_TABLE_ROW}`}>
+            <tr key={p.symbol} className={`border-b border-bg-tertiary hover:bg-bg-tertiary/40 ${LIST_TABLE_ROW}`}>
               <td className="px-3 py-2">
                 <SymbolChartLink symbol={p.symbol} name={p.name} onOpen={onSelectSymbol} />
               </td>
@@ -135,7 +135,7 @@ export default function PositionList({ positions, onSelectSymbol }: Props) {
         </tbody>
         {single && (
           <tfoot>
-            <tr className="text-text-secondary">
+            <tr className={`text-text-secondary ${LIST_TABLE_ROW}`}>
               <td className="px-3 py-2" colSpan={4}>
                 합계
               </td>

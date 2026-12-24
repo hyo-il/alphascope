@@ -48,7 +48,7 @@ export default function SyncIndicator() {
     return (
       <div
         role="status"
-        className={`pointer-events-none fixed bottom-3 ${left} z-40 phone:mb-[var(--safe-bottom)] phone:ml-[var(--safe-left)] rounded-xl bg-bg-secondary px-2 py-1 text-caption text-text-muted`}
+        className={`pointer-events-none fixed bottom-3 ${left} z-40 phone:mb-[var(--safe-bottom)] phone:ml-[var(--safe-left)] rounded-card bg-bg-secondary px-2 py-1 text-caption text-text-muted`}
       >
         관심 목록 저장 중…
       </div>

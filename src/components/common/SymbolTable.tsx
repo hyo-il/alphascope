@@ -3,7 +3,7 @@ import type { SymbolPickerProps } from './SymbolPicker';
 import SymbolListBar from './SymbolListBar';
 import SymbolCollapse from './SymbolCollapse';
 import { ListRemoveButton } from '../ui';
-import { LIST_TABLE_ROW, TABLE_NAME_COL } from '../ui/tokens';
+import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_HEAD } from '../ui/tokens';
 import { useStockNames } from '../../hooks/useStockNames';
 import { useSymbolInfo } from '../../hooks/useSymbolInfo';
 import { isKrSymbol } from '../../utils/market';
@@ -38,8 +38,8 @@ export default function SymbolTable(props: Omit<SymbolPickerProps, 'title'>) {
         // 10줄이 넘을 때만 표 안 스크롤(그때만 스크롤 칸을 비운다 — 적을 때 비우면 표 오른쪽 끝이 위아래 줄과 어긋난다)
         <ScrollTable className={`rounded-lg bg-bg-tertiary/40 ${scrolls ? 'max-h-[23rem] overflow-y-auto [scrollbar-gutter:stable]' : ''}`} data-symbol-table>
           <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 z-10 bg-bg-secondary text-caption text-text-muted">
-              <tr className="border-b border-border/50">
+            <thead className={TABLE_HEAD}>
+              <tr className="border-b border-bg-tertiary">
                 <th className={`${TABLE_NAME_COL} py-2 pl-3 pr-4`}>종목</th>
                 <th className="whitespace-nowrap py-2 pr-6">시장</th>
                 <th className="whitespace-nowrap py-2 pr-6">분야</th>
@@ -48,7 +48,7 @@ export default function SymbolTable(props: Omit<SymbolPickerProps, 'title'>) {
             </thead>
             <tbody>
               {selected.map((s) => (
-                <tr key={s} className={`border-b border-border/30 last:border-b-0 ${LIST_TABLE_ROW}`}>
+                <tr key={s} className={`border-b border-bg-tertiary last:border-b-0 ${LIST_TABLE_ROW}`}>
                   <td className="max-w-0 py-1.5 pl-3 pr-4">
                     <span className="block truncate">
                       <StockName symbol={s} />

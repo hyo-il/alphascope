@@ -1,7 +1,8 @@
+import { useLastTab } from '../../hooks/useLastTab';
 import { confirmClearRecent } from '../common/confirmClearRecent';
 import { ICON_LG, ICON_SM } from '../ui/icon';
-import { IconButton, ListRemoveButton, RemoveAllButton } from '../ui';
-import { ICON_BUTTON_SIZE, ROW_BUTTON_H } from '../ui/tokens';
+import { IconButton, ListRemoveButton, RemoveAllButton, Tabs } from '../ui';
+import { ICON_BUTTON_SIZE } from '../ui/tokens';
 import { Check, ChevronLeft, ChevronRight, Clock, Settings, Star, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import SymbolSearch from '../common/SymbolSearch';
@@ -47,6 +48,12 @@ interface Props {
 }
 
 type PanelTab = 'watch' | 'recent' | 'account';
+/** 이름은 두 글자 — 250px 패널에서 톱니 · 접기를 빼면 탭 하나가 약 60px 이라 「관심 목록」 은 줄바꿈이 난다(긴 이름은 툴팁) */
+const PANEL_TABS: { id: PanelTab; label: string; title: string }[] = [
+  { id: 'watch', label: '관심', title: '관심 목록' },
+  { id: 'recent', label: '최근', title: '최근 조회' },
+  { id: 'account', label: '계좌', title: '모의투자 계좌' },
+];
 
 /** 오른쪽 사이드 패널 — 관심 목록과 최근 조회. 클릭하면 즉시 그 종목 차트로 전환된다. */
 export default function WatchPanel({
@@ -63,7 +70,7 @@ export default function WatchPanel({
   compareSymbols = [],
   inSheet = false,
 }: Props) {
-  const [tab, setTab] = useState<PanelTab>('watch');
+  const [tab, setTab] = useLastTab<PanelTab>('watchPanel', PANEL_TABS.map((t) => t.id), 'watch');
   /** 관리 팝업 — 폴더·종목 조작은 전부 저기서 한다 */
   const [managing, setManaging] = useState(false);
 
@@ -159,43 +166,15 @@ export default function WatchPanel({
       data-testid={inSheet ? 'watch-sheet-panel' : 'watch-panel'}
       className={inSheet ? 'flex h-full w-full flex-col bg-bg-secondary' : 'flex w-[250px] shrink-0 flex-col border-l border-border bg-bg-secondary'}
     >
-      <div className="flex items-center border-b border-border">
-        {(
-          [
-            /*
-             * 패널 폭은 280px 다(글씨 +2px 로 250px 에서는 종목명이 두 줄로 접혔다).
-             * ⚠️ 탭이 셋이 되면서 라벨을 줄였다. 250px 패널에서 ⚙️·접기 버튼을 빼면
-             * 탭 하나에 70px 남짓인데, "관심 목록"(text-xs 5자)은 아이콘까지 78px 라
-             * 줄바꿈이 났다. 아이콘이 이미 뜻을 나르므로 두 글자로 충분하다.
-             */
-            ['watch', '관심'],
-            ['recent', '최근'],
-            ['account', '계좌'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            data-tip={id === 'watch' ? '관심 목록' : id === 'recent' ? '최근 조회' : '모의투자 계좌'}
-            /* 글자 탭 (디자인 규칙 2) — 아이콘 없이, 고른 탭만 흰 글자 + 밑줄. 파란 밑줄을 쓰지 않는다 */
-            // 옆 판(폰 · 패드)은 손가락 누르는 칸 44(테마 6절) — 1280 이상 오른쪽 패널은 그대로
-            // 위 여백을 밑줄(2px)보다 1px 더 — 글이 탭 칸 가운데(공통 0절 가운데 맞춤 · 높이 그대로 · v2.93.1)
-            className={`flex flex-1 items-center justify-center border-b-2 ${inSheet ? `${ROW_BUTTON_H.touch} pt-0.5` : 'pt-2.75 pb-2.25'} text-xs transition-colors ${
-              tab === id
-                ? 'border-text-primary font-medium text-text-primary'
-                : 'border-transparent text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className={`flex items-center border-b border-border ${inSheet ? 'pl-4' : ''}`}>
+        {/* 옆 판(폰 · 패드)도 같은 탭 — 손가락 누르는 칸 44 는 `Tabs` 가 맡는다 */}
+        <Tabs label="관심 목록 패널 탭" size="sm" line={false} fill={!inSheet} items={PANEL_TABS} value={tab} onChange={setTab} />
         {/* 톱니는 관심 탭에만 — 다른 탭에서는 같은 폭의 빈 자리(보이지 않음 · 누를 수 없음 · 화면 읽기에 안 읽힘)를 두어 탭 줄이 옆으로 움직이지 않게 */}
         {tab === 'watch' ? (
-          // 옆 판은 탭과 톱니 사이 12 · 오른쪽 끝 8 — 톱니 누르는 칸 44 가 탭 · 판 끝과 겹치지 않게
-          <IconButton icon={Settings} label="관심 목록 관리 (폴더·순서)" onClick={() => setManaging(true)} className={inSheet ? 'ml-3 mr-2' : ''} />
+          // 옆 판은 톱니를 오른쪽 끝(8)에 — 톱니 누르는 칸 44 가 탭 · 판 끝과 겹치지 않게
+          <IconButton icon={Settings} label="관심 목록 관리 (폴더·순서)" onClick={() => setManaging(true)} className={inSheet ? 'ml-auto mr-2' : ''} />
         ) : (
-          <span aria-hidden="true" data-testid="watch-gear-slot" className={`shrink-0 ${ICON_BUTTON_SIZE} ${inSheet ? 'ml-3 mr-2' : ''}`} />
+          <span aria-hidden="true" data-testid="watch-gear-slot" className={`shrink-0 ${ICON_BUTTON_SIZE} ${inSheet ? 'ml-auto mr-2' : ''}`} />
         )}
         {!inSheet && <IconButton icon={ChevronRight} label="접기" aria-label="관심 목록 패널 접기" onClick={onToggleCollapse} className="mr-1" />}
       </div>

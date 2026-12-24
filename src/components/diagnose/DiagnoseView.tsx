@@ -1,3 +1,6 @@
+import Badge from '../ui/Badge';
+import { type BadgeTone } from '../ui/Badge';
+import { TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import { formatDateTime } from '../../utils/dateFormat';
 import { changeColor, displayMinus, formatSigned } from '../../utils/formatters';
 import Select from '../ui/Select';
@@ -80,11 +83,11 @@ function judge(o: {
  * 배지 — 색만으로 구분하지 않는다(모양이 다른 아이콘 + 글자). 아이콘은 `ui/statusIcons` 의 VERDICT_ICON.
  * 위 「이 화면은 무엇인가요?」 의 설명도 이 값을 쓴다.
  */
-const VERDICT_STYLE: Record<Verdict, { label: string; badge: string }> = {
-  good: { label: '기준선보다 좋음', badge: 'bg-bullish/15 text-bullish' },
+const VERDICT_STYLE: Record<Verdict, { label: string; badge: BadgeTone }> = {
+  good: { label: '기준선보다 좋음', badge: 'bullish' },
   // 「기준 미달」 류 — 회색 글 + 아이콘(빨강은 하락 · 매도 · 틀린 칸에만 — 테마 9-1 R2 ③)
-  bad: { label: '기준선 이하', badge: 'bg-bg-tertiary text-text-secondary' },
-  hold: { label: '판단 보류', badge: 'bg-bg-tertiary text-text-secondary' },
+  bad: { label: '기준선 이하', badge: 'neutral' },
+  hold: { label: '판단 보류', badge: 'neutral' },
 };
 function VerdictMark({ v }: { v: Verdict }) {
   const Icon = VERDICT_ICON[v];
@@ -95,9 +98,9 @@ function VerdictMark({ v }: { v: Verdict }) {
 // 숫자·판정·카드 구조는 바꾸지 않는다 — 읽는 법만 더한다. 접힘 상태는 이 기기의 화면 설정이라 localStorage.
 function DiagnoseHelp() {
   const badge = (v: Verdict) => (
-    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${VERDICT_STYLE[v].badge}`}>
+    <Badge tone={VERDICT_STYLE[v].badge}>
       <VerdictMark v={v} /> {VERDICT_STYLE[v].label}
-    </span>
+    </Badge>
   );
   // 공용 설명 상자 — 처음엔 닫혀 있다. 기억 키는 새 키(옛 alphascope.diagnoseHelpCollapsed 는 읽지 않는다)
   return (
@@ -157,21 +160,22 @@ function Card({
   const whyId = useId();
   return (
     // relative — 화면 읽기용 숨긴 글(sr-only = absolute)이 카드 안에 머물게(없으면 스크롤 상자를 빠져나가 문서가 길어져 화면이 두 겹으로 밀렸다)
-    <div className="relative flex flex-col rounded-xl bg-bg-secondary p-3">
+    <div className="relative flex flex-col rounded-card bg-bg-secondary p-3">
       {/* 좁은 카드에서는 배지가 아래 줄로 내려간다 — 제목이 105px 폭에 세 줄로 접혔다 */}
       <div className="mb-2 flex flex-wrap items-start gap-x-2 gap-y-1">
         <p className="min-w-[12rem] flex-1 text-xs font-semibold text-text-primary">{title}</p>
         {/* 표본이 모자라면 판정 없이 회색(「표본 부족」 을 따로 두지 않는다) */}
         {/* 마우스를 올리면(키보드 포커스로도) 이 카드의 실제 비교식 — 판정과 같은 값에서 만든다 */}
-        <span
+        <Badge
           tabIndex={0}
           data-tip={why}
           aria-describedby={whyId}
-          className={`ml-auto inline-flex shrink-0 cursor-help items-center gap-1 rounded px-1.5 py-0.5 text-caption ${style.badge}`}
+          tone={style.badge}
+          className="ml-auto cursor-help"
         >
           <VerdictMark v={verdict} /> {style.label}
           {verdict === 'hold' && weak ? ' · 표본 부족' : ''}
-        </span>
+        </Badge>
         <span id={whyId} className="sr-only">
           {why}
         </span>
@@ -273,7 +277,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <div className="rounded-xl bg-bg-secondary px-3 py-2">
+    <div className="rounded-card bg-bg-secondary px-3 py-2">
       <DisclosureButton open={open} onToggle={() => setOpen((v) => !v)} label={`${title} 보기`} controls={id} />
       {open && (
         <div id={id} className="mt-2 space-y-3">
@@ -288,8 +292,8 @@ function Table({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
   return (
     <ScrollTable deskScroll>
       <table className="w-full text-caption">
-        <thead className="text-text-secondary">
-          <tr>
+        <thead className={TABLE_HEAD}>
+          <tr className="border-b border-bg-tertiary">
             {headers.map((h, i) => (
               <th key={h} className={`px-2 py-1 font-normal ${i === 0 ? 'text-left' : 'text-right'}`}>
                 {h}
@@ -299,7 +303,7 @@ function Table({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
         </thead>
         <tbody>
           {rows.map((row, r) => (
-            <tr key={r} className="border-t border-border">
+            <tr key={r} className={`border-b border-bg-tertiary ${LIST_TABLE_ROW}`}>
               {row.map((cell, i) => (
                 <td key={i} className={`px-2 py-1 tabular-nums ${i === 0 ? 'text-left' : 'text-right'}`}>
                   {cell}
@@ -466,7 +470,7 @@ export default function DiagnoseView() {
         </header>
 
         {running && progress && (
-          <div className="rounded-xl bg-bg-secondary px-3 py-2">
+          <div className="rounded-card bg-bg-secondary px-3 py-2">
             <div className="mb-1 flex justify-between text-caption text-text-secondary">
               <span>
                 {progress.step}/{progress.total} {progress.label}

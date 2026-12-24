@@ -1,3 +1,4 @@
+import { useLastTab } from '../../hooks/useLastTab';
 import { PANEL_X, ScrollRow, Tabs } from '../ui';
 import { PAD_CHART_TABS_MIN_PX, PHONE_TAB_ROW_H } from '../ui/tokens';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
@@ -151,7 +152,7 @@ const PHONE_TABS: { id: PhoneTabId; label: string }[] = [
   { id: 'order', label: '빠른 주문' },
   ...TABS,
 ];
-/** 폰에서 고른 탭 — 이 기기에 기억(폰 따로 · 패드 · 1280 은 읽지 않음 — 그쪽은 지금처럼 처음 탭) */
+/** 폰에서 고른 탭 — 이 기기에 기억(폰 따로 — 탭이 일곱이라 패드 · 1280 의 `useLastTab('chart')` 와 나눔) */
 const PHONE_TAB_KEY = 'alphascope.chartTabPhone';
 function readPhoneTab(): PhoneTabId {
   try {
@@ -209,7 +210,7 @@ function DeskChartTabs(props: ChartBottomTabsProps) {
   const { active } = props;
   /** 패드(테마 5-3 · 점검 53) — 펼친 탭 내용 칸이 약 180 으로 좁았다. 펼친 높이 최소를 두고 모자라면 본문을 밀어 본다 */
   const pad = useLayoutMode() === 'pad';
-  const [tab, setTab] = useState<TabId>('indicators');
+  const [tab, setTab] = useLastTab<TabId>('chart', TABS.map((t) => t.id), 'indicators');
   const [height, setHeight] = useState(readHeight);
   /** 저장된(사용자가 정한) 높이가 있는가 — 없으면 열 높이가 바뀔 때마다 기본 높이를 다시 맞춘다 */
   const userSet = useRef(hasSavedHeight());
@@ -312,7 +313,7 @@ function DeskChartTabs(props: ChartBottomTabsProps) {
     seenAiRequest.current = chartAiRequest;
     setTab('ai');
     if (collapsed) resetDefault();
-  }, [chartAiRequest, collapsed, resetDefault]);
+  }, [chartAiRequest, collapsed, resetDefault, setTab]);
 
   // 저장값이 없으면 열 높이(창 크기·시황 카드 접기)에 맞춰 기본 높이를 다시 정한다
   useEffect(() => {

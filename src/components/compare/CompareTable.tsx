@@ -1,3 +1,5 @@
+import Chip from '../ui/Chip';
+import { TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import { Fragment, useState } from 'react';
 import type { SymbolSummary } from '../../types/analysis';
 import { displayPeg, type Fundamentals } from '../../types/company';
@@ -284,22 +286,13 @@ export default function CompareTable({ symbols, names, fundamentals, summaries, 
   };
 
   return (
-    <section className="rounded-xl bg-bg-secondary">
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-2">
+    <section className="rounded-card bg-bg-secondary">
+      <div className="flex flex-wrap items-center gap-1.5 touch:gap-y-3 border-b border-border px-3 py-2">
         <h3 className="mr-2 text-xs font-medium text-text-secondary">기업정보 비교</h3>
         {[{ id: 'all', label: '전체' }, ...SECTIONS].map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setSection(s.id)}
-            className={`rounded border px-2 py-0.5 text-caption transition-colors ${
-              section === s.id
-                ? 'border-transparent bg-bg-elevated font-medium text-text-primary'
-                : 'border-transparent bg-bg-tertiary text-text-secondary hover:text-text-primary'
-            }`}
-          >
+          <Chip key={s.id} selected={section === s.id} onClick={() => setSection(s.id)}>
             {s.label}
-          </button>
+          </Chip>
         ))}
         {loading && <span className="ml-auto text-caption text-text-muted">불러오는 중…</span>}
         {!loading && error && (
@@ -311,8 +304,8 @@ export default function CompareTable({ symbols, names, fundamentals, summaries, 
 
       <ScrollTable deskScroll>
         <table className="w-full min-w-[520px] text-xs">
-          <thead>
-            <tr className="border-b border-border/50 text-text-secondary">
+          <thead className={TABLE_HEAD}>
+            <tr className="border-b border-bg-tertiary text-text-secondary">
               <th className="sticky left-0 z-10 bg-bg-secondary px-3 py-2 text-left font-medium">
                 항목
               </th>
@@ -343,7 +336,7 @@ export default function CompareTable({ symbols, names, fundamentals, summaries, 
                 {group.rows.map((row) => {
                   const edge = extremes(row);
                   return (
-                    <tr key={`${group.id}-${row.label}`} className="border-b border-border/40">
+                    <tr key={`${group.id}-${row.label}`} className={`border-b border-bg-tertiary ${LIST_TABLE_ROW}`}>
                       <td className="sticky left-0 z-10 bg-bg-secondary px-3 py-1.5 text-text-secondary">
                         {row.label}
                       </td>

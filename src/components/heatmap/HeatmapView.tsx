@@ -762,8 +762,8 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
           data-rated={tiles.filter((t) => t.fit?.rate).length}
           className={
             stack
-              ? `relative w-full shrink-0 overflow-hidden rounded-xl bg-bg-secondary ${phone ? HEATMAP_PHONE_MAP_H : HEATMAP_PAD_MAP_H}`
-              : 'relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl bg-bg-secondary'
+              ? `relative w-full shrink-0 overflow-hidden rounded-card bg-bg-secondary ${phone ? HEATMAP_PHONE_MAP_H : HEATMAP_PAD_MAP_H}`
+              : 'relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-card bg-bg-secondary'
           }
         >
           {empty && (
@@ -869,7 +869,7 @@ export default function HeatmapView({ onSelectSymbol }: { onSelectSymbol: (symbo
         {stack && infoLine}
 
         {/* 섹터 강세 순위 — 설명용 */}
-        <aside className={stack ? 'flex w-full shrink-0 flex-col rounded-xl bg-bg-secondary' : 'flex w-72 shrink-0 flex-col overflow-hidden rounded-xl bg-bg-secondary'}>
+        <aside className={stack ? 'flex w-full shrink-0 flex-col rounded-card bg-bg-secondary' : 'flex w-72 shrink-0 flex-col overflow-hidden rounded-card bg-bg-secondary'}>
           <div className={stack ? 'flex min-h-11 shrink-0 items-center gap-1.5 px-3 pb-2 pt-3' : 'flex shrink-0 items-center gap-1.5 px-3 pb-2 pt-3'}>
             <p className="text-xs font-semibold text-text-primary">
               섹터 강세 순위 · {periodInfo.label}

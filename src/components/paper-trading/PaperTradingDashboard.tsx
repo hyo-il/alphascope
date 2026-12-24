@@ -1,9 +1,11 @@
+import { useLastTab } from '../../hooks/useLastTab';
 import Button from '../ui/Button';
 import InfoTip from '../ui/InfoTip';
 import EmptyState from '../ui/EmptyState';
 import { Wallet } from 'lucide-react';
 import Segmented from '../ui/Segmented';
-import Chip from '../ui/Chip';
+import ScrollRow from '../ui/ScrollRow';
+import Tabs from '../ui/Tabs';
 import { DataCardSkeleton } from '../ui/DataCard';
 import { TOUCH_BAR_PAD, TOUCH_WRAP_GAP } from '../ui/tokens';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
@@ -59,7 +61,7 @@ const TABS: { id: Tab; label: string }[] = [
  * 화면을 바꾸면 이 컴포넌트가 사라졌다 다시 만들어져 `useState` 가 처음으로 돌아가므로 모듈에 둔다(`useAccountsView` 와 같은 방식).
  * 서버에는 두지 않는다 — 새로고침하면 처음(모아보기)이다. 기억한 계좌가 없어졌거나 현재 계좌가 바뀌었으면 모아보기로 연다.
  */
-const remembered: { view: View; tab: Tab; accountId: number | null } = { view: 'overview', tab: 'positions', accountId: null };
+const remembered: { view: View; accountId: number | null } = { view: 'overview', accountId: null };
 
 /** AI 검증 기록 탭 — 그 계좌에 기록이 있거나 AI 검증이 켜져 있을 때만 */
 const AI_TAB: { id: Tab; label: string } = { id: 'aiCheck', label: 'AI 검증 기록' };
@@ -83,7 +85,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
     reset,
   } = usePaperAccounts();
   const { detail, error, refresh } = usePaperAccountDetail(selectedId);
-  const [tab, setTab] = useState<Tab>(remembered.tab);
+  const [tab, setTab] = useLastTab<Tab>('paperDetail', [...TABS, AI_TAB].map((t) => t.id), 'positions');
   const [view, setView] = useState<View>(() =>
     remembered.view === 'detail' && remembered.accountId != null && remembered.accountId === selectedId ? 'detail' : 'overview',
   );
@@ -112,9 +114,8 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
   }, []);
   useEffect(() => {
     remembered.view = view;
-    remembered.tab = tab;
     remembered.accountId = selectedId;
-  }, [view, tab, selectedId]);
+  }, [view, selectedId]);
   /** 모아보기 헤더의 생성 폼 펼침 여부 */
   const [creatingInOverview, setCreatingInOverview] = useState(false);
   /** 자동매매 처음 켜기 안내 */
@@ -127,7 +128,9 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
   /** 주문·취소 후 목록을 다시 읽기 위한 카운터 */
   const [version, setVersion] = useState(0);
   /** 폰은 보유 종목을 카드로(테마 4-1) — 받기 전 모양도 카드 */
-  const phone = useLayoutMode() === 'phone';
+  const mode = useLayoutMode();
+  const phone = mode === 'phone';
+  const desk = mode === 'desk';
   /** 1280 이상 제목 줄의 주 단추 자리(폰 · 패드 · 그리기 전은 null — 그때는 지금 자리에 그린다) */
   const titleSlot = useTitleBarSlot();
 
@@ -136,6 +139,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
   const perf = usePaperPerformance(selectedId, version);
   const aiHistory = useAiCheckHistory(view === 'detail' ? selectedId : null, version + (tab === 'aiCheck' ? 1 : 0));
   const tabs = aiHistory.visible ? [...TABS, AI_TAB] : TABS;
+  const tabRow = <Tabs label="계좌 상세 탭" size="sm" line={false} items={tabs} value={tab} onChange={setTab} />;
   // AI 검증 기록 탭을 보던 중 그 탭이 없는 계좌로 바꾸면(받은 뒤에) 보유 종목으로
   useEffect(() => {
     if (tab === 'aiCheck' && aiHistory.data && !aiHistory.visible) setTab('positions');
@@ -420,7 +424,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
                   hint: detail.pendingOrders ? `대기 주문 ${detail.pendingOrders}건` : undefined,
                 },
               ].map((c) => (
-                <div key={c.label} className="rounded-xl bg-bg-secondary px-3 py-2 phone:px-2">
+                <div key={c.label} className="rounded-card bg-bg-secondary px-3 py-2 phone:px-2">
                   <p className="text-caption text-text-muted">{c.label}</p>
                   <p data-testid={`detail-${c.label}`} className={`text-sm font-semibold tabular-nums ${c.tone}`}>{c.value}</p>
                   {c.hint && <p className="text-caption text-text-muted">{c.hint}</p>}
@@ -430,13 +434,10 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
           )}
 
           {/* 폰 보유 종목은 카드(bg-secondary)라 이 판 바탕을 걷는다 — 카드가 판에 묻히지 않게(테마 4-1) */}
-          <div className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-bg-secondary ${tab === 'positions' ? 'phone:bg-transparent' : ''}`}>
-            <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5 phone:px-3 pad:px-3">
-              {tabs.map((t) => (
-                <Chip key={t.id} size="tab" selected={tab === t.id} onClick={() => setTab(t.id)}>
-                  {t.label}
-                </Chip>
-              ))}
+          <div className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-card bg-bg-secondary ${tab === 'positions' ? 'phone:bg-transparent' : ''}`}>
+            <div className="shrink-0 border-b border-border px-3">
+              {/* 폰 · 패드에서 넘치면 탭 줄 안에서만 옆으로 민다(1280 이상은 넘치지 않음) */}
+              {desk ? tabRow : <ScrollRow innerClassName="flex items-end" testId="paper-tab-row">{tabRow}</ScrollRow>}
             </div>
 
             <div className="min-h-0 flex-1 overflow-auto">

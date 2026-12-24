@@ -169,7 +169,7 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
 
   /** 이번 주 요약 한 줄(월 ~ 일) */
   const summary = (
-        <p className="rounded-xl bg-bg-secondary px-3 py-2 text-caption text-text-secondary phone:wrap-break-word">
+        <p className="rounded-card bg-bg-secondary px-3 py-2 text-caption text-text-secondary phone:wrap-break-word">
           <span className="text-text-muted">이번 주({shortDate(weekStart)}~{shortDate(weekEnd)}) · </span>
           {firstLoad ? (
             <>
@@ -275,7 +275,7 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
           {/* 거르기 칩 · 관심 종목만 — 한 줄(44) · 넘치면 옆으로 밀기 + 끝 흐림(R7) */}
           <ScrollRow testId="phone-calendar-filters" className={PHONE_CHIP_ROW_H} innerClassName={`flex h-full items-center ${PHONE_CHIP_GAP}`}>
             {visibleTypes.map((t) => (
-              <Chip key={t.id} size="lg" selected={filters[t.id]} onClick={() => toggleType(t.id)}>
+              <Chip key={t.id} selected={filters[t.id]} onClick={() => toggleType(t.id)}>
                 <span className="flex items-center gap-1">
                   <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} aria-hidden />
                   {t.label}
@@ -382,19 +382,14 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
             </Button>
           </div>
 
-          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <div className="ml-auto flex flex-wrap items-center gap-1.5 touch:gap-y-3">
             {visibleTypes.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => toggleType(t.id)}
-                className={`touch-hit flex items-center gap-1 rounded-md px-2 py-0.5 text-caption transition-colors ${
-                  filters[t.id] ? 'border-transparent bg-bg-elevated text-text-primary' : 'border-transparent bg-bg-tertiary text-text-muted hover:text-text-primary'
-                }`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} aria-hidden />
-                {t.label}
-              </button>
+              <Chip key={t.id} selected={filters[t.id]} onClick={() => toggleType(t.id)}>
+                <span className="flex items-center gap-1">
+                  <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} aria-hidden />
+                  {t.label}
+                </span>
+              </Chip>
             ))}
             <label className="ml-2 inline-flex w-fit items-center gap-1.5 text-caption text-text-secondary touch:ml-4">
               <input
@@ -415,7 +410,7 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
 
         <div className="grid gap-3 [grid-template-columns:minmax(0,1fr)_300px]">
           {/* 월 달력 */}
-          <div className="rounded-xl bg-bg-secondary p-2">
+          <div className="rounded-card bg-bg-secondary p-2">
             <div className="grid grid-cols-7 text-center text-caption text-text-muted">
               {WEEKDAYS.map((w) => (
                 <div key={w} className="py-1">
@@ -460,7 +455,7 @@ export default function CalendarView({ onSelectSymbol }: { onSelectSymbol: (symb
           </div>
 
           {/* 고른 날의 목록 */}
-          <div data-day-panel className="rounded-xl bg-bg-secondary p-3">
+          <div data-day-panel className="rounded-card bg-bg-secondary p-3">
             {dayTitle}
             {firstLoad ? (
               <SkeletonList count={3} />

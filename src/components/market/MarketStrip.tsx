@@ -130,7 +130,7 @@ function MarketCardGrid({ indices, rate, className }: { indices: MarketIndex[]; 
       {/* 첫 응답 전에는 카드 자리를 스켈레톤으로 잡아 둔다 */}
       {indices.length === 0 &&
         Array.from({ length: 7 }).map((_, index) => (
-          <div key={index} className="rounded-xl bg-bg-secondary px-3 py-2">
+          <div key={index} className="rounded-card bg-bg-secondary px-3 py-2">
             <Skeleton className="mb-1.5 h-2.5 w-14" />
             <Skeleton className="mb-1 h-5 w-24" />
             <Skeleton className="h-2.5 w-16" />

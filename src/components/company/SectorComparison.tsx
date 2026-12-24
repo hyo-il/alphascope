@@ -1,3 +1,4 @@
+import { TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import { formatTime } from '../../utils/dateFormat';
 import { useEffect, useState } from 'react';
 import type { PeerSummary } from '../../types/company';
@@ -114,8 +115,8 @@ export default function SectorComparison({ symbol, sector, peers, loading, error
       {peers && peers.length > 0 && (
         <ScrollTable deskScroll>
           <table className="w-full min-w-[420px] text-xs tabular-nums">
-            <thead>
-              <tr className="text-text-muted">
+            <thead className={TABLE_HEAD}>
+              <tr className="border-b border-bg-tertiary">
                 <th className="py-1 pr-2 text-left font-normal">종목</th>
                 <th className="py-1 px-2 text-right font-normal">시총</th>
                 <th className="py-1 px-2 text-right font-normal">PER</th>
@@ -128,7 +129,7 @@ export default function SectorComparison({ symbol, sector, peers, loading, error
               {peers.map((peer) => {
                 const isTarget = peer.symbol === symbol;
                 return (
-                  <tr key={peer.symbol} className={`border-t border-border/60 ${isTarget ? 'bg-bg-tertiary' : ''}`}>
+                  <tr key={peer.symbol} className={`border-b border-bg-tertiary ${LIST_TABLE_ROW} ${isTarget ? 'bg-bg-tertiary' : ''}`}>
                     <td className="py-1.5 pr-2">
                       {isKrSymbol(peer.symbol) ? (
                         <StockName symbol={peer.symbol} size="sm" className={isTarget ? 'font-semibold' : ''} />
@@ -149,7 +150,7 @@ export default function SectorComparison({ symbol, sector, peers, loading, error
                 );
               })}
 
-              <tr className="border-t border-border text-text-secondary">
+              <tr className={`border-b border-bg-tertiary text-text-secondary ${LIST_TABLE_ROW}`}>
                 <td className="py-1.5 pr-2">업종 중앙값</td>
                 <td className="py-1.5 px-2 text-right">—</td>
                 <td className="py-1.5 px-2 text-right">{fixed(median(peers.map((p) => p.per)))}</td>

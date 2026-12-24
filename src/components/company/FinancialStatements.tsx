@@ -1,3 +1,4 @@
+import { TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import type { StatementRow } from '../../types/company';
 import { formatCompact } from '../../utils/formatters';
 import ScrollTable from '../ui/ScrollTable';
@@ -47,8 +48,8 @@ function Table({
     <ScrollTable deskScroll className="min-w-0 flex-1">
       <h4 className="mb-1 text-caption text-text-muted">{title} (단위: {currency})</h4>
       <table className="w-full min-w-[280px] text-xs tabular-nums">
-        <thead>
-          <tr className="text-text-muted">
+        <thead className={TABLE_HEAD}>
+          <tr className="border-b border-bg-tertiary">
             <th className="py-1 pr-2 text-left font-normal">항목</th>
             {rows.map((row) => (
               <th key={row.period} className="py-1 pl-2 text-right font-normal">
@@ -59,7 +60,7 @@ function Table({
         </thead>
         <tbody>
           {Object.entries(labels).map(([key, label]) => (
-            <tr key={key} className="border-t border-border/60">
+            <tr key={key} className={`border-b border-bg-tertiary ${LIST_TABLE_ROW}`}>
               <td className="py-1 pr-2 text-text-secondary">{label}</td>
               {rows.map((row) => {
                 const value = row[key];

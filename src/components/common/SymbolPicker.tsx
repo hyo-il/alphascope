@@ -1,16 +1,18 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import SymbolCollapse from './SymbolCollapse';
-import { Check, ChevronDown, ChevronRight, Plus, Search } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import StockName from './StockName';
 import SymbolSearch from './SymbolSearch';
 import { SkeletonList } from './SkeletonLoader';
-import { Button, ListRemoveButton, RemoveAllButton, Tabs } from '../ui';
+import { Button, ListRemoveButton, RemoveAllButton, RemoveChip, SearchField, Tabs } from '../ui';
 import Dialog, { DialogCancel } from '../ui/Dialog';
 import { ICON_SM } from '../ui/icon';
-import { FIELD_H, LIST_ROW, TOUCH_FIELD_TEXT, TOUCH_LIST_ROW, TOUCH_SIDE_GAP } from '../ui/tokens';
+import { LIST_ROW, TOUCH_LIST_ROW, TOUCH_SIDE_GAP } from '../ui/tokens';
 import { useBacktestUniverse } from '../../hooks/useBacktest';
 import { useWatchlist } from '../../hooks/useWatchlist';
 import { useStockNames } from '../../hooks/useStockNames';
+import { useLastTab } from '../../hooks/useLastTab';
+import { useSearchWait } from '../../hooks/useSearchWait';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { DEFAULT_FOLDER_ID } from '../../types/watchlist';
 import { isChoseongOnly, toChoseong, toJamo } from '../../utils/hangul';
@@ -201,10 +203,11 @@ function CatalogPickerDialog({
   const [draft, setDraft] = useState<string[]>(() => uniq(selected));
   const [draftAdded, setDraftAdded] = useState<string[]>(() => added);
   const [query, setQuery] = useState('');
-  const [leftTab, setLeftTab] = useState<'list' | 'search'>('list');
+  const [leftTab, setLeftTab] = useLastTab<'list' | 'search'>('symbolPicker', ['list', 'search'], 'list');
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({ watch: true, added: true });
   const sel = useMemo(() => new Set(draft), [draft]);
-  const q = query.trim();
+  const [settled, findNow] = useSearchWait(query);
+  const q = settled.trim();
   const full = max != null && draft.length >= max;
   const soft = softLimit != null && draft.length > softLimit;
   // 바뀔 내용 — 처음 목록과 비교(순서만 바뀐 것은 바뀐 것으로 보지 않는다)
@@ -321,17 +324,14 @@ function CatalogPickerDialog({
         )}
         {leftTab === 'list' && (
           <>
-        <label data-size="field" className={`flex items-center gap-2 rounded-md bg-bg-tertiary px-2 ${FIELD_H} phone:shrink-0`}>
-          <Search {...ICON_SM} className="shrink-0 text-text-muted" aria-hidden />
-          {/* design-lint-ignore: 아이콘과 한 상자인 검색칸 — 바깥 상자가 입력칸 모양(높이·바탕)을 맡는다 */}
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="목록 안에서 찾기 (이름·티커·초성)"
-            aria-label="목록 안에서 찾기"
-            className={`h-full min-w-0 flex-1 bg-transparent text-xs outline-none ${TOUCH_FIELD_TEXT}`}
-          />
-        </label>
+        <SearchField
+          className="phone:shrink-0"
+          value={query}
+          onChange={setQuery}
+          onKeyDown={(e) => e.key === 'Enter' && findNow()}
+          placeholder="목록 안에서 찾기 (이름·티커·초성)"
+          label="목록 안에서 찾기"
+        />
         <Button size="sm" onClick={() => add(watchAll)} disabled={!watchAll.length || full || watchAll.every((s) => sel.has(s))} className="self-start">
           관심 목록 전부 선택
         </Button>
@@ -562,12 +562,11 @@ export default function SymbolPicker(props: SymbolPickerProps) {
         <p className="text-caption text-text-muted">{emptyText ?? '[종목 추가] 에서 관심 목록·분야별 종목을 고르거나 다른 종목을 검색해 추가하세요.'}</p>
       ) : (
         <>
-          <div ref={boxRef} className={`flex flex-wrap gap-1.5 overflow-hidden ${expanded ? '' : 'max-h-[3.75rem]'}`}>
+          <div ref={boxRef} className={`flex flex-wrap gap-1.5 touch:gap-y-3 overflow-hidden ${expanded ? '' : 'max-h-[4.375rem] touch:max-h-19'}`}>
             {selected.map((s) => (
-              <span key={s} className="inline-flex items-center gap-0.5 rounded-md bg-bg-tertiary py-0.5 pl-2 pr-0.5 text-caption">
+              <RemoveChip key={s} name={s} onRemove={() => onChange(selected.filter((x) => x !== s))}>
                 <StockName symbol={s} size="sm" />
-                <ListRemoveButton onClick={() => onChange(selected.filter((x) => x !== s))} name={s} label="목록에서 삭제" />
-              </span>
+              </RemoveChip>
             ))}
           </div>
           {(hidden > 0 || expanded) && (

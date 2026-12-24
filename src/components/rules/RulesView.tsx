@@ -6,7 +6,7 @@ import { isUsed, type TradingRule } from '../../types/tradingRule';
 import { usageText } from './usage';
 import { modal, toast } from '../../store/uiStore';
 import { Button, IconButton, PageHeader, ShortNote } from '../ui';
-import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_ONE_LINE_TOUCH } from '../ui/tokens';
+import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_ONE_LINE_TOUCH, TABLE_HEAD } from '../ui/tokens';
 import { SkeletonText } from '../common/SkeletonLoader';
 import RuleDialog from './RuleDialog';
 import ScrollTable from '../ui/ScrollTable';
@@ -107,7 +107,7 @@ export default function RulesView() {
         )}
 
         {r.rules?.length === 0 && (
-          <div className="flex flex-col items-start gap-3 rounded-xl bg-bg-secondary p-4">
+          <div className="flex flex-col items-start gap-3 rounded-card bg-bg-secondary p-4">
             <p className="text-xs text-text-secondary">매매 규칙이 없습니다. 규칙이 없으면 자동매매가 동작하지 않습니다.</p>
             <Button icon={Plus} onClick={() => setOpen('new')}>
               새 규칙 만들기
@@ -116,10 +116,10 @@ export default function RulesView() {
         )}
 
         {!!r.rules?.length && (
-          <ScrollTable className="rounded-xl bg-bg-secondary px-4 py-2">
+          <ScrollTable className="rounded-card bg-bg-secondary px-4 py-2">
             <table className="w-full text-left text-xs">
-              <thead className="text-caption text-text-muted">
-                <tr className="border-b border-border/50">
+              <thead className={TABLE_HEAD}>
+                <tr className="border-b border-bg-tertiary">
                   {/* 규칙 이름 = 내용 폭(최대 16rem, 넘으면 말줄임) · 적용된 곳 = 남는 폭, 줄바꿈 · 버튼 = 줄바꿈 금지 (계좌가 많으면 이름이 「기…」 로 잘리고 [삭제] 가 밀려났다) */}
                   <th className="whitespace-nowrap py-2 pr-6">규칙 이름</th>
                   <th className={`${TABLE_NAME_COL} py-2 pr-6`}>적용된 곳</th>
@@ -128,7 +128,7 @@ export default function RulesView() {
               </thead>
               <tbody>
                 {r.rules.map((rule) => (
-                  <tr key={rule.id} className={`border-b border-border/30 last:border-b-0 ${LIST_TABLE_ROW}`}>
+                  <tr key={rule.id} className={`border-b border-bg-tertiary last:border-b-0 ${LIST_TABLE_ROW}`}>
                     <td className="py-1 pr-6">
                       <span className="block max-w-64 truncate whitespace-nowrap phone:max-w-none font-medium text-text-primary" data-tip-clip={rule.name}>
                         {rule.name}

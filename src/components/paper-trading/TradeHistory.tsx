@@ -1,3 +1,4 @@
+import Badge from '../ui/Badge';
 import { formatDateTime } from '../../utils/dateFormat';
 import Button from '../ui/Button';
 import Chip from '../ui/Chip';
@@ -8,7 +9,7 @@ import { cancelPaperOrder } from '../../hooks/usePaperTrading';
 import { changeColor, formatPrice, formatSigned, formatSignedMoney, moneyDigits } from '../../utils/formatters';
 import SymbolChartLink from '../common/SymbolChartLink';
 import { isAutoTradeReason } from '../../utils/autoTradeExplain';
-import { ORDER_BUY_BADGE, ORDER_BUY_TEXT, ORDER_SELL_BADGE, ORDER_SELL_TEXT, TABLE_NAME_COL, TABLE_NUM_COL } from '../ui/tokens';
+import { ORDER_BUY_TEXT, ORDER_SELL_TEXT, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import ScrollTable from '../ui/ScrollTable';
 
 interface Props {
@@ -103,9 +104,9 @@ export default function TradeHistory({ trades, cashFlows, currency, orders, onCh
         </section>
       )}
 
-      <div className="flex items-center gap-1 phone:flex-wrap">
+      <div className="flex items-center gap-1 touch:gap-y-3 phone:flex-wrap">
         {FILTERS.map((f) => (
-          <Chip key={f.id} size="sm" selected={filter === f.id} onClick={() => setFilter(f.id)}>
+          <Chip key={f.id} selected={filter === f.id} onClick={() => setFilter(f.id)}>
             {f.label}
           </Chip>
         ))}
@@ -117,10 +118,10 @@ export default function TradeHistory({ trades, cashFlows, currency, orders, onCh
       ) : (
         <ScrollTable deskScroll>
           <table className="w-full text-xs">
-            <thead className="text-text-muted">
+            <thead className={TABLE_HEAD}>
               {/* 숫자 · 짧은 칸은 내용 폭(TABLE_NUM_COL), 남는 폭은 사유 칸 — 넓은 창에서 숫자 칸이 벌어지지 않게 */}
-              <tr className="border-b border-border/50">
-                <th className={`${TABLE_NUM_COL} px-3 py-2 text-left font-normal`}>시각</th>
+              <tr className="border-b border-bg-tertiary">
+                <th className={`${TABLE_NUM_COL} px-3 py-2 text-right font-normal`}>시각</th>
                 <th className={`${TABLE_NUM_COL} px-3 py-2 text-left font-normal`}>종목</th>
                 <th className={`${TABLE_NUM_COL} px-3 py-2 text-left font-normal`}>구분</th>
                 <th className={`${TABLE_NUM_COL} px-3 py-2 text-right font-normal`}>수량</th>
@@ -135,14 +136,14 @@ export default function TradeHistory({ trades, cashFlows, currency, orders, onCh
                 if (row.kind === 'flow') {
                   const f = row.flow;
                   return (
-                    <tr key={`f-${f.id}`} className="border-b border-border/60 hover:bg-bg-tertiary/40">
-                      <td className="px-3 py-2 whitespace-nowrap text-text-muted">{formatDateTime(f.createdAt)}</td>
+                    <tr key={`f-${f.id}`} className={`border-b border-bg-tertiary hover:bg-bg-tertiary/40 ${LIST_TABLE_ROW}`}>
+                      <td className="px-3 py-2 whitespace-nowrap text-right tabular-nums text-text-muted">{formatDateTime(f.createdAt)}</td>
                       <td className="px-3 py-2" />
                       <td className="px-3 py-2">
                         {/* 매수(빨강) · 매도(초록)와 다른 중립 바탕 — 돈을 넣고 뺀 것이지 거래가 아니다 */}
-                        <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-caption text-text-primary">
+                        <Badge>
                           {f.type === 'deposit' ? '입금' : '출금'}
-                        </span>
+                        </Badge>
                       </td>
                       {/* 금액은 「체결가」 칸 — 세 칸을 합쳐 오른쪽 끝에 두면 「수수료」 머리 아래라 수수료로 읽혔다 */}
                       <td className="px-3 py-2" />
@@ -155,8 +156,8 @@ export default function TradeHistory({ trades, cashFlows, currency, orders, onCh
                 }
                 const t = row.trade;
                 return (
-                  <tr key={`t-${t.id}`} className="border-b border-border/60 hover:bg-bg-tertiary/40">
-                    <td className="px-3 py-2 whitespace-nowrap text-text-muted">
+                  <tr key={`t-${t.id}`} className={`border-b border-bg-tertiary hover:bg-bg-tertiary/40 ${LIST_TABLE_ROW}`}>
+                    <td className="px-3 py-2 whitespace-nowrap text-right tabular-nums text-text-muted">
                       {formatDateTime(t.tradedAt)}
                     </td>
                     <td className="px-3 py-2 text-text-primary">
@@ -164,13 +165,9 @@ export default function TradeHistory({ trades, cashFlows, currency, orders, onCh
                     </td>
                     <td className="px-3 py-2">
                       {/* 매수 초록 · 매도 빨강(미국 증권 기준 · 색 정의 `tokens` 한 곳) — 글자 「매수」 「매도」 를 늘 함께 */}
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-caption ${t.side === 'BUY' ? ORDER_BUY_BADGE : ORDER_SELL_BADGE}`}
-                        data-tone={t.side === 'BUY' ? undefined : 'sell'}
-                        data-side={t.side === 'BUY' ? 'buy' : 'sell'}
-                      >
+                      <Badge tone={t.side === 'BUY' ? 'buy' : 'sell'} data-side={t.side === 'BUY' ? 'buy' : 'sell'}>
                         {t.side === 'BUY' ? '매수' : '매도'}
-                      </span>
+                      </Badge>
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{t.quantity}</td>
                     <td className="px-3 py-2 text-right tabular-nums text-text-secondary">
@@ -193,9 +190,7 @@ export default function TradeHistory({ trades, cashFlows, currency, orders, onCh
                     <td className="px-3 py-2 text-text-muted">
                       <span className="flex items-center gap-1.5">
                         {isAutoTradeReason(t.reason) && (
-                          <span className="shrink-0 rounded bg-bg-tertiary px-1 py-0.5 text-caption text-text-secondary">
-                            자동
-                          </span>
+                          <Badge>자동</Badge>
                         )}
                         <span className="block max-w-[22rem] truncate" data-tip-clip={t.reason ?? undefined}>
                           {t.reason ?? '—'}

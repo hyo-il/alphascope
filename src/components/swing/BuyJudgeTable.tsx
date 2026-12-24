@@ -10,7 +10,7 @@ import { ICON_SM } from '../ui/icon';
 import { withUsDateTag } from '../common/UsDateTag';
 import WarnIcon from '../ui/WarnIcon';
 import NotPassIcon from '../ui/NotPassIcon';
-import { DATA_CARD_GRID, LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP_TIGHT } from '../ui/tokens';
+import { DATA_CARD_GRID, LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP_TIGHT, TABLE_HEAD } from '../ui/tokens';
 import TradePlan from './TradePlan';
 import { ResultCard, latestFor } from './TargetAnalysisParts';
 import { formatNumber, formatPrice } from '../../utils/formatters';
@@ -227,8 +227,8 @@ export default function BuyJudgeTable({
     <ScrollTable className="rounded-lg bg-bg-tertiary/40" data-buy-judge-table>
       {/* 미국($ 소수 둘째)·국내(₩ 정수) 종목이 한 표에 섞여 가격 열의 소수 자릿수가 통화마다 다르다 — 통화 규칙이 맞다(data-rows-differ: 자릿수 측정 제외) */}
       <table className="w-full text-left text-xs" data-rows-differ>
-        <thead className="text-caption text-text-muted">
-          <tr className="border-b border-border/50">
+        <thead className={TABLE_HEAD}>
+          <tr className="border-b border-bg-tertiary">
             <th className={`${TABLE_NAME_COL} py-2 pl-3 pr-3`}>종목</th>
             <th className={`${TABLE_NUM_COL} py-2 pr-1`}>판단 · 점수(마감)</th>
             <th className={`${NUM} py-2`}>참고 점수</th>
@@ -251,7 +251,7 @@ export default function BuyJudgeTable({
             return (
               <Fragment key={r.symbol}>
                 <tr
-                  className={`cursor-pointer border-b border-border/30 hover:bg-bg-tertiary/60 ${LIST_TABLE_ROW} ${isOpen ? 'bg-bg-tertiary/60' : ''}`}
+                  className={`cursor-pointer border-b border-bg-tertiary hover:bg-bg-tertiary/60 ${LIST_TABLE_ROW} ${isOpen ? 'bg-bg-tertiary/60' : ''}`}
                   onClick={() => toggle(r.symbol)}
                   aria-expanded={isOpen}
                 >
@@ -286,7 +286,7 @@ export default function BuyJudgeTable({
                   </td>
                 </tr>
                 {isOpen && (
-                  <tr className="border-b border-border/30 bg-bg-secondary/60">
+                  <tr className="border-b border-bg-tertiary bg-bg-secondary/60">
                     <td colSpan={9} className="px-4 py-3">
                       {/* w-0 min-w-full — 펼친 내용의 폭이 위 표의 열 폭을 바꾸지 않게(펼칠 때 「판단」 열이 옮겨 갔다) */}
                       <div className="w-0 min-w-full">

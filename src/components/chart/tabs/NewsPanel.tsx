@@ -1,3 +1,5 @@
+import Badge from '../../ui/Badge';
+import { type BadgeTone } from '../../ui/Badge';
 import { formatDate, formatTime } from '../../../utils/dateFormat';
 import { PANEL_PAD } from '../../ui/tokens';
 import Button from '../../ui/Button';
@@ -17,18 +19,7 @@ import LoadError from '../../ui/LoadError';
  * - ⚠️ 자동매매와 연결되어 있지 않다. 참고용이다.
  */
 
-const SENTIMENT_STYLE: Record<OverallSentiment, string> = {
-  긍정: 'border-bullish/50 bg-bullish/15 text-bullish',
-  부정: 'border-bearish/50 bg-bearish/15 text-bearish',
-  중립: 'border-border bg-bg-tertiary text-text-secondary',
-  '판단 불가': 'border-border bg-bg-tertiary text-text-muted',
-};
-
-function Badge({ value }: { value: OverallSentiment }) {
-  return (
-    <span className={`shrink-0 rounded border px-1.5 py-px text-caption font-medium ${SENTIMENT_STYLE[value]}`} data-tone={value === '부정' ? 'down' : undefined}>{value}</span>
-  );
-}
+const SENTIMENT_TONE: Record<OverallSentiment, BadgeTone> = { 긍정: 'bullish', 부정: 'bearish', 중립: 'neutral', '판단 불가': 'neutral' };
 
 function timeAgo(iso: string | null): string {
   if (!iso) return '시각 미상';
@@ -119,7 +110,7 @@ export default function NewsPanel({ symbol }: { symbol: string }) {
         <section className="rounded-lg bg-bg-secondary p-2">
           <div className="mb-1 flex items-center gap-2">
             <span className="text-caption font-semibold text-text-primary">종합</span>
-            <Badge value={analysis.judgment.overall} />
+            <Badge tone={SENTIMENT_TONE[analysis.judgment.overall]}>{analysis.judgment.overall}</Badge>
             {analysis.judgment.citedIndexes.length > 0 && (
               <span className="text-caption text-text-muted">
                 근거:{' '}
@@ -170,7 +161,7 @@ export default function NewsPanel({ symbol }: { symbol: string }) {
                 <span className="w-5 shrink-0 pt-px text-right tabular-nums text-text-muted">[{index}]</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-1.5">
-                    {judged && <Badge value={judged.sentiment} />}
+                    {judged && <Badge tone={SENTIMENT_TONE[judged.sentiment]}>{judged.sentiment}</Badge>}
                     <a
                       href={item.link}
                       target="_blank"

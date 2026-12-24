@@ -1,3 +1,5 @@
+import Badge from '../ui/Badge';
+import { TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import WarnIcon from '../ui/WarnIcon';
 import { useCallback } from 'react';
 import AISourceBadge from './AISourceBadge';
@@ -91,12 +93,12 @@ function Explainer({ horizonDays, flatBand, rule }: { horizonDays: number; flatB
   // 폰 · 패드(R5 · v2.84.0): 제목 한 줄 + [?](채점 설명은 [?] 안 — 같은 글) · 1280 이상은 그대로
   if (useLayoutMode() !== 'desk')
     return (
-      <ShortNote className="rounded-xl bg-bg-secondary p-4 text-sm font-medium text-text-primary" label="채점하는 법" lead="AI 분석이 실제로 맞았는지 추적합니다" more={list}>
+      <ShortNote className="rounded-card bg-bg-secondary p-4 text-sm font-medium text-text-primary" label="채점하는 법" lead="AI 분석이 실제로 맞았는지 추적합니다" more={list}>
         {null}
       </ShortNote>
     );
   return (
-    <div className="rounded-xl bg-bg-secondary p-4 text-sm">
+    <div className="rounded-card bg-bg-secondary p-4 text-sm">
       <p className="mb-2 font-medium text-text-primary">AI 분석이 실제로 맞았는지 추적합니다</p>
       {list}
     </div>
@@ -141,7 +143,7 @@ function VersionLine({ report }: { report: Report }) {
   if (!versions.length) return null;
   if (phone)
     return (
-      <div className="space-y-0.5 rounded-xl bg-bg-secondary px-4 py-2 text-xs text-text-secondary" data-version-lines>
+      <div className="space-y-0.5 rounded-card bg-bg-secondary px-4 py-2 text-xs text-text-secondary" data-version-lines>
         <p className="text-caption text-text-secondary">Gemini 프롬프트 버전별</p>
         {versions.map(([version, stats]) => (
           <p key={version}>
@@ -152,7 +154,7 @@ function VersionLine({ report }: { report: Report }) {
       </div>
     );
   return (
-    <div className="rounded-xl bg-bg-secondary px-4 py-2 text-xs text-text-secondary">
+    <div className="rounded-card bg-bg-secondary px-4 py-2 text-xs text-text-secondary">
       <span className="text-text-muted">Gemini 프롬프트 버전별 · </span>
       {versions.map(([version, stats], i) => (
         <span key={version}>
@@ -224,7 +226,7 @@ function AccuracyReport({ report }: { report: Report }) {
         {(['claude', 'gemini'] as const).map((source) => {
           const stats = report[source];
           return (
-            <div key={source} className="rounded-xl bg-bg-secondary p-4">
+            <div key={source} className="rounded-card bg-bg-secondary p-4">
               <div className="mb-2 flex items-center gap-2">
                 <AISourceBadge source={source} />
                 <span className="ml-auto text-xs text-text-muted">
@@ -247,10 +249,10 @@ function AccuracyReport({ report }: { report: Report }) {
 
       {/* 신호별 */}
       {signals.length > 0 && (
-        <ScrollTable deskScroll className="rounded-xl bg-bg-secondary">
+        <ScrollTable deskScroll className="rounded-card bg-bg-secondary">
           <table className="w-full text-sm">
-            <thead className="text-xs text-text-muted">
-              <tr className="border-b border-border/50">
+            <thead className={TABLE_HEAD}>
+              <tr className="border-b border-bg-tertiary">
                 <th className="px-3 py-2 text-left font-normal">신호</th>
                 <th className="px-3 py-2 text-right font-normal">Claude</th>
                 <th className="px-3 py-2 text-right font-normal">Gemini</th>
@@ -261,7 +263,7 @@ function AccuracyReport({ report }: { report: Report }) {
                 const c = report.claude.bySignal[signal];
                 const g = report.gemini.bySignal[signal];
                 return (
-                  <tr key={signal} className="border-b border-border/50 last:border-0">
+                  <tr key={signal} className={`border-b border-bg-tertiary last:border-0 ${LIST_TABLE_ROW}`}>
                     <td className="px-3 py-2 text-text-primary">{signal}</td>
                     <td className={`px-3 py-2 text-right ${accuracyClass(c?.accuracy ?? null)}`}>
                       {c ? `${percent(c.accuracy)} (${c.scored}건)` : '—'}
@@ -278,7 +280,7 @@ function AccuracyReport({ report }: { report: Report }) {
       )}
 
       {/* 같은 조건 비교 */}
-      <div className="rounded-xl bg-bg-secondary p-4">
+      <div className="rounded-card bg-bg-secondary p-4">
         <h3 className="mb-2 text-sm font-medium text-text-primary">
           같은 조건 비교 (같은 종목·같은 날 둘 다 분석한 건)
         </h3>
@@ -313,14 +315,14 @@ function AccuracyReport({ report }: { report: Report }) {
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {report.paired.pairs.slice(0, 30).map((pair, index) => (
-                <span
+                <Badge
                   key={index}
-                  /* 칩이 좁아 이름을 적을 자리가 없다 — 호버 툴팁으로 보여 준다 */
+                  tone={pair.agreed ? 'bullish' : 'warning'}
+                  /* 딱지가 좁아 이름을 적을 자리가 없다 — 호버 툴팁으로 보여 준다 */
                   data-tip={`${pair.symbol}${stockNameOf(pair.symbol) ? ` ${stockNameOf(pair.symbol)}` : ''}`}
-                  className={`rounded px-2 py-0.5 text-xs ${pair.agreed ? 'bg-bullish/15 text-bullish' : 'bg-warning/15 text-warning'}`}
                 >
                   {pair.symbol} {pair.date.slice(5)}
-                </span>
+                </Badge>
               ))}
             </div>
           </>
@@ -328,7 +330,7 @@ function AccuracyReport({ report }: { report: Report }) {
       </div>
 
       {/* 에이전트별 */}
-      <div className="rounded-xl bg-bg-secondary p-4">
+      <div className="rounded-card bg-bg-secondary p-4">
         <h3 className="mb-2 text-sm font-medium text-text-primary">
           Gemini 에이전트별 적중률
         </h3>

@@ -37,7 +37,7 @@ export default function MarketCard({
     n.toLocaleString('ko-KR', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 
   return (
-    <article className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-bg-secondary px-3 py-2">
+    <article className="flex min-w-0 items-center justify-between gap-3 rounded-card bg-bg-secondary px-3 py-2">
       {/* 글자 칸은 줄지 않는다(이름 · 금액 · 등락 모두 한 줄) — 좁은 1280 에서는 미니 차트가 남는 폭만큼 줄어든다 */}
       <div className="shrink-0">
         <p className="whitespace-nowrap text-caption leading-tight text-text-secondary">{name}</p>

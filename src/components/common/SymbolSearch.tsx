@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { InlineSpinner } from './LoadingOverlay';
-import { FIELD_H, TOUCH_FIELD_TEXT, TOUCH_LIST_ROW } from '../ui/tokens';
+import { TOUCH_LIST_ROW } from '../ui/tokens';
+import Badge from '../ui/Badge';
 import Button from '../ui/Button';
+import SearchField from '../ui/SearchField';
+import { SEARCH_WAIT_MS } from '../../hooks/useSearchWait';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import type { StockSearchResult } from '../../types/toss';
 import { hasHangul, searchStocksApi } from '../../utils/stockSearch';
@@ -128,7 +131,7 @@ export default function SymbolSearch({
             setSearching(false);
           }
         });
-    }, 180);
+    }, SEARCH_WAIT_MS);
 
     return () => {
       clearTimeout(timer);
@@ -167,7 +170,7 @@ export default function SymbolSearch({
 
     /*
      * 한글이 섞여 있으면 심볼일 수 없다 — 검색으로 심볼을 찾아야 한다.
-     * ⚠️ 자동완성은 180ms 디바운스라, 치자마자 Enter(또는 [추가])를 누르면 results 가
+     * ⚠️ 자동완성은 0.3초 기다린 뒤 찾으므로, 치자마자 Enter(또는 [추가])를 누르면 results 가
      * 아직 비어 있다. 여기서 조용히 return 하면 "한글 검색이 안 된다" 로 보인다.
      * 확정 시점에는 직접 한 번 더 물어 **결과를 기다린다**.
      */
@@ -200,12 +203,11 @@ export default function SymbolSearch({
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     /*
-     * Esc 는 결과 유무와 무관하게 받는다 — "결과가 없습니다" 안내가 떠 있을 때도
-     * 닫을 수 있어야 한다(아래 가드에 먼저 걸리면 마우스로 바깥을 눌러야 한다).
+     * 친 글이 있으면 Esc 는 `SearchField` 가 글을 지우고 목록도 닫는다(공통 13절). 여기는 지울 글이 없을 때 —
+     * 열린 안내만 닫고, 닫을 것이 없으면 바깥(창 닫기)으로 넘긴다.
      */
     if (e.key === 'Escape') {
-      // 자동완성이 열려 있으면 ESC 는 그것만 닫는다 — 창 안(「종목 추가」 창)에서 위로 올라가면 창의 ESC(= 고른 것 버리기)까지 된다
-      if (open) e.stopPropagation();
+      if (open && value.trim() && value.trim() !== symbol) e.stopPropagation();
       setOpen(false);
       return;
     }
@@ -222,14 +224,16 @@ export default function SymbolSearch({
   const field = (
     <>
       <form id={below == null ? undefined : formId} onSubmit={submit} className="flex items-center gap-1.5">
-        {/* design-lint-ignore: 아이콘과 한 상자인 검색칸 — 바깥 상자가 입력칸 모양(높이·바탕)을 맡는다 */}
-        <input
-          data-size="field"
+        <SearchField
+          className="flex-1"
           value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
+          onChange={(next) => {
+            setValue(next);
             setOpen(true);
           }}
+          onClear={() => setOpen(false)}
+          escKeeps={value === symbol}
+          searching={searching}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           onCompositionStart={() => setComposing(true)}
@@ -237,27 +241,7 @@ export default function SymbolSearch({
           autoFocus={autoFocus}
           placeholder={placeholder}
           spellCheck={false}
-          className={`rounded-md border bg-bg-tertiary text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none ${below != null ? 'text-ellipsis' : ''} ${hideSubmit ? 'border-transparent' : 'border-border'} ${FIELD_H} ${TOUCH_FIELD_TEXT} ${
-            /*
-             * 폭은 **바깥 래퍼가 정한다.** 여기서 w-48 로 고정하면 탐색 홈처럼 가운데
-             * 정렬된 자리(max-w-md)에서 입력만 왼쪽에 쏠려 축이 어긋나 보인다.
-             * 헤더는 감싸는 div 가 w-48 shrink-0 으로 폭을 잡아 준다.
-             */
-            hideSubmit
-              ? `min-w-0 flex-1 pl-2 text-xs ${searching ? 'pr-6' : 'pr-2'}`
-              : compact
-                ? 'min-w-0 flex-1 pl-2 pr-6 text-xs'
-                : 'min-w-0 flex-1 pl-3 pr-8 text-sm'
-          }`}
         />
-        {/* 음수 마진으로 맞추면 compact(pr-6)와 기본(pr-7)에서 자리가 달라진다 */}
-        {searching && (
-          <InlineSpinner
-            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${
-              hideSubmit || below != null ? 'right-1.5' : compact ? 'right-[4.25rem]' : 'right-[5.25rem]'
-            }`}
-          />
-        )}
         {/* [조회] — 공용 단추(공통 9-1 · v2.94.0 — 전에는 마우스 화면만 직접 그린 단추라 높이가 따로였다) · 좁은 자리는 작은 단추 */}
         {!hideSubmit && below == null && (
           <Button type="submit" variant={compact ? 'secondary' : 'primary'} size={compact ? 'sm' : 'md'} data-search-submit>
@@ -301,15 +285,9 @@ export default function SymbolSearch({
                     <span className="ml-1 text-text-muted">{result.name}</span>
                   )}
                 </span>
-                <span
-                  className={`shrink-0 rounded px-1 py-0.5 text-caption ${
-                    US_MARKETS.has(result.market)
-                      ? 'bg-bg-elevated text-text-primary'
-                      : 'bg-bg-tertiary text-text-muted'
-                  }`}
-                >
+                <Badge>
                   {US_MARKETS.has(result.market) ? 'US' : (MARKET_LABEL[result.market] ?? result.market)}
-                </span>
+                </Badge>
                 {isAdded?.(result.symbol) && (
                   <span className="shrink-0 text-caption text-text-muted">추가됨</span>
                 )}
@@ -343,7 +321,7 @@ export default function SymbolSearch({
           }`}
         >
           <p className="break-keep text-text-secondary">
-            {searchFailed ? '검색하지 못했습니다(서버 응답 없음).' : `'${value.trim()}'에 대한 검색 결과가 없습니다.`}
+            {searchFailed ? '검색하지 못했습니다(서버 응답 없음).' : `「${value.trim()}」 이(가) 없어요`}
           </p>
           {/* 한글로 찾지 못했다면 영문 티커가 가장 빠른 길이다 */}
           <p className="break-keep text-text-muted">

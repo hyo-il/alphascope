@@ -7,7 +7,7 @@ import StockName from '../common/StockName';
 import { InlineSpinner } from '../common/LoadingOverlay';
 import { Badge, Button, FeatureOff, InfoTip, Panel, Segmented, SectionTitle, TABLE_FILL, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP, TABLE_TEXT_COL } from '../ui';
 import { ICON_SM } from '../ui/icon';
-import { TOUCH_HIT } from '../ui/tokens';
+import { TOUCH_HIT, TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import { toast } from '../../store/uiStore';
 import { exitReasonText, type ExitReason } from '../../utils/autoTradeExplain';
 import { ruleBuyText, ruleSellText, TRAILING_BASIS_TEXT } from '../../utils/ruleText';
@@ -112,7 +112,7 @@ function Row({ head, help, cells, hold, mode, names }: { head: string; help?: st
       </StackRow>
     );
   return (
-    <tr className={mode === 'desk' ? 'border-b border-border/30 align-top h-10' : 'border-b border-border/30 align-top'}>
+    <tr className={`border-b border-bg-tertiary align-top ${LIST_TABLE_ROW}`}>
       {/* 행 머리는 폭을 정하고 줄바꿈을 허용한다 · 1280 이상은 160 고정(테마 9-3 P7 — 방법 칸이 같은 폭으로 이어 붙게) */}
       <th scope="row" className={mode === 'pad' ? `w-52 min-w-52 py-2 pr-3 text-left font-normal text-text-muted ${ROW_HEAD_TOUCH}` : `w-40 min-w-40 py-2 pr-3 text-left font-normal text-text-muted ${ROW_HEAD_TOUCH}`}>
         {head}
@@ -132,7 +132,6 @@ function Row({ head, help, cells, hold, mode, names }: { head: string; help?: st
 
 function SymbolTable({ result }: { result: BacktestConditionResult }) {
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'rule', desc: true });
-  const desk = useLayoutMode() === 'desk';
   const rows = useMemo(() => {
     const v = (x: BacktestCustomSymbol) => x[sort.key] ?? null;
     return [...result.symbols].sort((a, b) => {
@@ -149,8 +148,8 @@ function SymbolTable({ result }: { result: BacktestConditionResult }) {
     // 1280 이상(테마 9-3 P7): 칸 전체 폭 · 줄 40 · 그래도 넘치면 표 상자 안에서만 밀기 + 끝 흐림(deskBox)
     <ScrollTable deskBox className="mt-2 max-h-[28rem] overflow-auto touch:mt-4">
       <table className="w-full text-caption tabular-nums [&_td+td]:pl-3 [&_th+th]:pl-3">
-        <thead className="sticky top-0 whitespace-nowrap bg-bg-secondary text-text-muted">
-          <tr className="border-b border-border/50">
+        <thead className={`${TABLE_HEAD} whitespace-nowrap`}>
+          <tr className="border-b border-bg-tertiary">
             <th className={`${TABLE_NAME_COL} py-1.5 text-left font-normal`}>종목 · 분야</th>
             {COLS.map((c) => (
               <th key={c.key} className={`${TABLE_NUM_COL} ${TABLE_NUM_GAP} text-right font-normal`} aria-sort={sort.key === c.key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
@@ -168,7 +167,7 @@ function SymbolTable({ result }: { result: BacktestConditionResult }) {
         </thead>
         <tbody>
           {rows.map((x) => (
-            <tr key={x.symbol} className={desk ? 'border-b border-border/30 h-10' : 'border-b border-border/30'}>
+            <tr key={x.symbol} className={`border-b border-bg-tertiary ${LIST_TABLE_ROW}`}>
               <td className="py-1.5">
                 <StockName symbol={x.symbol} name={x.name} size="sm" />
                 <span className="block text-text-muted">{x.sector ?? '분야 미확인'}</span>
@@ -404,8 +403,8 @@ export default function CustomResult({
         // 1280 이상(테마 9-3 P7): 칸 전체 폭 · 그래도 넘치면 표 상자 안에서만 밀기 + 끝 흐림(deskBox)
         <ScrollTable deskBox>
           <table className="w-full text-caption tabular-nums">
-            <thead className="whitespace-nowrap text-text-muted">
-              <tr className="border-b border-border/50">
+            <thead className={`${TABLE_HEAD} whitespace-nowrap`}>
+              <tr className="border-b border-bg-tertiary">
                 <th className="py-1.5 text-left font-normal">종목 {symbolsCount}개 평균</th>
                 {cs.map((c) => (
                   <th key={c.label} className={`${mode === 'desk' ? 'w-50 min-w-50' : TABLE_TEXT_COL} pr-3 text-right font-normal text-text-primary`}>
@@ -432,8 +431,8 @@ export default function CustomResult({
           <SectionTitle aside="1년씩 · 종목 평균 · 기간 수익">구간별</SectionTitle>
           <ScrollTable deskScroll className="mt-2">
             <table className="w-full text-caption tabular-nums [&_td+td]:pl-3 [&_th+th]:pl-3">
-              <thead className="whitespace-nowrap text-text-muted">
-                <tr className="border-b border-border/50">
+              <thead className={`${TABLE_HEAD} whitespace-nowrap`}>
+                <tr className="border-b border-bg-tertiary">
                   <th className="py-1.5 text-left font-normal">구간</th>
                   {cs.map((c) => (
                     <th key={c.label} className={`${TABLE_NUM_COL} ${TABLE_NUM_GAP} text-right font-normal`}>
@@ -446,7 +445,7 @@ export default function CustomResult({
               </thead>
               <tbody>
                 {report.segments.map((g, k) => (
-                  <tr key={g.segment} className="border-b border-border/30">
+                  <tr key={g.segment} className={`border-b border-bg-tertiary ${LIST_TABLE_ROW}`}>
                     <td className="whitespace-nowrap py-1.5">
                       {g.segment}년차
                       <span className="block text-text-muted">

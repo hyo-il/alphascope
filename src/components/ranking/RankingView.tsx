@@ -1,5 +1,5 @@
 import { formatTime } from '../../utils/dateFormat';
-import { PANEL_PAD, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
+import { PANEL_PAD, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP, TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import { InfoTip, Segmented, Button, IconButton, PageTitle } from '../ui';
 import { starIconOf } from '../ui/StarIcon';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -196,12 +196,12 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
           tabIndex={0}
           onKeyDown={onKeyDown}
           onMouseLeave={leave}
-          className={`${phone ? 'min-w-0 shrink-0' : 'min-h-0 min-w-0 flex-1 basis-0 overflow-y-auto'} rounded-xl bg-bg-secondary outline-none focus-visible:ring-1 focus-visible:ring-accent`}
+          className={`${phone ? 'min-w-0 shrink-0' : 'min-h-0 min-w-0 flex-1 basis-0 overflow-y-auto'} rounded-card bg-bg-secondary outline-none focus-visible:ring-1 focus-visible:ring-accent`}
           aria-label="순위 목록 — ↑↓ 로 옮기고 Enter 로 차트 열기"
         >
           <table className="w-full text-xs">
-            <thead className="sticky top-0 z-[1] bg-bg-secondary text-caption text-text-muted">
-              <tr className="border-b border-border/50">
+            <thead className={TABLE_HEAD}>
+              <tr className="border-b border-bg-tertiary">
                 <th className="w-10 min-w-10 py-2.5 pl-2 pr-1 text-right font-normal">순위</th>
                 <th className="w-8 min-w-8" />
                 <th className={`${TABLE_NAME_COL} px-2 text-left font-normal`}>종목</th>
@@ -237,9 +237,9 @@ export default function RankingView({ onOpen }: { onOpen: (symbol: string, timef
                     data-index={index}
                     onMouseEnter={() => hover(row, index)}
                     onClick={() => open(row.symbol)}
-                    className={`cursor-pointer border-b border-border/30 transition-colors hover:bg-bg-tertiary/60 ${
+                    className={`cursor-pointer border-b border-bg-tertiary transition-colors hover:bg-bg-tertiary/60 ${
                       active === index ? 'bg-bg-tertiary' : ''
-                    }${touch ? ' h-11' : ''}`}
+                    } ${LIST_TABLE_ROW}`}
                   >
                     <td className="py-2.5 pl-2 pr-1 text-right tabular-nums text-text-muted">{row.rank}</td>
                     <td className="text-center">

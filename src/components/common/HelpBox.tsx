@@ -38,7 +38,7 @@ export default function HelpBox({
     }
   };
   return (
-    <section className="rounded-xl bg-bg-secondary/60">
+    <section className="rounded-card bg-bg-secondary/60">
       <button
         type="button"
         onClick={toggle}

@@ -193,10 +193,10 @@ export default function CompareView({ currentSymbol }: Props) {
         </>
       ) : (
         <>
-          <p className="rounded-xl bg-bg-secondary px-3 py-2 text-xs text-text-muted">
+          <p className="rounded-card bg-bg-secondary px-3 py-2 text-xs text-text-muted">
             기업정보 비교 — 2개 이상 종목을 추가하면 활성화됩니다
           </p>
-          <p className="rounded-xl bg-bg-secondary px-3 py-2 text-xs text-text-muted">
+          <p className="rounded-card bg-bg-secondary px-3 py-2 text-xs text-text-muted">
             AI 비교 평가 — 2개 이상 종목을 추가하면 활성화됩니다
           </p>
         </>

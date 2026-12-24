@@ -1,3 +1,4 @@
+import Badge from '../ui/Badge';
 import { formatDateTime } from '../../utils/dateFormat';
 import Button from '../ui/Button';
 import TrashIcon from '../common/TrashIcon';
@@ -59,9 +60,7 @@ export default function GeminiAnalysisCard({
     >
       <div className="flex flex-wrap items-center gap-2">
         {isNew && (
-          <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-caption text-text-secondary">
-            NEW
-          </span>
+          <Badge>NEW</Badge>
         )}
         <AISourceBadge
           source="gemini"

@@ -1,3 +1,5 @@
+import Badge from '../ui/Badge';
+import { type BadgeTone } from '../ui/Badge';
 import { CARD_GRID, LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
 import Button from '../ui/Button';
 import AutoTradeIcon from '../ui/AutoTradeIcon';
@@ -50,12 +52,12 @@ const BORDER: Record<string, string> = {
   off: 'border border-border',
 };
 
-const BADGE: Record<string, string> = {
-  running: 'bg-bullish/15 text-bullish',
+const BADGE: Record<string, BadgeTone> = {
+  running: 'bullish',
   // 대기 배지는 중립색이다 — 청록을 여기까지 쓰면 가동 중과 구분이 흐려진다.
-  waiting: 'bg-bg-tertiary text-text-secondary',
-  blocked: 'bg-warning/15 text-warning',
-  off: 'bg-bg-tertiary text-text-muted',
+  waiting: 'neutral',
+  blocked: 'warning',
+  off: 'neutral',
 };
 
 export default function AccountsOverview({
@@ -245,7 +247,7 @@ export default function AccountsOverview({
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="min-w-0 truncate text-sm font-semibold text-text-primary" data-tip-clip={item.account.name}>{item.account.name}</span>
                       {item.account.id === selectedId && (
-                        <span className="shrink-0 rounded bg-bg-tertiary px-1.5 py-0.5 text-caption font-medium text-text-secondary">현재 계좌</span>
+                        <Badge>현재 계좌</Badge>
                       )}
                     </span>
                   }
@@ -266,10 +268,10 @@ export default function AccountsOverview({
                       {strategies === null ? (
                         <Skeleton className="h-5 w-14" />
                       ) : (
-                        <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-caption font-medium ${BADGE[view.state]}`}>
+                        <Badge tone={BADGE[view.state]}>
                           <AutoTradeIcon view={view} />
                           <span>{view.label}</span>
-                        </span>
+                        </Badge>
                       )}
                     </span>
                   }
@@ -334,9 +336,7 @@ export default function AccountsOverview({
                         </span>
                         <span className="shrink-0 text-caption text-text-muted">{currency}</span>
                         {item.account.id === selectedId && (
-                          <span className="shrink-0 rounded bg-bg-tertiary px-1.5 py-0.5 text-caption font-medium text-text-secondary">
-                            현재 계좌
-                          </span>
+                          <Badge>현재 계좌</Badge>
                         )}
                       </div>
                     </td>
@@ -361,13 +361,10 @@ export default function AccountsOverview({
                       {strategies === null ? (
                         <Skeleton className="h-5 w-14" />
                       ) : (
-                        <span
-                          data-tip={view.reason ?? undefined}
-                          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-caption font-medium ${BADGE[view.state]}`}
-                        >
+                        <Badge tone={BADGE[view.state]} data-tip={view.reason ?? undefined}>
                           <AutoTradeIcon view={view} />
                           <span>{view.label}</span>
-                        </span>
+                        </Badge>
                       )}
                     </td>
                     {/* 카드와 같은 「규칙 「…」」 — 이름표가 없으면 「없음」 이 무엇이 없다는 말인지 읽히지 않는다 */}
@@ -413,28 +410,30 @@ export default function AccountsOverview({
     ⚠️ "불러오지 못했다" 와 "계좌가 없다" 를 같은 화면으로 그리지 않는다 —
     API 가 늦게 뜬 것뿐인데 계좌가 지워진 것처럼 보인다 (대시보드와 같은 규칙).
   */
+  if (accounts === null && !error) {
+    // 카드를 불러오는 중은 카드 모양 뼈대(공통 13절)
+    return (
+      <div className="min-h-0 flex-1 overflow-y-auto p-4" role="status" aria-label="계좌를 불러오는 중">
+        <SkeletonCards count={desk ? 3 : 2} className={desk ? 'grid-cols-3' : CARD_GRID} />
+      </div>
+    );
+  }
   if (accounts === null) {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
         <p className="text-center text-xs leading-relaxed text-text-muted">
-          {error ? (
+          계좌 목록을 불러오지 못했습니다.
+          <br />
+          <span className="text-text-muted">{error}</span>
+          <br />
+          저장된 계좌·보유 종목·거래 내역은 그대로 있습니다.
+          {hasAccounts && (
             <>
-              계좌 목록을 불러오지 못했습니다.
               <br />
-              <span className="text-text-muted">{error}</span>
-              <br />
-              저장된 계좌·보유 종목·거래 내역은 그대로 있습니다.
-              {hasAccounts && (
-                <>
-                  <br />
-                  <span className="text-warning">
-                    서버가 옛 버전일 수 있습니다 — 서버를 다시 시작해 보세요.
-                  </span>
-                </>
-              )}
+              <span className="text-warning">
+                서버가 옛 버전일 수 있습니다 — 서버를 다시 시작해 보세요.
+              </span>
             </>
-          ) : (
-            '계좌를 불러오는 중…'
           )}
         </p>
       </div>
@@ -486,7 +485,7 @@ export default function AccountsOverview({
                 덮어쓰면 카드를 보려고 마우스를 올리는 순간 상태 표시가 사라진다.
                 hover 는 배경으로만 알린다.
               */
-              className={`relative rounded-lg bg-bg-secondary p-3 text-left phone:min-w-0 transition-colors hover:bg-bg-tertiary/40 ${BORDER[view.state]} ${
+              className={`relative rounded-card bg-bg-secondary p-(--space-card) text-left phone:min-w-0 transition-colors hover:bg-bg-tertiary active:bg-bg-elevated ${BORDER[view.state]} ${
                 list.length > 1 ? 'cursor-grab active:cursor-grabbing' : ''
               }`}
             >
@@ -496,9 +495,7 @@ export default function AccountsOverview({
                 </h3>
                 <span className="shrink-0 text-caption text-text-muted">{currency}</span>
                 {item.account.id === selectedId && (
-                  <span className="ml-auto shrink-0 rounded bg-bg-tertiary px-1.5 py-0.5 text-caption font-medium text-text-secondary">
-                    현재 계좌
-                  </span>
+                  <Badge className="ml-auto">현재 계좌</Badge>
                 )}
               </header>
 
@@ -553,21 +550,17 @@ export default function AccountsOverview({
                 {strategies === null ? (
                   <Skeleton className="h-5 w-24" />
                 ) : (
-                <span
-                  data-tip={view.reason ?? undefined}
-                  className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-caption font-medium ${BADGE[view.state]}`}
-                >
+                <Badge tone={BADGE[view.state]} data-tip={view.reason ?? undefined}>
                   {/*
                     깜빡이는 것은 **가동 중의 점 하나뿐**이다. 동작 줄이기를 켠 사용자에게는
                     motion-safe 가 이걸 멈춘다.
                   */}
                   <AutoTradeIcon view={view} />
-                  <span>
-                    {view.state === 'blocked' ? `멈춤: ${view.reason}` : view.label}
-                  </span>
-                </span>
+                  <span>{view.state === 'blocked' ? '멈춤' : view.label}</span>
+                </Badge>
                 )}
 
+                {view.state === 'blocked' && view.reason && <span className="text-caption text-warning phone:min-w-0 phone:wrap-anywhere">{view.reason}</span>}
                 {view.hint && <span className="text-caption text-text-muted">{view.hint}</span>}
 
                 {view.state === 'running' && status && !view.busy && strategy && (
@@ -597,11 +590,17 @@ export default function AccountsOverview({
                   </span>
                 )}
 
+              </div>
+              {/* 손절·익절·트레일링 한 줄 — 안전장치를 모아보기에서도 한눈에. 이 계좌 규칙의 값(utils/ruleText) */}
+              <div className="mt-1.5 flex items-center gap-1.5">
+                {strategy && ruleOf(strategy.ruleId) && (
+                  <p className="min-w-0 text-caption font-medium text-text-secondary">{ruleSafetyText(ruleOf(strategy.ruleId)!)}</p>
+                )}
                 {/* 카드마다 파란 버튼이 생기지 않게 켜기 · 끄기 모두 보조 버튼 — 파랑은 화면의 주요 실행 하나만 · 빨강은 하락 · 매도 · 틀린 칸에만 */}
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="ml-auto"
+                  className="ml-auto shrink-0"
                   busy={busyId === item.account.id}
                   disabled={busyId === item.account.id || !strategy}
                   onClick={(e) => {
@@ -613,10 +612,6 @@ export default function AccountsOverview({
                   {busyId === item.account.id ? (on ? '끄는 중…' : '켜는 중…') : on ? '끄기' : '켜기'}
                 </Button>
               </div>
-              {/* 손절·익절·트레일링 한 줄 — 안전장치를 모아보기에서도 한눈에. 이 계좌 규칙의 값(utils/ruleText) */}
-              {strategy && ruleOf(strategy.ruleId) && (
-                <p className="mt-1.5 text-caption font-medium text-text-secondary">{ruleSafetyText(ruleOf(strategy.ruleId)!)}</p>
-              )}
             </article>
           );
         })}

@@ -44,7 +44,7 @@ export function SkeletonCards({
   return (
     <div className={`grid gap-3 ${className}`} aria-hidden>
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="rounded-xl bg-bg-secondary p-4">
+        <div key={index} className="rounded-card bg-bg-secondary p-4">
           <Skeleton className="mb-2 h-3 w-16" />
           <Skeleton className="h-6 w-28" />
         </div>
@@ -78,7 +78,7 @@ export function SkeletonList({ count = 3 }: { count?: number }) {
   return (
     <div className="space-y-3" aria-hidden>
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="rounded-xl bg-bg-secondary p-3">
+        <div key={index} className="rounded-card bg-bg-secondary p-3">
           <div className="mb-2 flex items-center gap-2">
             <Skeleton className="h-4 w-16" />
             <Skeleton className="h-4 w-12" />

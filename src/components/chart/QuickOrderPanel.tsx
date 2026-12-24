@@ -1,3 +1,4 @@
+import Badge from '../ui/Badge';
 import Button from '../ui/Button';
 import { convertAmount } from '../../utils/fx';
 import Segmented from '../ui/Segmented';
@@ -47,7 +48,7 @@ function parsePrice(text: string, currency: 'KRW' | 'USD'): number | null {
 
 const REFRESH_MS = 2000;
 /** 1280 이상 — 계좌 받기 전 · 계좌 없음 칸도 같은 카드(호가 카드 아래) */
-const EMPTY_CARD_DESK = 'mx-2 mb-2 shrink-0 overflow-hidden rounded-xl bg-bg-secondary';
+const EMPTY_CARD_DESK = 'mx-2 mb-2 shrink-0 overflow-hidden rounded-card bg-bg-secondary';
 const SHARE_PRESETS = [1, 10, 100];
 const PERCENT_PRESETS = [10, 30, 50, 100];
 
@@ -312,9 +313,7 @@ export default function QuickOrderPanel({
   const header = (
     <div className={`flex items-center gap-1.5 border-b border-border ${phone ? PANEL_X : 'px-2.5'} py-1.5`}>
       <span className="text-xs font-medium text-text-secondary">빠른주문</span>
-      <span className="rounded bg-warning/15 px-1.5 py-0.5 text-caption font-medium text-warning">
-        모의
-      </span>
+      <Badge tone="warning">모의</Badge>
       {/* 어떤 종목을 주문하는지 패널 안에서 바로 보이게 한다 */}
       <StockName
         symbol={symbol}
@@ -453,7 +452,7 @@ export default function QuickOrderPanel({
   );
   return (
     // 1280 이상 — 호가 카드 아래 카드 한 장(바탕 bg-secondary · 둥근 12 · 옆 8) · 패드 — 호가 아래 위 줄 하나 · 폰 — 탭 내용
-    <div data-testid="quick-order" className={desk ? 'mx-2 mb-2 flex shrink-0 flex-col rounded-xl bg-bg-secondary' : pad ? 'flex shrink-0 flex-col border-t border-border' : 'flex flex-col'}>
+    <div data-testid="quick-order" className={desk ? 'mx-2 mb-2 flex shrink-0 flex-col rounded-card bg-bg-secondary' : pad ? 'flex shrink-0 flex-col border-t border-border' : 'flex flex-col'}>
       {header}
       {/* 폰 탭 내용 왼쪽 끝 = 탭 줄 글자(PANEL_X) */}
       <div className={compact ? 'space-y-2 px-2.5 py-2' : `space-y-3 py-3 ${PANEL_X}`}>

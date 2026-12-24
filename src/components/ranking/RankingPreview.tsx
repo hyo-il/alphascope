@@ -281,7 +281,7 @@ export default function RankingPreview({
   const changeRate = live && Number.isFinite(live.changeRate) && live.change !== 0 ? live.changeRate : (row?.changeRate ?? null);
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col rounded-xl bg-bg-secondary" aria-label="종목 미리보기">
+    <section className="flex min-w-0 flex-1 flex-col rounded-card bg-bg-secondary" aria-label="종목 미리보기">
       {/* 폰: 이름 · 가격 → 봉 단추 → 실적 글이 저마다 한 줄(이름이 줄 폭을 다 쓴다). 실적 글(「미국 날짜」 [ⓘ] 이 누르는 칸 44)과 위 봉 단추 줄 사이 24 */}
       <header className={`flex shrink-0 items-center gap-2 px-3 ${EDGE_Y.both}${phone ? ' flex-wrap gap-y-6' : ''}`}>
         {row ? (
