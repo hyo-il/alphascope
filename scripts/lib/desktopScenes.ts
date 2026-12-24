@@ -526,6 +526,7 @@ export const DESKTOP_GROUPS: DesktopGroup[] = [
           {
             name: '차트 처음',
             act: async (page, h) => {
+              await loadFonts(page, h, '0123456789.,$₩%+−-만억조 '); // 가격 축은 처음 그릴 때 글자 폭을 한 번 재어 둔다 — 글꼴이 온 뒤 그리게(6px 흔들림 · 일지 09 「반복」)
               await h.step('애플 고르기', () => page.getByRole('button', { name: /애플/ }).first().click({ timeout: 8000 }));
               await page.waitForTimeout(3500); // 1280 정답에 타이머 뒤 뜨는 관심 목록 저장 알림(SyncIndicator · 왼쪽 아래)이 들어 있다 — 정답과 같은 때에 재야 해서 시간이 꼭 필요
             },
