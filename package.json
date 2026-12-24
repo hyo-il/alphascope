@@ -97,7 +97,9 @@
     "watchmanager:test": "tsx scripts/watchManagerSelfTest.ts",
     "dangertone:test": "tsx scripts/dangerToneSelfTest.ts",
     "parts13:test": "tsx scripts/parts13SelfTest.ts",
-    "imagesize:test": "tsx scripts/imageSizeSelfTest.ts"
+    "imagesize:test": "tsx scripts/imageSizeSelfTest.ts",
+    "tidy:docs": "tsx scripts/tidyDocs.ts",
+    "tidydocs:test": "tsx scripts/tidyDocsSelfTest.ts"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-kr": "^5.3.0",
