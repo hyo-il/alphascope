@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.95.3',
+    date: '2026-12-24',
+    title: '보이는 변화 없음 — 배포 시간대 막기 지움',
+    description: '',
+    changes: [],
+  },
+  {
     version: 'v2.95.2',
     date: '2026-12-24',
     title: '되돌릴 수 없는 단추는 주황으로',
