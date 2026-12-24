@@ -222,6 +222,7 @@ export default function WatchlistManager({
       className={className} />
   );
   /** 이름 바꾸기(더블클릭과 같은 동작 — 더블클릭은 알려 주지 않으면 모른다) · 폴더 삭제. 「폴더 없음」 에는 없다 */
+  // 휴지통은 흐리게 두지 않는다 — 흐린 주황은 「막힘」 으로 읽힌다
   const folderButtons = (f: WatchFolder, className = '') => (
     <>
       <IconButton icon={Pencil} label="이름 바꾸기" onClick={() => startRename(f)} className={className} />
@@ -231,7 +232,6 @@ export default function WatchlistManager({
         label="폴더 삭제 (종목은 폴더 밖으로)"
         aria-label={`${f.name} 폴더 삭제`}
         onClick={() => confirmDeleteFolder(f.id, f.name, f.symbols.length)}
-        className={className}
       />
     </>
   );
