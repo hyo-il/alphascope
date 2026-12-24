@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.95.2',
+    date: '2026-12-24',
+    title: '되돌릴 수 없는 단추는 주황으로',
+    description: '',
+    changes: ['삭제 · 초기화처럼 되돌릴 수 없는 단추는 주황으로 보여요', '휴대폰 관심 목록 관리 안내에서 키보드 안내를 뺐어요'],
+  },
+  {
     version: 'v2.95.1',
     date: '2026-12-23',
     title: '휴대폰 관심 목록 관리 창을 한 줄씩',
