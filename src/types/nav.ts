@@ -240,6 +240,9 @@ export type PageTab<P extends TabbedPageId> = (typeof PAGE_TABS)[P][number]['id'
 const tabsOf = (page: NavPageId): readonly { id: string; path: string }[] | undefined =>
   (PAGE_TABS as Partial<Record<NavPageId, readonly { id: string; path: string }[]>>)[page];
 
+/** 그 화면의 탭 값 목록(탭이 없으면 빈 목록) */
+export const pageTabIds = (page: NavPageId): string[] => (tabsOf(page) ?? []).map((t) => t.id);
+
 /** 그 화면의 탭 값으로 맞춘다 — 탭이 없는 화면은 null, 모르는 값·빈 값은 첫 탭 */
 export function normalizeTab(page: NavPageId, sub: string | null | undefined): string | null {
   const tabs = tabsOf(page);

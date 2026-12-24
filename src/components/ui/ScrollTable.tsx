@@ -1,4 +1,4 @@
-import { Children, forwardRef, isValidElement, useCallback, useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { Children, forwardRef, isValidElement, useCallback, useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { TABLE_NAME_MIN_PX, TOOLTIP_TOUCH_MOVE_PX } from './tokens';
 
@@ -7,7 +7,7 @@ import { TABLE_NAME_MIN_PX, TOOLTIP_TOUCH_MOVE_PX } from './tokens';
  *
  * **1280 이상(`desk`)** — 지금 모양 그대로: `className`(또는 `deskScroll`)이 있으면 그 `div` 하나, 없으면 표만 그린다
  *   (상자 · 고정 칸 · 흐림 · 그림자 없음). `deskScroll` = 예전 표마다의 `overflow-x-auto` 가 하던 일(넘치면 밀기)을 부품이 맡음
- *   — 클래스 글자는 `${className} overflow-x-auto` 로 예전과 같다.
+ *   — 표가 실제로 넘칠 때만 스크롤 칸이 된다(v2.95.4 — 그래야 머리 줄이 바깥 세로 스크롤에 고정된다).
  *   `deskBox` = 1280 이상에서도 폰 · 패드와 같은 상자(넘치면 상자 안에서만 밀기 · 고정 칸 · 끝 흐림 24 — 테마 4-2) — 테마가 그 표에
  *   「그래도 넘치면 표 상자 안에서만 밀기 + 끝 흐림」 을 정한 표만 켠다(백테스트 결과 요약 · 종목별 — 테마 9-3 P7). 다른 표는 위 모양 그대로.
  * **폰 · 패드** — 표를 바탕 상자(둥근 12 · 바탕 = 그 표가 놓인 상자 바탕 그대로 — 고정 칸 · 흐림 색은 그 자리의 실제 바탕 `surfaceBg`) 안에서만 가로로 민다(세로는 지금처럼 바깥 ·
@@ -33,6 +33,8 @@ interface ScrollTableProps extends HTMLAttributes<HTMLDivElement> {
   /** 고정할 칸 번호(1부터 · 기본 1) — 첫 칸이 순위 · 별처럼 종목이 아닌 좁은 칸이면 종목 칸 번호 */
   pin?: 1 | 2 | 3;
 }
+
+const ROUNDED = /(^|\s)rounded(-|\s|$)/;
 
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' ');
 
@@ -84,6 +86,29 @@ const ScrollTable = forwardRef<HTMLDivElement, ScrollTableProps>(function Scroll
     [ref],
   );
   const mobile = mode !== 'desk' || !!deskBox;
+  /**
+   * 1280 이상 `deskScroll` — 표가 실제로 넘칠 때만 옆으로 미는 칸이 된다. 늘 스크롤 칸이면 머리 줄 고정(`TABLE_HEAD`)이
+   * 바깥 세로 스크롤이 아니라 이 칸에 붙어 듣지 않는다(공통 13절 「머리 줄은 위아래로 밀어도 고정」).
+   */
+  const [deskOver, setDeskOver] = useState(false);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (mobile || !deskScroll || !box) return;
+    const check = () => setDeskOver([...box.querySelectorAll<HTMLElement>(':scope > table')].some((t) => t.offsetWidth > box.clientWidth + 1));
+    const ro = new ResizeObserver(check);
+    ro.observe(box);
+    const watch = () => {
+      for (const t of box.querySelectorAll(':scope > table')) ro.observe(t);
+      check();
+    };
+    const mo = new MutationObserver(watch);
+    mo.observe(box, { childList: true });
+    watch();
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, [mobile, deskScroll]);
 
   useEffect(() => {
     const box = boxRef.current;
@@ -200,7 +225,9 @@ const ScrollTable = forwardRef<HTMLDivElement, ScrollTableProps>(function Scroll
   }, [mobile, pin]);
 
   if (!mobile) {
-    const cls = deskScroll ? join(className, 'overflow-x-auto') : className;
+    const base = deskScroll ? join(className, deskOver && 'overflow-x-auto') : className;
+    // 둥근 상자는 머리 줄 바탕이 모서리 밖으로 나오지 않게 자른다 — `clip` 은 스크롤 칸이 아니라 머리 줄 고정이 그대로다
+    const cls = base && ROUNDED.test(base) && !/(^|\s)overflow-/.test(base) ? `${base} overflow-clip` : base;
     if (cls === undefined) return <>{children}</>;
     return (
       <div ref={setRef} className={cls} {...rest}>
@@ -226,7 +253,7 @@ const ScrollTable = forwardRef<HTMLDivElement, ScrollTableProps>(function Scroll
     <div
       ref={setRef}
       {...rest}
-      className={join(className, 'overflow-x-auto', !/(^|\s)rounded(-|\s|$)/.test(className ?? '') && 'rounded-xl')}
+      className={join(className, 'overflow-x-auto', !ROUNDED.test(className ?? '') && 'rounded-xl')}
       data-scroll-table=""
       // 1280 이상에서 일부러 켠 상자(deskBox) 표시 — `desktop:test` 가 「1280 이상 미는 표 상자 없음」 에서 이 상자만 뺀다
       data-scroll-table-desk={mode === 'desk' ? '' : undefined}

@@ -114,6 +114,13 @@
    */
   --shadow-scroll-pin: 6px 0 8px -4px rgb(0 0 0 / 0.6);
   --scroll-table-fade: 24px;
+  /* 공통 13절 모서리(v2.95.4 · 테마 「공통 13절」) — 딱지 4 · 누르는 칩 16 · 카드 12(`rounded-badge` · `rounded-chip` · `rounded-card`) */
+  --radius-badge: 4px;
+  --radius-chip: 16px;
+  --radius-card: 12px;
+  /* 스크롤 막대 색(테마 「공통 13절」) — 막대 · 올림 */
+  --color-scrollbar: var(--color-bg-elevated);
+  --color-scrollbar-hover: #555555;
 }
 
 /*
@@ -140,6 +147,17 @@
   --size-icon-button: 32px;
   --size-view-pick: 28px;
   --size-field: 32px;
+  /*
+   * 공통 13절(v2.95.4 · 테마 「공통 13절」) — 탭 40 · 탭 사이 20 · 딱지 20 · 누르는 칩 32 · 카드 안 여백 16 · 표 줄 40(손가락 44) · 스크롤 막대 8.
+   * 부품(`ui/Tabs` · `ui/Badge` · `ui/Chip` · `ui/Panel` · `tokens.LIST_TABLE_ROW`)만 쓴다.
+   */
+  --size-tab: 40px;
+  --space-tab-gap: 20px;
+  --size-badge: 20px;
+  --size-chip: 32px;
+  --space-card: 16px;
+  --size-table-row: 40px;
+  --size-scrollbar: 8px;
   /* 떠 있는 것(알림 한 줄 · 끌어서 잡은 줄)의 그림자 — 테마 10절 */
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.6);
 }
@@ -152,6 +170,7 @@
   }
   @variant touch {
     --size-field: 44px;
+    --size-table-row: 44px;
   }
 }
 
@@ -216,6 +235,22 @@
     transform: translateY(-50%);
     border-radius: 0 2px 2px 0;
     background: var(--color-accent);
+  }
+}
+/*
+ * 표 머리 줄(v2.95.4 · 공통 13절 「표」) — 위아래로 밀어도 고정 · 바탕 bg-secondary · 글 13 · 600 · secondary. `<thead>` 는 모두 이 이름(`tokens.TABLE_HEAD`)만 쓴다.
+ * 고정은 표를 감싼 상자가 세로 스크롤을 맡거나 상자가 스크롤 칸이 아닐 때 듣는다(폰 · 패드의 옆으로 미는 상자는 `docs/rules/design.md` 「공통 13절 부품」 예외).
+ */
+@utility table-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  & th {
+    background-color: var(--color-bg-secondary);
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    font-weight: 600;
+    color: var(--color-text-secondary);
   }
 }
 @utility touch-hit-gap {
@@ -486,35 +521,38 @@ body {
    * Firefox 는 `scrollbar-color`, 크로미움·사파리는 `::-webkit-scrollbar` 를 쓴다.
    * v2.92.9(테마 3-5 「스크롤」 · 공통_화면틀 6절 · 패드 · PC 모두): 굵기 8 · 모서리 4 · 손잡이 `--color-bg-elevated` · 길 투명 · PC 에서 숨기지 않음.
    * ⚠️ 크로미움은 `scrollbar-color` · `scrollbar-width` 가 있으면 `::-webkit-scrollbar`(굵기 8)를 무시한다 → 표준 속성은 그것이 없는 브라우저(Firefox)에만.
+   * 손가락 화면은 기기 기본 모양(공통 13절 · v2.95.4) — 아래는 마우스 화면에만 건다. 값 이름은 `--size-scrollbar` · `--color-scrollbar*`.
    */
-  @supports not selector(::-webkit-scrollbar) {
-    * {
-      scrollbar-color: var(--color-bg-elevated) transparent;
-      scrollbar-width: thin;
+  @media not (pointer: coarse) {
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-color: var(--color-scrollbar) transparent;
+        scrollbar-width: thin;
+      }
     }
-  }
 
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
+    ::-webkit-scrollbar {
+      width: var(--size-scrollbar);
+      height: var(--size-scrollbar);
+    }
 
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
 
-  /* 가로 · 세로 막대가 만나는 모서리 — 지정하지 않으면 흰 네모가 보인다 */
-  ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
+    /* 가로 · 세로 막대가 만나는 모서리 — 지정하지 않으면 흰 네모가 보인다 */
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
 
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-bg-elevated);
-    border-radius: 4px;
-  }
+    ::-webkit-scrollbar-thumb {
+      background: var(--color-scrollbar);
+      border-radius: 4px;
+    }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: #555555;
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--color-scrollbar-hover);
+    }
   }
 
   /**

@@ -3,7 +3,8 @@ import type { Timeframe } from '../types/toss';
 import { MAX_COMPARE_SYMBOLS } from '../types/compare';
 import { guardLeave } from './leaveGuard';
 import { readLayoutMode } from '../hooks/useLayoutMode';
-import { groupOf, NAV_GROUPS, normalizeTab, type HomePageId, type NavGroupId, type NavPageId } from '../types/nav';
+import { readLastTab, writeLastTab } from '../hooks/useLastTab';
+import { groupOf, NAV_GROUPS, normalizeTab, pageTabIds, type HomePageId, type NavGroupId, type NavPageId } from '../types/nav';
 
 /** 관심 목록 클릭 한 번의 결과 — 호출부가 안내 문구를 고른다 */
 type CompareToggleResult = 'added' | 'removed' | 'full';
@@ -120,6 +121,9 @@ interface AppState {
   clearCompareSymbols: () => void;
 }
 
+/** 화면 안 탭(`PAGE_TABS`) 중 그 화면에서 마지막에 본 탭 — 탭이 없거나 기록이 없으면 null(첫 탭) */
+const lastTabOf = (page: NavPageId) => readLastTab(`page.${page}`, pageTabIds(page));
+
 const normalize = (symbol: string) => symbol.trim().toUpperCase();
 
 /**
@@ -149,9 +153,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   nav: { group: groupOf('home'), page: 'home', sub: null },
   setPage: (page, sub) => {
     // 탭을 말하지 않고 같은 화면을 다시 부르면(사이드 메뉴 재클릭) 보던 탭을 지킨다 
-    const keep = sub === undefined && get().nav.page === page ? get().nav.sub : sub;
+    // 다른 화면에서 오면 그 화면에서 마지막에 본 탭(공통 13절 · 이 기기 — 주소에 탭이 있으면 주소가 먼저)
+    const keep = sub === undefined ? (get().nav.page === page ? get().nav.sub : lastTabOf(page)) : sub;
     const next = { group: groupOf(page), page, sub: normalizeTab(page, keep) };
-    leave(get().nav, next, () => set({ nav: next, homePending: null }));
+    leave(get().nav, next, () => {
+      set({ nav: next, homePending: null });
+      if (next.sub) writeLastTab(`page.${page}`, next.sub);
+    });
   },
   setGroup: (group) => {
     const item = NAV_GROUPS.find((g) => g.id === group);
@@ -159,7 +167,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     // 모든 대메뉴는 늘 첫 소메뉴로 간다(사용자 결정 2026-10-29)
     const landing = item?.pages[0]?.id;
     if (!landing) return;
-    const next = { group, page: landing, sub: normalizeTab(landing, null), viaGroup: true };
+    const next = { group, page: landing, sub: normalizeTab(landing, lastTabOf(landing)), viaGroup: true };
     leave(get().nav, next, () => set({ nav: next, homePending: null }));
   },
   homePage: null,

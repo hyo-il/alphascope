@@ -62,7 +62,9 @@ export const LIST_GAP = 'space-y-1';
  * 목록 **표** 의 줄 높이 — 40px. 표 줄(`tr`)에는 min-height 가 먹지 않아 `LIST_ROW` 대신 이것을 쓴다.
  * 매매 규칙 목록(버튼 28px 줄)과 종목 목록 표(계좌 ② · 백테스트 ①)가 같은 높이가 된다.
  */
-export const LIST_TABLE_ROW = 'h-10 touch:h-11';
+export const LIST_TABLE_ROW = 'h-(--size-table-row)';
+/** 표 머리 줄(공통 13절) — 위에 고정 · 바탕 · 글 13 600(`index.css` `table-head` 한 곳). 모든 `<thead>` 가 쓴다(`design:lint` 「표 머리 줄」) */
+export const TABLE_HEAD = 'table-head';
 /** 고정(sticky) 머리줄 높이 — 몸통 높이를 줄 수로 정하는 표에서 머리줄도 높이를 고정한다(13px 글자 + 위아래 8px 와 같은 36px) */
 export const TABLE_HEAD_ROW = 'h-9';
 
@@ -224,14 +226,14 @@ export const DIALOG_SWIPE_CLOSE_PX = 80;
  * 바탕 bg-secondary · 둥근 12 · 안 여백 위아래 12 / 옆 16 · 줄 사이 8 · 숫자 고정 폭 · 카드 사이 8.
  * 카드 위 이름표 글은 `text-secondary`(테마 1-1 — `text-muted` 는 bg-secondary 위 4.22 라 쓰지 않음).
  */
-export const DATA_CARD = 'rounded-xl bg-bg-secondary px-4 py-3 space-y-2 tabular-nums';
+export const DATA_CARD = 'rounded-card bg-bg-secondary px-4 py-3 space-y-2 tabular-nums';
 export const DATA_CARD_LIST = 'flex flex-col gap-2';
 /** 펼치는 카드(v2.77.0 매수 판단)의 누르는 곳 — 줄 사이 8 그대로(바깥 카드가 바탕 · 여백을 맡음) */
 export const DATA_CARD_PRESS = 'cursor-pointer space-y-2';
 /** 카드 안 2 × 2 값 칸(v2.77.0 매수 판단 — 손절가 · 목표가 / 손익비 · 비중) — 칸 사이 가로 16 · 세로 6 */
 export const DATA_CARD_GRID = 'grid grid-cols-2 gap-x-4 gap-y-1.5';
 /** 창 안 카드(v2.84.0 · 새 규칙 창 조건) — 창 바탕이 bg-secondary 라 카드 바탕은 창 안 「고급 설정」 상자와 같은 어두운 바탕(숫자 칸 bg-tertiary 가 보이게 · 나머지는 `DATA_CARD` 와 같음) */
-export const DATA_CARD_IN_DIALOG = 'rounded-xl bg-bg-primary/40 px-4 py-3 space-y-2 tabular-nums';
+export const DATA_CARD_IN_DIALOG = 'rounded-card bg-bg-primary/40 px-4 py-3 space-y-2 tabular-nums';
 
 /**
  * 손가락 화면 단추 줄 사이(v2.76.0 · 테마 6 「12 이상」) — 마우스 화면(1280 이상 포함)은 그대로.
@@ -244,10 +246,18 @@ export const TOUCH_INFO_GAP = 'touch:gap-x-6';
 export const TOUCH_FIELD_INNER = 'touch:-my-px touch:h-[calc(100%+2px)]';
 
 /**
- * 고르기 칩(v2.76.0 · `ui/Chip` — 하나를 고르는 작은 글자 단추: 초기 자금 · 거래 거르기 · 성과 기간 · 계좌 아래 탭).
- * 크기는 쓰던 모양 그대로(1280 이상 그대로) — xs 22 · sm · md 26 · tab(px 10). 손가락 화면 누르는 칸 44 는 `TOUCH_HIT`.
+ * 공통 13절 부품 크기(v2.95.4 · 테마 「공통 13절」 · 값은 `index.css` 한 곳) — 부품만 쓴다.
+ * - `TAB_H` 탭 40 · `TAB_GAP` 탭 사이 20 / `CHIP_SHAPE` 누르는 칩 32 · 좌우 12 · 글 14 · 모서리 16(손가락 누르는 칸 44 는 `TOUCH_HIT`)
+ * - `CHIP_REMOVE` 지우기 칩의 × 자리 24 · `SEARCH_CLEAR` 검색 칸 지우기 24(× 14)
+ * - `CARD` 카드 바탕 · 모서리 · 안 여백 / `CARD_PRESS` 누르는 카드의 올림 · 누름 바탕
  */
-export const CHIP_SIZE = { xs: 'px-2 py-0.5 text-caption', sm: 'px-2 py-1 text-caption', md: 'px-2 py-1 text-xs', tab: 'px-2.5 py-1 text-xs', /** 폰 차트 주기 칩 32(테마 5-2) */ lg: `${BUTTON_H.md} shrink-0 whitespace-nowrap px-3 text-xs` } as const;
+export const TAB_H = 'h-(--size-tab)';
+export const TAB_GAP = 'gap-(--space-tab-gap)';
+export const CHIP_SHAPE = 'h-(--size-chip) shrink-0 whitespace-nowrap rounded-chip text-xs';
+export const CHIP_REMOVE = 'size-6';
+export const SEARCH_CLEAR = 'size-6';
+export const CARD = 'rounded-card bg-bg-secondary p-(--space-card)';
+export const CARD_PRESS = 'cursor-pointer transition-colors hover:bg-bg-tertiary active:bg-bg-elevated';
 /** 손가락 화면에서 위 탭 줄 바로 밑에 붙은 단추 줄의 위아래 안 여백(누르는 칸이 위 탭과 겹치지 않게) */
 export const TOUCH_BAR_PAD = 'touch:py-3';
 /** 손가락 화면 표 줄 44(v2.76.0) — 높이를 `LIST_TABLE_ROW` 로 정하지 않은 표에서 줄 안 단추(종목 이름)의 누르는 칸 44 가 위아래 줄끼리 겹치지 않게 · 마우스 화면 그대로 */

@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Skeleton } from '../common/SkeletonLoader';
-import { DATA_CARD, DATA_CARD_LIST, DATA_CARD_PRESS } from './tokens';
+import { CARD_PRESS, DATA_CARD, DATA_CARD_LIST, DATA_CARD_PRESS } from './tokens';
 
 /**
  * 폰 카드(v2.76.0 · 테마 4-1) — **폰 모양에서만** 표 대신 그리는 카드 한 장. 모양은 `tokens.DATA_CARD` 한 곳.
@@ -33,7 +33,7 @@ export default function DataCard({
   const press = { role: 'button', tabIndex: 0, 'aria-label': label, 'aria-expanded': expanded, onClick: onOpen, onKeyDown: onKey } as const;
   if (after === undefined)
     return (
-      <div {...press} data-card className={`${DATA_CARD} cursor-pointer`}>
+      <div {...press} data-card className={`${DATA_CARD} ${CARD_PRESS}`}>
         {children}
       </div>
     );
