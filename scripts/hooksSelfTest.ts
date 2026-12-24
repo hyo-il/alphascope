@@ -359,12 +359,13 @@ check('[B-훅] 가짜 저장소 · 임시 파일 남지 않음', !fs.existsSync(
   if (!mine || !fs.existsSync(settings)) console.log(`SKIP  [B-훅] 관리 루트 설정이 보이지 않는 자리(scratch worktree) — 본 저장소에서 잰다`);
   else {
     type H = { matcher?: string; hooks?: { type: string; command: string; timeout?: number }[] };
-    const cfg = JSON.parse(fs.readFileSync(settings, 'utf8')) as { permissions?: { deny?: string[] }; hooks?: { PreToolUse?: H[]; Stop?: H[] } };
+    const cfg = JSON.parse(fs.readFileSync(settings, 'utf8')) as { permissions?: { deny?: string[]; allow?: string[] }; hooks?: { PreToolUse?: H[]; Stop?: H[] } };
     const deny = ['Read(**/.env)', 'Read(**/.env.*)', 'Read(**/.dev.vars)', 'Read(**/secrets/**)'];
-    // v2.92.8 지침 점검 — 푸시 · 사용자 설정 두 파일 고치기(공통관리 알림 2026-12-11-2 · `Write(…)` 꼴은 넣지 않음)
-    const added = ['Bash(git push)', 'Bash(git push:*)', 'Edit(~/.claude/settings.json)', 'Edit(~/.cursor/hooks.json)'];
+    // v2.92.8 지침 점검 — 사용자 설정 두 파일 고치기 금지(`Write(…)` 꼴은 넣지 않음) · 푸시 · 배포는 허용(알림 2026-12-24-1 — Claude Code 가 함)
+    const added = ['Edit(~/.claude/settings.json)', 'Edit(~/.cursor/hooks.json)'];
+    const allow = ['Bash(git push)', 'Bash(git push:*)', 'Bash(./deploy.sh)', 'Bash(./deploy.sh:*)', 'Bash(npm run deploy)', 'Bash(npm run deploy:*)'];
     check('[B-훅①] permissions.deny — 비밀값 읽기 금지 4줄', deny.every((d) => cfg.permissions?.deny?.includes(d)), JSON.stringify(cfg.permissions ?? null));
-    check('[B-훅①] permissions.deny 는 8줄 그대로(옛 4 + 푸시 2 · 사용자 설정 2 — Bash 줄은 git push 둘뿐이라 scp 를 막지 않음 · Write 꼴 없음)', cfg.permissions?.deny?.length === 8 && added.every((d) => cfg.permissions?.deny?.includes(d)) && cfg.permissions.deny.filter((d) => /^Bash\(/.test(d)).every((d) => /^Bash\(git push/.test(d)) && !cfg.permissions.deny.some((d) => /^Write\(/.test(d)), JSON.stringify(cfg.permissions ?? null));
+    check('[B-훅①] permissions.deny 는 6줄 그대로(비밀값 4 + 사용자 설정 2 · Bash · Write 꼴 없음) · allow 는 푸시 · 배포 6줄뿐', cfg.permissions?.deny?.length === 6 && added.every((d) => cfg.permissions?.deny?.includes(d)) && !cfg.permissions.deny.some((d) => /^(?:Bash|Write)\(/.test(d)) && JSON.stringify([...(cfg.permissions.allow ?? [])].sort()) === JSON.stringify([...allow].sort()), JSON.stringify(cfg.permissions ?? null));
     const pre = cfg.hooks?.PreToolUse ?? [];
     check('[B-훅②] PreToolUse(Bash|Edit|Write|MultiEdit) 가 bashGuard.sh 하나를 부름(훅을 늘리지 않음)', pre.length === 1 && pre[0].matcher === 'Bash|Edit|Write|MultiEdit' && pre[0].hooks?.length === 1 && pre[0].hooks[0].command.includes('scripts/hooks/bashGuard.sh'), JSON.stringify(pre));
     const st = cfg.hooks?.Stop ?? [];
