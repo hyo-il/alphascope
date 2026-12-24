@@ -4,6 +4,7 @@ import IconButton from './IconButton';
 /**
  * 「목록에서 삭제」 × 버튼 (공통 동작 규칙) — **데이터는 남고 목록에서만 빠지는** 삭제.
  * 늘 보이고(hover 전용 금지), 확인 창을 띄우지 않는다. 툴팁에 무엇이 남는지 적는다(`keeps`, 예: "관심 목록은 그대로").
+ * 다시 담을 수 있어 위험 동작이 아니다 — 회색 그대로(공통 12절).
  * 되돌릴 수 없는 삭제(저장한 것)는 이 버튼이 아니라 휴지통(`common/TrashIcon`) + `modal.confirm` 이다.
  */
 export default function ListRemoveButton({

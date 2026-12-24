@@ -391,7 +391,7 @@ export default function ManualAnalysis({
               <span className="flex items-center gap-2 text-text-muted">
                 {prompt.length.toLocaleString('ko-KR')}자
                 {edited !== null && (
-                  <Button variant="secondary" size="sm"
+                  <Button variant="danger" size="sm"
                     onClick={resetPrompt}>
                     초기화
                   </Button>

@@ -57,7 +57,7 @@ export default function ModalHost() {
               {request.cancelText ?? '취소'}
             </Button>
           )}
-          {/* 확인 버튼 하나만 색을 준다 — 지우기 · 로그아웃 같은 위험은 빨강(`danger` — 앱에서 빨간 바탕 단추는 여기 하나), 그 밖은 파랑 (공용 Button) */}
+          {/* 확인 버튼 하나만 색을 준다 — 되돌릴 수 없는 삭제 · 초기화는 위험 주황(`danger`), 그 밖(로그아웃 · 주문 취소 등)은 파랑 (공용 Button) */}
           <Button busy={busy} variant={request.danger ? 'danger' : 'primary'} onClick={() => void accept()} disabled={busy} autoFocus={!request.focusCancel}>
             {busy ? '처리 중…' : (request.confirmText ?? '확인')}
           </Button>

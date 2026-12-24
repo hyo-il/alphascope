@@ -120,7 +120,7 @@ export default function CompareAIPrompt({ summaries, loading }: Props) {
         >
           Claude 열기 <ExternalLink {...ICON_SM} />
         </a>
-        <Button variant="secondary" size="md"
+        <Button variant="danger" size="md"
           onClick={resetPrompt}
           disabled={edited == null}>
           프롬프트 초기화

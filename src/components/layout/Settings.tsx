@@ -308,7 +308,6 @@ function AuthSection() {
       title: `${s.device} 로그아웃`,
       message: s.current ? '이 기기의 로그인을 끊습니다.\n지금 보고 있는 이 창이라 로그인 화면으로 돌아갑니다.' : '이 기기의 로그인을 끊습니다.',
       confirmText: '로그아웃',
-      danger: true,
       onConfirm: async () => {
         setRemoving(s.id);
         try {
@@ -339,7 +338,6 @@ function AuthSection() {
       message:
         '지금 로그인된 모든 기기의 세션을 끊습니다.\n이 창도 로그인 화면으로 돌아갑니다.',
       confirmText: '로그아웃',
-      danger: true,
       onConfirm: async () => {
         setBusy(true);
         try {

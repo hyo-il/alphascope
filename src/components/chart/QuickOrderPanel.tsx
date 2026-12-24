@@ -301,7 +301,6 @@ export default function QuickOrderPanel({
       title: `${symbol} 미체결 주문 취소`,
       message: `${symbol} 의 대기 중인 지정가 주문 ${pending.length}건을 취소합니다. 다른 종목의 주문은 그대로 남습니다.`,
       confirmText: `${symbol} 주문 취소`,
-      danger: true,
       onConfirm: async () => {
         await Promise.allSettled(pending.map((o) => cancelPaperOrder(o.id)));
         toast.success(`${symbol} 주문 ${pending.length}건을 취소했습니다.`);

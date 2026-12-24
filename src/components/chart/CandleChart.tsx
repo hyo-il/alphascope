@@ -16,6 +16,7 @@ import {
   type IChartApi,
   type ISeriesApi,
 } from 'lightweight-charts';
+import { DANGER_TEXT_COLOR } from '../ui/tokens';
 import type { Candle, Price } from '../../types/toss';
 import type { IndicatorSeries, IndicatorToggles } from '../../types/chart';
 import ChartInfoBar, { lastAsHover, type HoverInfo, type VisibleExtent } from './ChartInfoBar';
@@ -909,7 +910,8 @@ const CandleChart = forwardRef<CandleChartHandle, Props>(function CandleChart(
               setSelectedAnchor(null);
             }}
             data-tip="이 드로잉 삭제 (Delete)"
-            className="absolute z-20 flex items-center gap-1 rounded-full bg-bg-elevated px-2.5 py-1 text-caption font-semibold text-text-primary shadow-lg transition-transform hover:scale-105"
+            data-tone="danger"
+            className={`absolute z-20 flex items-center gap-1 rounded-full bg-bg-elevated px-2.5 py-1 text-caption font-semibold ${DANGER_TEXT_COLOR} shadow-lg transition-transform hover:scale-105`}
             style={{ left: selectedAnchor.x, top: selectedAnchor.y }}
           >
             삭제
@@ -933,7 +935,8 @@ const CandleChart = forwardRef<CandleChartHandle, Props>(function CandleChart(
                 setMenu(null);
                 setSelectedAnchor(null);
               }}
-              className="block w-full px-3 py-1.5 text-left text-xs text-text-secondary transition-colors hover:bg-bg-tertiary hover:text-text-primary"
+              data-tone="danger"
+              className={`block w-full px-3 py-1.5 text-left text-xs transition-colors ${DANGER_TEXT_COLOR}`}
             >
               삭제
             </button>
@@ -941,7 +944,8 @@ const CandleChart = forwardRef<CandleChartHandle, Props>(function CandleChart(
               type="button"
               role="menuitem"
               onClick={clearAllDrawings}
-              className="block w-full px-3 py-1.5 text-left text-xs text-text-secondary transition-colors hover:bg-bg-tertiary hover:text-text-primary"
+              data-tone="danger"
+              className={`block w-full px-3 py-1.5 text-left text-xs transition-colors ${DANGER_TEXT_COLOR}`}
             >
               모두 삭제
             </button>

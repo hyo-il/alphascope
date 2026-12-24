@@ -293,17 +293,17 @@ export default function AnalysisTimeline({
       {items.length > 0 && source === 'all' && (
         // 손가락 화면 — 위 줄 [새로고침] 글자 단추와 누르는 칸 44 가 겹치지 않게 위 12 더
         <div className="flex flex-wrap items-center justify-end gap-2 touch:pt-3">
-          {/* 화면 안의 삭제 = 빨간 글자 버튼, 줄 오른쪽 끝 · 0개면 감춘다 */}
-          <Button variant="ghost" size="sm" onClick={() => removeMany('all')}>
+          {/* 화면 안의 삭제 = 주황 글자 버튼(위험 동작), 줄 오른쪽 끝 · 0개면 감춘다 */}
+          <Button variant="danger-text" size="sm" onClick={() => removeMany('all')}>
             모두 삭제 ({items.length})
           </Button>
           {claude.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => removeMany('claude')}>
+            <Button variant="danger-text" size="sm" onClick={() => removeMany('claude')}>
               Claude만 삭제 ({claude.length})
             </Button>
           )}
           {gemini.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => removeMany('gemini')}>
+            <Button variant="danger-text" size="sm" onClick={() => removeMany('gemini')}>
               Gemini만 삭제 ({gemini.length})
             </Button>
           )}

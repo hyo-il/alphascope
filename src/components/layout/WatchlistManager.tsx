@@ -1,5 +1,5 @@
 import Input from '../ui/Input';
-import { PHONE_CHIP_GAP, PHONE_CHIP_ROW_H, ROW_BUTTON_H } from '../ui/tokens';
+import { DANGER_BUTTON_COLOR, PHONE_CHIP_GAP, PHONE_CHIP_ROW_H, ROW_BUTTON_H } from '../ui/tokens';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import Chip from '../ui/Chip';
@@ -225,6 +225,7 @@ export default function WatchlistManager({
     <>
       <IconButton icon={Pencil} label="이름 바꾸기" onClick={() => startRename(f)} className={className} />
       <IconButton
+        danger
         icon={Trash2}
         label="폴더 삭제 (종목은 폴더 밖으로)"
         aria-label={`${f.name} 폴더 삭제`}
@@ -486,7 +487,7 @@ export default function WatchlistManager({
 
               {phone ? (
                 <>
-                  <Button icon={Trash2} onClick={confirmDeleteSymbols} disabled={checked.length === 0}>
+                  <Button variant="danger" icon={Trash2} onClick={confirmDeleteSymbols} disabled={checked.length === 0}>
                     삭제
                   </Button>
                   {/* 둘째 줄 — 늘 두 줄이라 정렬 이름 길이가 바뀌어도 단추가 줄을 옮기지 않는다 */}
@@ -505,7 +506,8 @@ export default function WatchlistManager({
                     type="button"
                     onClick={confirmDeleteSymbols}
                     disabled={checked.length === 0}
-                    className={`${ACTION} inline-flex items-center gap-1 hover:text-text-primary`}
+                    data-tone="danger"
+                    className={`${ACTION_SHAPE} ${DANGER_BUTTON_COLOR} inline-flex items-center gap-1 font-semibold`}
                   >
                     <TrashIcon className="h-3.5 w-3.5" />
                     삭제
@@ -652,5 +654,6 @@ export default function WatchlistManager({
   );
 }
 
-const ACTION =
-  'shrink-0 rounded bg-bg-tertiary px-2 py-1 text-xs text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-blocked disabled:hover:bg-bg-tertiary disabled:hover:text-text-secondary';
+/** 큰 화면 도구 줄 단추 모양(색 빼고) — 보통 단추 `ACTION` 과 위험 단추 [삭제] 가 함께 쓴다 */
+const ACTION_SHAPE = 'shrink-0 rounded px-2 py-1 text-xs transition-colors disabled:opacity-blocked';
+const ACTION = `${ACTION_SHAPE} bg-bg-tertiary text-text-secondary hover:bg-bg-elevated hover:text-text-primary disabled:hover:bg-bg-tertiary disabled:hover:text-text-secondary`;

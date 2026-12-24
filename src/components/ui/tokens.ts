@@ -147,6 +147,16 @@ export const ORDER_INDENT = 'pl-[2.375rem]';
  */
 export const PRIMARY_BUTTON_COLOR = 'bg-accent-button text-white hover:bg-accent-button-hover active:bg-accent-button-hover';
 /**
+ * 위험 동작 색(공통 12절 · AlphaScope 는 주황 — 빨강은 하락 · 매도 · 틀린 칸에만) — 되돌릴 수 없는 삭제 · 모두 삭제 · 기록 삭제 · 초기화. 정의는 여기 한 곳.
+ * - `DANGER_BUTTON_COLOR` 바탕 단추 — 확인 창 · 팝업 단추 줄 · 화면에 하나뿐인 위험 단추(`Button` danger · 굵기 600)
+ * - `DANGER_TEXT_COLOR` 글 단추 · 메뉴 항목 — 줄마다 있거나 한 화면에 여럿(`Button` danger-text · `RemoveAllButton`). 아이콘은 글 색을 따른다
+ * - `DANGER_ICON_COLOR` 아이콘만 있는 단추(`IconButton` danger)
+ * 화면 코드는 부품 옵션을 쓰고, 공용 단추로 못 바꾸는 자리(메뉴 항목 · 크기가 다른 단추)만 이 이름을 쓴다(`design:lint` 「위험 동작 색」).
+ */
+export const DANGER_BUTTON_COLOR = 'bg-danger text-on-danger hover:brightness-110';
+export const DANGER_TEXT_COLOR = 'text-danger hover:bg-bg-tertiary';
+export const DANGER_ICON_COLOR = 'text-danger hover:bg-danger-soft';
+/**
  * 매수 · 매도 색 — 「매수 = 초록(bullish) · 매도 = 빨강(bearish)」(미국 증권 기준 · 테마 9-1 R3) 정의는 여기 한 곳.
  * 빠른주문 지정가 · 시장가 · `Button` 의 `buy` · `sell` 이 함께 쓴다. 색 바탕 위 글은 `bg-primary`(흰 글은 대비 4.5 미달).
  * 꺼진 버튼은 각 버튼의 `disabled:opacity-blocked` 으로만 옅어진다. 딱지(거래 내역 등)는 `ORDER_BUY_BADGE` · `ORDER_SELL_BADGE` + 글자 「매수」 「매도」.

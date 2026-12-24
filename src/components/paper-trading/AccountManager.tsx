@@ -131,12 +131,12 @@ export default function AccountManager({
                 </Button>
               </>
             )}
-            <Button variant="secondary" size="sm"
+            <Button variant="danger-text" size="sm"
               onClick={confirmReset}>
               초기화
             </Button>
-            {/* 화면 안의 삭제 = 빨간 글자(기준표 「버튼」) */}
-            <Button variant="ghost" size="sm"
+            {/* 되돌릴 수 없는 것 둘(초기화 · 삭제) = 주황 글자(위험 동작 — 여럿이라 바탕 없음) */}
+            <Button variant="danger-text" size="sm"
               onClick={confirmDelete}>
               <TrashIcon className="h-3.5 w-3.5" />
               삭제
