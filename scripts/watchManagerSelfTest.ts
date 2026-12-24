@@ -215,7 +215,7 @@ async function actions(engine: string, browser: Browser) {
   await field.fill('AMD');
   await dlg.locator('[data-search-submit]').scrollIntoViewIfNeeded();
   await dlg.getByRole('button', { name: /TSLA — / }).waitFor();
-  await page.keyboard.press('Escape'); // 목록을 닫으면 적은 티커 그대로 — 지금 동작
+  await dlg.locator('h2').first().tap(); // 바깥을 누르면 목록만 닫힌다 — 적은 티커 그대로(Esc 는 글을 지움 — 공통 13절)
   await tap(dlg.locator('[data-search-submit]'));
   await saved('종목 추가(아래 줄 단추 — 적은 티커 그대로)', () => of('w-semi') === 'GOOGL,TSLA,AMD');
   await tap(button('취소'));

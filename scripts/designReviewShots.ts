@@ -150,7 +150,7 @@ const toDetail = async (page: Page) => {
 };
 const tabTo = (label: string) => async (page: Page) => {
   await toDetail(page);
-  await page.getByRole('button', { name: label, exact: true }).first().click({ timeout: 4000 });
+  await page.getByRole('tab', { name: label, exact: true }).first().click({ timeout: 4000 });
   await settle(page, 1200);
 };
 const viewAs = (label: '카드' | '목록') => async (page: Page) => {

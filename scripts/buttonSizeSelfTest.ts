@@ -74,7 +74,7 @@ const WANT: Record<string, { desk: number; phone: number }> = {
     const hit = (line: number) => new RegExp(`Fake\\.tsx:${line} {2}\\[단추 높이 숫자\\]`).test(out);
     check('[v2.94.0-2] design:lint — 단추 · 입력 칸 태그의 높이 숫자 3줄 실패 · 단추가 아닌 div 높이는 통과', r.status === 1 && hit(5) && hit(6) && hit(7) && !hit(4), out.slice(-600));
     // v2.94.1 — 목록 줄 · 칩 · 카드(여백으로 높이를 정한 맨 <button>)는 단추 여섯 밖 — 「단추 높이 숫자」 로 세지 않음(사용자 결정 2026-12-16)
-    check('[v2.94.1-3] design:lint — 목록 줄 · 칩 · 카드(여백 py · p 로 높이) 맨 <button> 은 단추 높이 숫자로 세지 않음', !hit(8) && !hit(9) && !hit(10) && !/Fake\.tsx:(8|9|10) /.test(out), out.slice(-600));
+    check('[v2.94.1-3] design:lint — 목록 줄 · 칩 · 카드(여백 py · p 로 높이) 맨 <button> 은 단추 높이 숫자로 세지 않음', !hit(8) && !hit(9) && !hit(10) && !/Fake\.tsx:(8|10) /.test(out), out.slice(-600));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

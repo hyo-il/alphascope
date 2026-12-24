@@ -248,6 +248,7 @@ try {
       };
       for (const sh of [...document.styleSheets]) visit(sh.cssRules);
       const find = (sel: string) => rules.find((r) => r.selectorText === sel)?.style;
+      const size = (v?: string) => v?.replace(/var\((--[\w-]+)\)/, (_, n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim());
       const elevated = getComputedStyle(document.documentElement).getPropertyValue('--color-bg-elevated').trim();
       // 손잡이 색을 실제로 풀어 본다(변수 → 값)
       const probe = document.createElement('div');
@@ -258,8 +259,9 @@ try {
       const want = getComputedStyle(probe).backgroundColor;
       probe.remove();
       return {
-        width: find('::-webkit-scrollbar')?.width,
-        height: find('::-webkit-scrollbar')?.height,
+        // 이름(--size-scrollbar)으로 적힌 값을 푼다(v2.95.4)
+        width: size(find('::-webkit-scrollbar')?.width),
+        height: size(find('::-webkit-scrollbar')?.height),
         radius: find('::-webkit-scrollbar-thumb')?.borderRadius,
         // 묶음 글자(background)는 크롬 판마다 「transparent」 · 「none」 으로 달라 바탕색 한 칸을 본다(v2.93.0 — 크롬 159 에서 「none」)
         track: find('::-webkit-scrollbar-track')?.getPropertyValue('background-color'),

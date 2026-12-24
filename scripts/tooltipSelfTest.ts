@@ -341,11 +341,12 @@ check(
     // 166차: 패드 빠른 주문 네 단추 쪽 가격 칸(NumberField title)을 지워 112 → 111 — 문서 그 줄은 「지움(166차)」
     // v2.92.0: 실험실 화면 둘 · 한 종목 검색 틀 · 진단 급등 카드 · 절을 지워 111 → 105(PageHeader 1 · EmptyState 3 · Card 1 · Section 1) — 문서 그 줄은 「지움(v2.92.0)」
     // v2.93.0: 화면 하나(부품 제목 21곳)와 공용 종목 고르기 창의 그 화면 전용 창(Dialog title 1)을 지워 105 → 83 — 문서 그 줄은 「지움(v2.93.0)」
+    // v2.95.4: 딱지(Badge)의 툴팁을 title 이 아니라 data-tip 으로 받아 83 → 81 — 문서 그 줄은 「지움(v2.95.4)」
     const key = (f: string, t: string, v: string) => `${f}|${t}|${v.replace(/\s+/g, ' ').slice(0, 60)}`;
     const want = keep.map((r) => key(r.file, r.tag, r.value.replace(/…$/, ''))).sort();
     const have = attrs.map((a) => key(a.file, a.tag, a.value)).sort();
     const sameKeep = want.length === have.length && want.every((w, i) => have[i].startsWith(w.slice(0, w.length)));
-    check(`[128-7] [129-1] 남은 title= ${grepCount}곳 = 툴팁 아닌 부품 속성 ${attrs.length}곳 = 문서 「바꾸지 않음」 ${keep.length}줄(83 · 파일 · 요소 · 값 같음)`, grepCount === attrs.length && keep.length === 83 && attrs.length === 83 && sameKeep, `${grepCount} · ${attrs.length} · ${keep.length} · 다른 첫 줄 ${want.find((w, i) => !have[i]?.startsWith(w)) ?? ''}`);
+    check(`[128-7] [129-1] 남은 title= ${grepCount}곳 = 툴팁 아닌 부품 속성 ${attrs.length}곳 = 문서 「바꾸지 않음」 ${keep.length}줄(81 · 파일 · 요소 · 값 같음)`, grepCount === attrs.length && keep.length === 81 && attrs.length === 81 && sameKeep, `${grepCount} · ${attrs.length} · ${keep.length} · 다른 첫 줄 ${want.find((w, i) => !have[i]?.startsWith(w)) ?? ''}`);
     // 바꾼 91곳 — 파일 안에 문서가 정한 속성(data-tip · data-tip-clip)과 그 값이 있다.
     // 줄 번호로 찾지 않는다(130차 — 줄이 밀리면 시험이 틀린 곳을 본다). 값으로 찾는다(공백 무시 · 문서의 「…」 앞까지).
     // 130차: 「아이콘 버튼」 줄은 공용 IconButton 으로 바뀌면 그 값이 `label` 로 간다(IconButton 이 data-tip = label).
@@ -376,7 +377,8 @@ check(
     // v2.93.0: 화면 하나와 공용 부품의 그 화면 전용 옵션을 지워 78 → 75 · 긴 이름 14 → 11(문서 그 줄은 「지움(v2.93.0)」)
     const kinds = { 설명: moved.filter((r) => r.kind === '설명').length, 긴이름: moved.filter((r) => r.kind === '긴 이름 전체 보기').length, 아이콘: moved.filter((r) => r.kind === '아이콘 버튼').length };
     // v2.93.1: 끌기 손잡이 아이콘(공통 6절 — 아이콘 없이 잡는 손)과 그 설명 4곳을 지워 75 → 71(설명 40 → 36) — 문서 그 줄은 「지움(v2.93.1)」
-    check(`[129-1] 바꾼 ${moved.length}곳(설명 ${kinds.설명} · 긴 이름 ${kinds.긴이름} → data-tip-clip · 아이콘 버튼 ${kinds.아이콘}) 모두 파일에 문서가 정한 속성 · 값(줄 번호 아닌 값으로 찾음)`, moved.length === 71 && kinds.설명 === 36 && kinds.긴이름 === 11 && kinds.아이콘 === 24 && missing.length === 0, missing.join(', '));
+    // v2.95.4: 딱지 부품 안의 값(title) · 관심 판 탭(공용 Tabs 의 title 목록으로 옮김) 2곳을 빼 71 → 69(설명 36 → 34) — 문서 그 줄은 「지움(v2.95.4)」
+    check(`[129-1] 바꾼 ${moved.length}곳(설명 ${kinds.설명} · 긴 이름 ${kinds.긴이름} → data-tip-clip · 아이콘 버튼 ${kinds.아이콘}) 모두 파일에 문서가 정한 속성 · 값(줄 번호 아닌 값으로 찾음)`, moved.length === 69 && kinds.설명 === 34 && kinds.긴이름 === 11 && kinds.아이콘 === 24 && missing.length === 0, missing.join(', '));
     // 글자 없는 아이콘 버튼 24곳 — 화면 읽기 이름이 있다(공용 IconButton = label 필수 · 맨 button 은 aria-label 또는 안에 보이는 글자)
     const noName: string[] = [];
     const withText: string[] = [];

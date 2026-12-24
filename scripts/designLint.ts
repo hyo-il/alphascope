@@ -32,12 +32,14 @@
  *  16. 화면 글 안의 설정 이름 `*_ENABLED`(v2.81.0 · 테마 9-1 R4) — 주석 밖에 있으면 실패. 꺼진 기능 안내는 `ui/FeatureOff`.
  *  17. 간격 숫자 직접 쓰기(v2.95.0 · 공통 0절 「칸 가장자리 줄 맞춤」) — 화면 코드의 `p-[13px]` · `gap-[…]` · `mt-[…]` 등. 간격은 정한 이름(`p-3` · `gap-2` …)으로,
  *      안전 영역 · 키보드 여백은 `var(--safe-*)` · `var(--keyboard-*)` 로. 공용 부품(`ui/`)이 자기 칸을 맞추는 값은 대상 밖.
+ *  18. 공통 13절 부품(v2.95.4) — 탭 · 딱지 · 칩 · 표 머리 줄 · 표 숫자 오른쪽 · 검색 칸 · 스크롤 막대를 화면마다 따로 그리면 실패. 규칙 · 뺀 곳은 `scripts/lib/parts13.ts`.
  * 끝나면 어긴 곳 수를 출력하고, 하나라도 있으면 exit 1.
  * 시험용: `DESIGN_LINT_EXTRA=<파일,…>` 를 주면 그 파일도 검사한다(`tooltip:test` · `toolbutton:test` 의 가짜 파일 — 커밋하지 않는다).
  *   `DESIGN_LINT_SCRIPTS_EXTRA=<파일,…>` = 9 번 검사에 더할 가짜 시험 파일.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { parts13Hits } from './lib/parts13';
 import { appProgram, controlHeightHits, dangerToneHits, iconButtonSizeHits, titleAttrs } from './lib/tooltipTitles';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -217,6 +219,12 @@ for (const file of FILES) {
     if (/<table\b/.test(line) && !ignored && parentTag(lines, i) !== 'ScrollTable')
       hits.push({ file: rel, line: i + 1, id: '미는 표 아님', text: line.trim().slice(0, 140), why: '<table> 은 ui/ScrollTable 바로 안에 둔다(폰 · 패드에서 표만 옆으로 밀림) — 배치용 표면 그 줄 위에 design-lint-ignore: <이유>' });
   });
+}
+
+// 18 — 공통 13절 부품
+for (const file of FILES) {
+  const rel = path.relative(ROOT, file);
+  for (const h of parts13Hits(rel, fs.readFileSync(file, 'utf8'))) hits.push({ file: rel, ...h });
 }
 
 // 9 — 시험 · 점검이 툴팁 글로 찾음

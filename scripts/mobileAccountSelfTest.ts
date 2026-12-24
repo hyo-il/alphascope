@@ -77,7 +77,7 @@ async function open(browser: Browser, size: { width: number; height: number }, h
   return { page, ctx, errors };
 }
 
-const tapName = async (page: Page, name: string | RegExp, role: 'button' | 'radio' = 'button') => {
+const tapName = async (page: Page, name: string | RegExp, role: 'button' | 'radio' | 'tab' = 'button') => {
   await guard.step(`누르기 ${String(name)}`, () => page.getByRole(role, { name }).first().click({ timeout: 5000 }));
   await settle(page, 900);
 };
@@ -408,14 +408,14 @@ try {
       await openAccount(page);
       const back = await page.getByRole('button', { name: '← 계좌 모아보기' }).evaluate((e) => {
         const b = e.getBoundingClientRect();
-        const tabs = [...document.querySelectorAll('[role="tab"]')].map((t) => t.getBoundingClientRect());
+        const tabs = [...document.querySelector('[role="tablist"]')!.querySelectorAll('[role="tab"]')].map((t) => t.getBoundingClientRect());
         const tabBottom = Math.max(...tabs.map((t) => t.top + t.height / 2 + Math.max(t.height, 44) / 2));
         return { gap: b.top + b.height / 2 - 22 - tabBottom };
       });
       check(`[149-8] 148줄 — ${S} [← 계좌 모아보기] 누르는 칸이 위 탭(모의투자 · 실제 계좌)과 겹치지 않음`, back.gap >= -2, JSON.stringify(back));
       await touch(page, BODY, '계좌를 연 화면(보유 종목)', '[144 · 147줄]');
-      const tabsOk = await page.locator('button[aria-pressed]').filter({ hasText: /^(보유 종목|거래내역|성과분석|AI 검증 기록)$/ }).count();
-      check(`[149-8] 144줄 — ${S} 아래 탭 4개가 공용 고르기 칩(ui/Chip)`, tabsOk === 4, String(tabsOk));
+      const tabsOk = await page.getByRole('tab').filter({ hasText: /^(보유 종목|거래내역|성과분석|AI 검증 기록)$/ }).count();
+      check(`[149-8] 144줄 — ${S} 아래 탭 4개가 공용 탭(ui/Tabs)`, tabsOk === 4, String(tabsOk));
       if (!phone) {
         const link = await page.locator('table tbody tr td:first-child button').first().evaluate((e) => parseFloat(getComputedStyle(e, '::after').height) || 0);
         check(`[149-8] 147줄 — ${S} 보유 표 종목 이름 단추 누르는 칸 44`, link >= 44, String(link));
@@ -432,7 +432,7 @@ try {
       }
       await touch(page, BODY, '최근 판단 펼침', '[149줄]');
       for (const [tab, row] of [['거래내역', '145'], ['성과분석', '146'], ['AI 검증 기록', '']] as const) {
-        await tapName(page, tab);
+        await tapName(page, tab, 'tab');
         await touch(page, BODY, `계좌를 연 화면(${tab})`, row ? `[${row}${tab === '거래내역' ? ' · 147' : ''}줄]` : '');
       }
       await ctx.close();

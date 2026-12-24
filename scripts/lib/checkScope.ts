@@ -403,6 +403,7 @@ const QUICK_ALWAYS: Record<string, string> = {
 /** 소스 폴더를 훑는 시험 — 그 폴더(앞 글자) 아래 파일이 바뀌면 고른다 */
 const SCAN_DIRS: Record<string, { dirs: string[]; why: string }> = {
   'zerotone:test': { dirs: ['src/'], why: '화면 소스 전체(보합 색)' },
+  'parts13:test': { dirs: ['src/components/'], why: '화면 부품 전체(공통 13절 뺀 곳 목록)' },
   'tooltip:test': { dirs: ['src/'], why: '화면 소스 전체(툴팁 규칙)' },
   'buttonsize:test': { dirs: ['src/'], why: '화면 소스 전체(옛 단추 높이 이름 0)' },
   'fieldreveal:test': { dirs: ['src/components/'], why: '화면 부품 전체(빨간 표시 규칙)' },

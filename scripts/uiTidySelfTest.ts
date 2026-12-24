@@ -207,11 +207,11 @@ try {
       const tabs = ['관심', '최근', '계좌'] as const;
       const gear = panel.getByRole('button', { name: '관심 목록 관리 (폴더·순서)', exact: true });
       await gear.waitFor({ timeout: 10_000 });
-      const xs = async () => Promise.all(tabs.map(async (t) => Math.round(((await panel.getByRole('button', { name: t, exact: true }).boundingBox())!.x) * 100) / 100));
+      const xs = async () => Promise.all(tabs.map(async (t) => Math.round(((await panel.getByRole('tab', { name: t, exact: true }).boundingBox())!.x) * 100) / 100));
       const seen: Record<string, number[]> = {};
       const slot: Record<string, unknown> = {};
       for (const t of tabs) {
-        await panel.getByRole('button', { name: t, exact: true }).click();
+        await panel.getByRole('tab', { name: t, exact: true }).click();
         await page.waitForTimeout(150);
         seen[t] = await xs();
         slot[t] = await panel.evaluate((p) => {
@@ -221,11 +221,11 @@ try {
       }
       const same = tabs.every((t) => JSON.stringify(seen[t]) === JSON.stringify(seen['관심']));
       check(`[131-1] ${size.width}px — 관심 · 최근 · 계좌 탭 x 위치 세 탭에서 같음(${seen['관심'].join(' · ')})`, same, JSON.stringify(seen));
-      await panel.getByRole('button', { name: '계좌', exact: true }).click();
+      await panel.getByRole('tab', { name: '계좌', exact: true }).click();
       await page.waitForTimeout(100);
       const s = slot['계좌'] as { w: number; hidden: string | null; kids: number; focusable: boolean } | null;
       check(`[131-1] ${size.width}px — 「계좌」 탭에서 톱니 누를 수 없음(버튼 0 · 빈 자리 32px · aria-hidden · 초점 없음)`, (await gear.count()) === 0 && !!s && s.w === 32 && s.hidden === 'true' && s.kids === 0 && !s.focusable, JSON.stringify(s));
-      await panel.getByRole('button', { name: '관심', exact: true }).click();
+      await panel.getByRole('tab', { name: '관심', exact: true }).click();
       await gear.click({ timeout: 5000 });
       const opened = await page.getByRole('dialog').first().waitFor({ timeout: 5000 }).then(() => true, () => false);
       check(`[131-1] ${size.width}px — 관심 탭 톱니는 그대로 열림(관심 목록 관리 창) · 빈 자리 없음`, opened && slot['관심'] == null, JSON.stringify(slot['관심']));

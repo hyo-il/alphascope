@@ -195,7 +195,7 @@ export const PAGES: Scene[] = [
   { name: '계좌 관리 카드', hash: '#/portfolio/paper', fixed: ACC_CLOCK },
   { name: '계좌 관리 목록', hash: '#/portfolio/paper', fixed: ACC_CLOCK, override: LIST_VIEW },
   { name: '계좌 상세', hash: '#/portfolio/paper', fixed: ACC_CLOCK, act: openAccount },
-  { name: '계좌 상세 · 거래내역', hash: '#/portfolio/paper', fixed: ACC_CLOCK, act: seq(openAccount, press('거래내역')) },
+  { name: '계좌 상세 · 거래내역', hash: '#/portfolio/paper', fixed: ACC_CLOCK, act: seq(openAccount, press('거래내역', 'tab')) },
   { name: '새 계좌 만들기', hash: '#/portfolio/paper', fixed: ACC_CLOCK, act: press(/새 계좌/) },
   { name: '계좌 실제', hash: '#/portfolio/real', fixed: ACC_CLOCK },
   { name: '매수 판단', hash: '#/swing/list', fixed: BJ_CLOCK },
