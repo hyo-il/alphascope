@@ -3,7 +3,7 @@
  *
  * 1. 환경 변수(`ORACLE_SSH_KEY` · `ORACLE_HOST`)가 없으면 「환경 변수 ○ 가 없습니다」 로 멈춤 · ssh 0번
  *    옛 이름만 있으면 이어 쓰지 않고 「셸 설정에 ORACLE_HOST · ORACLE_SSH_KEY 를 더하세요」 로 멈춤(값 출력 0) · 새 이름이 있으면 옛 이름은 무시
- * 2. 배포 시간대(KST 05:00 ~ 22:30 · 05:20 ~ 05:40 피함) 밖이면 까닭 한 줄로 멈춤 · `--force` 로만 넘김(시험 시계 — 시각을 넣어 줌)
+ * 2. 어느 시각이든 시간대로 멈추지 않음(시험 시계 — 지금 시각을 바꿔 끼움) · 열쇠 파일이 없으면 멈춤
  * 3. `--dry-run` 은 접속 0(PATH 앞 가짜 ssh 기록 0) · 부를 명령 한 줄
  * 4. 열쇠 경로 · 비밀값을 출력하지 않음(모든 출력에 열쇠 경로 글자 0)
  * 5. 받은 인자를 그대로 넘김(`npm run deploy` → 원격 deploy.sh · 맨 위 deploy.sh → npm run deploy)
@@ -19,7 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { HOST_ENV, KEY_ENV, OLD_PREFIX, REMOTE_SCRIPT, planDeploy, runDeploy, shellQuote, windowProblem, type Plan, type Runner } from './deployRemote';
+import { HOST_ENV, KEY_ENV, OLD_PREFIX, REMOTE_SCRIPT, planDeploy, runDeploy, shellQuote, type Plan, type Runner } from './deployRemote';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -42,18 +42,35 @@ const KEY = path.join(tmp, `${KEY_MARK}.key`);
 fs.writeFileSync(KEY, '');
 const HOST = 'fake-user@192.0.2.1';
 const ENV = { [KEY_ENV]: KEY, [HOST_ENV]: HOST };
-/** KST 시각 → Date(그날은 아무 날) */
-const kst = (h: number, m: number) => new Date(Date.UTC(2026, 10, 27, h - 9, m));
+/** 지금 시각을 KST h:m 으로 바꿔 끼우고 부른다(그날은 아무 날) */
+function atKst<T>(h: number, m: number, fn: () => T): T {
+  const RealDate = globalThis.Date;
+  const fixed = RealDate.UTC(2026, 10, 27, h - 9, m);
+  class FakeDate extends RealDate {
+    constructor(...args: unknown[]) {
+      super(...((args.length ? args : [fixed]) as [number]));
+    }
+    static now(): number {
+      return fixed;
+    }
+  }
+  globalThis.Date = FakeDate as DateConstructor;
+  try {
+    return fn();
+  } finally {
+    globalThis.Date = RealDate;
+  }
+}
 
 type Call = { cmd: string; args: string[] };
-function inProcess(argv: string[], env: NodeJS.ProcessEnv, now: Date) {
+function inProcess(argv: string[], env: NodeJS.ProcessEnv) {
   const calls: Call[] = [];
   const out: string[] = [];
   const run: Runner = (cmd, args) => {
     calls.push({ cmd, args });
     return 0;
   };
-  const code = runDeploy(argv, env, now, run, (l) => out.push(l), (l) => out.push(l));
+  const code = runDeploy(argv, env, run, (l) => out.push(l), (l) => out.push(l));
   return { code, calls, out: out.join('\n') };
 }
 
@@ -62,42 +79,38 @@ try {
   {
     for (const missing of [KEY_ENV, HOST_ENV]) {
       const env = { ...ENV, [missing]: '' };
-      const r = inProcess([], env, kst(12, 0));
+      const r = inProcess([], env);
       check(`${missing} 빈 값 → 종료 1 · 「환경 변수 ${missing} 가 없습니다」 · ssh 0번`, r.code === 1 && r.out.includes(`환경 변수 ${missing} 가 없습니다`) && r.calls.length === 0, r.out);
     }
-    const none = inProcess(['--dry-run'], {}, kst(12, 0));
+    const none = inProcess(['--dry-run'], {});
     check('둘 다 없음 + --dry-run 도 멈춤(첫 이름) · ssh 0번', none.code === 1 && none.out.includes(`환경 변수 ${KEY_ENV} 가 없습니다`) && none.calls.length === 0, none.out);
     check('새 이름 = ORACLE_SSH_KEY · ORACLE_HOST(모든 프로젝트 같은 이름)', KEY_ENV === 'ORACLE_SSH_KEY' && HOST_ENV === 'ORACLE_HOST', `${KEY_ENV} ${HOST_ENV}`);
     // 옛 이름만 있을 때 — 값은 출력에 나오면 안 된다
     const OLD = { [`${OLD_PREFIX}SSH_KEY`]: KEY, [`${OLD_PREFIX}HOST`]: HOST };
     const want = `셸 설정에 ${HOST_ENV} · ${KEY_ENV} 를 더하세요`;
-    for (const argv of [[], ['--dry-run'], ['--force']]) {
-      const r = inProcess(argv, OLD, kst(12, 0));
+    for (const argv of [[], ['--dry-run'], ['--rollback']]) {
+      const r = inProcess(argv, OLD);
       check(`옛 이름만(${argv.join(' ') || '인자 없음'}) → 종료 1 · 「${want}」 · ssh 0번 · 열쇠 경로 · 주소 출력 0`, r.code === 1 && r.out.includes(want) && r.calls.length === 0 && !r.out.includes(KEY_MARK) && !r.out.includes(HOST), r.out);
     }
-    const half = inProcess([], { [HOST_ENV]: HOST, [`${OLD_PREFIX}SSH_KEY`]: KEY }, kst(12, 0));
+    const half = inProcess([], { [HOST_ENV]: HOST, [`${OLD_PREFIX}SSH_KEY`]: KEY });
     check('새 이름 하나 + 옛 이름 → 옛 값을 이어 쓰지 않고 멈춤 · ssh 0번', half.code === 1 && half.out.includes(want) && half.calls.length === 0 && !half.out.includes(KEY_MARK), half.out);
-    const both = inProcess([], { ...OLD, ...ENV }, kst(12, 0));
+    const both = inProcess([], { ...OLD, ...ENV });
     check('새 이름 둘 다 있으면 옛 이름이 있어도 부름(새 값만 씀)', both.code === 0 && both.calls.length === 1 && both.calls[0].args[1] === KEY && both.calls[0].args[2] === HOST, both.out);
-    const emptyOld = inProcess([], { [`${OLD_PREFIX}HOST`]: ' ' }, kst(12, 0));
+    const emptyOld = inProcess([], { [`${OLD_PREFIX}HOST`]: ' ' });
     check('옛 이름이 빈 값이면 보통 안내(「환경 변수 ○ 가 없습니다」)', emptyOld.code === 1 && emptyOld.out.includes(`환경 변수 ${KEY_ENV} 가 없습니다`), emptyOld.out);
   }
 
-  console.log('━━━ 2. 배포 시간대 밖이면 멈춤(시험 시계) · --force 로만 넘김');
+  console.log('━━━ 2. 어느 시각이든 시간대로 멈추지 않음(시험 시계)');
   {
-    const cases: [string, Date, boolean][] = [
-      ['04:59', kst(4, 59), false], ['05:00', kst(5, 0), true], ['05:19', kst(5, 19), true], ['05:20', kst(5, 20), false],
-      ['05:30', kst(5, 30), false], ['05:39', kst(5, 39), false], ['05:40', kst(5, 40), true], ['12:00', kst(12, 0), true],
-      ['22:29', kst(22, 29), true], ['22:30', kst(22, 30), false], ['23:50', kst(23, 50), false],
-    ];
-    for (const [label, at, ok] of cases) {
-      const r = inProcess([], ENV, at);
-      const good = ok ? r.code === 0 && r.calls.length === 1 && windowProblem(at) === null : r.code === 1 && r.calls.length === 0 && /배포 시간대|05:30 전후/.test(r.out) && r.out.includes(`지금 KST ${label}`);
-      check(`KST ${label} → ${ok ? '부름' : '멈춤 · 까닭 한 줄 · ssh 0번'}`, good, `${r.code} ${r.calls.length} ${r.out}`);
+    // 진짜 시계(Date)를 그 시각으로 바꿔 끼운다 — 코드가 어디서든 지금 시각을 읽어 멈추면 여기서 걸린다
+    for (const [h, m] of [[0, 0], [3, 0], [4, 59], [5, 30], [12, 0], [22, 30], [23, 0], [23, 50]]) {
+      const r = atKst(h, m, () => inProcess([], ENV));
+      const label = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      check(`KST ${label} → 부름(ssh 1번) · 시간대 글 0`, r.code === 0 && r.calls.length === 1 && !/시간대|피합니다/.test(r.out), `${r.code} ${r.calls.length} ${r.out}`);
     }
-    const forced = inProcess(['--force'], ENV, kst(23, 50));
-    check('--force → 시간대 밖이어도 부름 · --force 는 원격에 넘기지 않음', forced.code === 0 && forced.calls.length === 1 && !forced.calls[0].args.join(' ').includes('--force') && forced.out.includes('--force — 시간대 밖'), forced.out);
-    const noKeyFile = inProcess([], { ...ENV, [KEY_ENV]: path.join(tmp, `${KEY_MARK}-none.key`) }, kst(12, 0));
+    const src = fs.readFileSync(path.join(here, 'deployRemote.ts'), 'utf8');
+    check('스크립트가 지금 시각을 읽지 않음(Date 없음) · --force 옵션 없음', !/\bDate\b|--force/.test(src));
+    const noKeyFile = inProcess([], { ...ENV, [KEY_ENV]: path.join(tmp, `${KEY_MARK}-none.key`) });
     check('열쇠 파일이 없으면 멈춤 · 경로는 적지 않음', noKeyFile.code === 1 && noKeyFile.calls.length === 0 && noKeyFile.out.includes('열쇠 파일이 없습니다') && !noKeyFile.out.includes(KEY_MARK), noKeyFile.out);
   }
 
@@ -121,7 +134,7 @@ try {
 
   console.log('━━━ 4. 열쇠 경로 · 비밀값을 출력하지 않음');
   {
-    const outs = [inProcess([], ENV, kst(12, 0)), inProcess(['--dry-run'], ENV, kst(23, 0)), inProcess([], ENV, kst(23, 0))];
+    const outs = [inProcess([], ENV), inProcess(['--dry-run'], ENV), inProcess([], { ...ENV, [HOST_ENV]: '' })];
     check('부를 때 · --dry-run · 멈출 때 모든 출력에 열쇠 경로 0', outs.every((o) => !o.out.includes(KEY_MARK)), outs.map((o) => o.out).join(' | '));
     const real = outs[0].calls[0];
     check('열쇠는 ssh 인자로만 넘김(-i 열쇠 · 사용자@주소 · 원격 명령)', real?.cmd === 'ssh' && real.args[0] === '-i' && real.args[1] === KEY && real.args[2] === HOST && real.args[3] === REMOTE_SCRIPT, JSON.stringify(real));
@@ -131,10 +144,10 @@ try {
 
   console.log('━━━ 5. 받은 인자를 그대로 넘김');
   {
-    const r = inProcess(['--rollback', "a b'c", '--dry-run'], ENV, kst(12, 0));
+    const r = inProcess(['--rollback', "a b'c", '--dry-run'], ENV);
     const p = planDeploy(['--rollback', "a b'c"], ENV) as Exclude<Plan, { stop: string }>;
     check('원격 명령 = deploy.sh + 인자(셸 따옴표) · --dry-run 은 빼고', p.remote === `${REMOTE_SCRIPT} --rollback 'a b'\\''c'` && r.out.includes(shellQuote(p.remote)), p.remote);
-    const realRun = inProcess(['--rollback'], ENV, kst(12, 0));
+    const realRun = inProcess(['--rollback'], ENV);
     check('실제 부를 때도 같은 원격 명령', realRun.calls[0]?.args[3] === `${REMOTE_SCRIPT} --rollback`, JSON.stringify(realRun.calls));
     const ps = spawnSync('/bin/bash', ['-c', `. "${path.join(root, 'deploy', 'paths.sh')}"; echo "$SCRIPTS_DIR/deploy.sh"`], { encoding: 'utf8', env: { HOME: '~', PATH: '/usr/bin:/bin' } });
     check('원격 자리 = deploy/paths.sh SCRIPTS_DIR/deploy.sh', ps.stdout.trim() === REMOTE_SCRIPT, ps.stdout + ps.stderr);
