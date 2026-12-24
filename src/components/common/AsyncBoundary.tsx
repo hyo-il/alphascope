@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import LoadError from '../ui/LoadError';
+import { CARD } from '../ui/tokens';
 
 /**
  * 로딩·오류·빈 상태를 한자리에서 처리한다.
@@ -30,7 +31,7 @@ export default function AsyncBoundary({
 
   if (error) {
     return (
-      <LoadError className="rounded-card bg-bg-secondary p-4" onRetry={onRetry}>
+      <LoadError className={CARD} onRetry={onRetry}>
         {error}
       </LoadError>
     );

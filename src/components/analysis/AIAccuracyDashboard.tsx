@@ -1,5 +1,5 @@
 import Badge from '../ui/Badge';
-import { TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
+import { CARD, CARD_GAP, CARD_LINES, TABLE_HEAD, LIST_TABLE_ROW } from '../ui/tokens';
 import WarnIcon from '../ui/WarnIcon';
 import { useCallback } from 'react';
 import AISourceBadge from './AISourceBadge';
@@ -93,12 +93,12 @@ function Explainer({ horizonDays, flatBand, rule }: { horizonDays: number; flatB
   // 폰 · 패드(R5 · v2.84.0): 제목 한 줄 + [?](채점 설명은 [?] 안 — 같은 글) · 1280 이상은 그대로
   if (useLayoutMode() !== 'desk')
     return (
-      <ShortNote className="rounded-card bg-bg-secondary p-4 text-sm font-medium text-text-primary" label="채점하는 법" lead="AI 분석이 실제로 맞았는지 추적합니다" more={list}>
+      <ShortNote className={`${CARD} text-sm font-medium text-text-primary`} label="채점하는 법" lead="AI 분석이 실제로 맞았는지 추적합니다" more={list}>
         {null}
       </ShortNote>
     );
   return (
-    <div className="rounded-card bg-bg-secondary p-4 text-sm">
+    <div className={`${CARD} text-sm`}>
       <p className="mb-2 font-medium text-text-primary">AI 분석이 실제로 맞았는지 추적합니다</p>
       {list}
     </div>
@@ -120,7 +120,7 @@ export default function AIAccuracyDashboard() {
       error={error}
       onRetry={() => void reload()}
       skeleton={
-        <div className="space-y-4">
+        <div className="space-y-(--space-card-gap)">
           <Skeleton className="h-28 w-full rounded-lg" />
           <SkeletonCards count={2} className="grid-cols-1 sm:grid-cols-2" />
           <Skeleton className="h-40 w-full rounded-lg" />
@@ -178,7 +178,7 @@ function AccuracyReport({ report }: { report: Report }) {
   if (scored < MIN_SCORED_FOR_STATS) {
     const progress = Math.min(100, (scored / MIN_SCORED_FOR_STATS) * 100);
     return (
-      <div className="space-y-4">
+      <div className="space-y-(--space-card-gap)">
         <Explainer horizonDays={report.horizonDays} flatBand={report.flatBandPercent} rule={report.scoringRule} />
         <VersionLine report={report} />
 
@@ -217,16 +217,16 @@ function AccuracyReport({ report }: { report: Report }) {
   ])];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-(--space-card-gap)">
       <Explainer horizonDays={report.horizonDays} flatBand={report.flatBandPercent} rule={report.scoringRule} />
         <VersionLine report={report} />
 
       {/* 전체 */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className={`grid ${CARD_GAP} sm:grid-cols-2`}>
         {(['claude', 'gemini'] as const).map((source) => {
           const stats = report[source];
           return (
-            <div key={source} className="rounded-card bg-bg-secondary p-4">
+            <div key={source} className={CARD}>
               <div className="mb-2 flex items-center gap-2">
                 <AISourceBadge source={source} />
                 <span className="ml-auto text-xs text-text-muted">
@@ -280,7 +280,7 @@ function AccuracyReport({ report }: { report: Report }) {
       )}
 
       {/* 같은 조건 비교 */}
-      <div className="rounded-card bg-bg-secondary p-4">
+      <div className={CARD}>
         <h3 className="mb-2 text-sm font-medium text-text-primary">
           같은 조건 비교 (같은 종목·같은 날 둘 다 분석한 건)
         </h3>
@@ -313,7 +313,7 @@ function AccuracyReport({ report }: { report: Report }) {
                 </p>
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {report.paired.pairs.slice(0, 30).map((pair, index) => (
                 <Badge
                   key={index}
@@ -330,14 +330,14 @@ function AccuracyReport({ report }: { report: Report }) {
       </div>
 
       {/* 에이전트별 */}
-      <div className="rounded-card bg-bg-secondary p-4">
+      <div className={CARD}>
         <h3 className="mb-2 text-sm font-medium text-text-primary">
           Gemini 에이전트별 적중률
         </h3>
         {report.agents.length === 0 ? (
           <p className="text-xs text-text-muted">채점 가능한 분석이 아직 없습니다.</p>
         ) : (
-          <div className="space-y-1.5">
+          <div className={CARD_LINES}>
             {report.agents
               .slice()
               .sort((a, b) => (b.accuracy ?? 0) - (a.accuracy ?? 0))

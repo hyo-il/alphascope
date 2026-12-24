@@ -5,7 +5,7 @@
  *
  * [린트] `lib/parts13` 규칙 — 같은 일 부품 둘 · 직접 그린 것은 잡고 바른 줄은 통과 · 뺀 곳 목록이 살아 있음.
  * [탭] 보는 칸만 바뀜 · ← → 키 · 다시 열면 마지막 탭(주소에 탭이 있으면 주소 먼저) · [딱지] 누를 수 없음 · 칩 초점 테두리 · 지우기 칩 툴팁 ·
- * [카드] 전체 누름 · 뼈대 · [표] 머리 줄 고정 · 숫자 오른쪽 · 폰은 상자 안에서만 밀기 · [검색] 0.3초 · × · Esc · 폰 글 16 · [막대] 한 모양.
+ * [카드] 전체 누름 · 뼈대 · 안 여백 위아래 12 / 좌우 16 · 줄 사이 8 · 카드 사이 8 · [표] 머리 줄 고정 · 숫자 오른쪽 · 폰은 상자 안에서만 밀기 · [검색] 0.3초 · × · Esc · 폰 글 16 · 1280 이상 자리(제목 줄 52 오른쪽 · 폭 260 · ⌘K) · [막대] 한 모양.
  * 「고친 곳 말고는 그대로」 는 `desktop:test` 가 본다.
  *
  * `/api` 는 모두 가짜 응답(사용자 서버 · 토스 · Gemini 0). 화면은 이 시험이 띄운 Vite.
@@ -41,6 +41,8 @@ const code = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
   const rows: [string, string?][] = [
     ['<button role="tab" onClick={f}>가</button>', '탭 직접'],
     ['<div className="[scrollbar-width:thin]" />', '스크롤 막대 직접'],
+    ['<div className="rounded-card bg-bg-secondary p-4">', '카드 여백 직접'],
+    ['<div className={`${CARD} text-sm`}>'],
     ['<thead className="bg-bg-secondary">', '표 머리 줄'],
     ['<td className="px-2 tabular-nums">1</td>', '표 숫자 왼쪽'],
     ['<span className="rounded bg-bg-tertiary px-1.5 text-caption">가</span>', '딱지 직접'],
@@ -220,6 +222,73 @@ async function cards() {
   }
 }
 
+/** 카드 하나 — 안 여백 · 보이는 자식끼리의 위아래 사이 · 옆 카드와의 사이 */
+const measureCards = (page: Page, sel: string) =>
+  page.evaluate((q) => {
+    const all = [...document.querySelectorAll<HTMLElement>(q)].filter((e) => e.getClientRects().length);
+    const px = (v: string) => Math.round(parseFloat(v) * 10) / 10;
+    const rect = (e: Element) => e.getBoundingClientRect();
+    const gaps = (box: HTMLElement) => {
+      const kids = [...box.children].filter((k) => k.getClientRects().length).map(rect);
+      return kids.slice(1).map((r, i) => Math.round((r.top - kids[i].bottom) * 10) / 10);
+    };
+    const between = all.slice(1).flatMap((e, i) => {
+      const [a, b] = [rect(all[i]), rect(e)];
+      if (e.parentElement !== all[i].parentElement && e.parentElement?.parentElement !== all[i].parentElement?.parentElement) return [];
+      return [Math.round((Math.abs(a.top - b.top) < 2 ? b.left - a.right : b.top - Math.max(...all.slice(0, i + 1).map((x) => rect(x).bottom))) * 10) / 10];
+    });
+    return {
+      n: all.length,
+      pad: [...new Set(all.map((e) => { const c = getComputedStyle(e); return `${px(c.paddingTop)}/${px(c.paddingBottom)}/${px(c.paddingLeft)}`; }))],
+      // 카드가 펼침 틀(누르는 곳 + 아래 줄)이면 그 안쪽 틀의 줄도 본다
+      lines: [...new Set(all.flatMap((e) => [...gaps(e), ...[...e.querySelectorAll<HTMLElement>(':scope > dl, :scope > [role="button"]')].flatMap(gaps)]))],
+      between: [...new Set(between)],
+    };
+  }, sel);
+
+/** 카드 안 여백 위아래 12 / 좌우 16 · 줄 사이 8 · 카드 사이 8(테마 「공통 13절」 카드 줄) — 1440 · 402 */
+async function cardSpace() {
+  const same = (got: number[], want: number) => got.length > 0 && got.every((x) => Math.abs(x - want) <= 0.5);
+  for (const [name, w, sel, neighbours] of [
+    ['계좌 관리 카드', 1440, 'article[role="button"]', true],
+    ['계좌 관리 카드', 402, 'article[role="button"]', true],
+    ['종목 탐색', 1440, 'section .grid > div > button:first-child', true],
+    // 402 는 카드 오른쪽 따로 칸(×) 때문에 누르는 곳이 카드의 일부 — 카드 사이는 1440 이 본다
+    ['종목 탐색', 402, '[data-explore-card] > button', false],
+    ['오늘 시황', 1440, '[data-brief-card]', true],
+    ['계좌 상세', 402, '[data-card]', true],
+    ['매수 판단', 402, '[data-card]', true],
+  ] as const) {
+    const { page, close } = await open(scene(name), w);
+    const got = await measureCards(page, sel);
+    check(`[카드] ${w} ${name} — 안 여백 위아래 12 · 좌우 16`, got.n > 0 && got.pad.join() === '12/12/16', JSON.stringify(got));
+    check(`[카드] ${w} ${name} — 줄 사이 8`, same(got.lines, 8), JSON.stringify(got));
+    if (name === '종목 탐색') {
+      const out = await page.locator(sel).evaluateAll((els) => els.filter((e) => [...e.querySelectorAll('span')].some((x) => x.getBoundingClientRect().right > e.getBoundingClientRect().right + 0.5)).length);
+      check(`[카드] ${w} ${name} — 긴 이름이 카드 밖으로 나가지 않음`, out === 0, `${out}장`);
+    }
+    if (neighbours) check(`[카드] ${w} ${name} — 카드 사이 8`, got.n < 2 || same(got.between, 8), JSON.stringify(got));
+    await close();
+  }
+}
+
+/** 검색 칸 PC 자리 — 제목 줄 52 오른쪽 끝 · 폭 260 · 높이 32 · ⌘K 로 열림 · 본문에 따로 둔 종목 검색 칸 없음(관심 판 맨 아래 「종목 추가」 칸은 찾기가 아니라 뺌 — 판을 못 찾으면 실패) */
+async function searchPlace() {
+  for (const name of ['종목 탐색', '계좌 관리 카드', '매수 판단']) {
+    const { page, close } = await open(scene(name), 1440);
+    const got = await page.evaluate(() => {
+      const bar = document.querySelector('[data-testid="title-bar"]')!;
+      const box = document.querySelector('[data-testid="title-search"]')!;
+      const [b, s] = [bar.getBoundingClientRect(), box.getBoundingClientRect()];
+      return { bar: b.height, w: s.width, h: s.height, right: b.right - parseFloat(getComputedStyle(bar).paddingRight) - s.right, key: box.querySelector('kbd')?.textContent, inner: [...document.querySelectorAll('[data-search-field]')].filter((e) => e.getClientRects().length && !e.closest('[data-testid="watch-panel"]')).length, watch: document.querySelectorAll('[data-testid="watch-panel"] [data-search-field]').length };
+    });
+    await page.keyboard.press('Meta+k');
+    const opened = await page.getByRole('dialog', { name: '종목 찾기' }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+    check(`[검색] 1440 ${name} — 제목 줄 52 오른쪽 · 폭 260 · ⌘K · 화면 안 검색 칸 없음`, got.bar === 52 && got.w === 260 && got.h === 32 && Math.abs(got.right) <= 1 && got.key === '⌘K' && got.inner === 0 && got.watch === 1 && opened, `${JSON.stringify(got)} · 열림 ${opened}`);
+    await close();
+  }
+}
+
 async function tables() {
   for (const name of ['실시간 순위', '계좌 상세', '계좌 상세 · 거래내역', '계좌 실제', '매수 판단', '매매 규칙']) {
     const { page, close } = await open(scene(name), 1440);
@@ -307,7 +376,7 @@ async function bars() {
   }
 }
 
-for (const [name, run] of Object.entries({ 탭: tabs, 딱지: badges, 카드: cards, 표: tables, 검색: search, 막대: bars })) {
+for (const [name, run] of Object.entries({ 탭: tabs, 딱지: badges, 카드: cards, '카드 여백': cardSpace, '검색 자리': searchPlace, 표: tables, 검색: search, 막대: bars })) {
   try {
     await run();
   } catch (e) {

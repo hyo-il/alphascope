@@ -52,6 +52,7 @@ export function parts13Hits(rel: string, text: string): PartHit[] {
     };
     if (/role=(?:"tab"|\{'tab'\})/.test(line) && !rel.endsWith('/ui/Tabs.tsx')) add('탭 직접', '탭은 ui/Tabs 하나(화살표 키 · 밑줄 · 넘침)');
     if (/::-webkit-scrollbar|\[scrollbar-(?:width|color):|scrollbar(?:Width|Color)\s*:/.test(line)) add('스크롤 막대 직접', '막대 모양은 src/index.css 한 곳');
+    if (!inUi && /\brounded-card\b/.test(line) && /\bbg-bg-secondary\b/.test(line) && /(?:^|[\s"'`])p-4(?=$|[\s"'`])/.test(line)) add('카드 여백 직접', '카드 안 여백은 tokens.CARD(위아래 12 / 좌우 16)');
     for (const m of line.matchAll(/<(thead|td|span|button|input|Input)\b/g)) {
       const tag = tagText(lines, i, m.index);
       const w = words(tag);

@@ -189,11 +189,11 @@ export const HEATMAP_PAD_MAP_H = 'h-[max(360px,calc((100dvh-40px)*0.65))]';
 export const HEATMAP_SECTOR_LINE = 16;
 
 /**
- * 카드 격자 (계좌 모아보기 — 쓰는 곳은 `gap-3` 과 함께). **한 줄 최대 2장**, 2장이 안 들어가면(카드 최소 18rem × 2 + 간격) 1장(사용자 결정).
+ * 카드 격자 (계좌 모아보기 — 쓰는 곳은 `CARD_GAP` 과 함께). **한 줄 최대 2장**, 2장이 안 들어가면(카드 최소 18rem × 2 + 간격) 1장(사용자 결정).
  * 칸 최소 폭 = max(18rem, 절반) 이라 넓어도 2칸을 넘지 않는다. auto-fill 이라 계좌가 1개여도 빈 칸을 남겨 **절반 폭**이다
  * (auto-fit 은 빈 칸을 접어 카드 한 장이 가로를 다 차지한다). 카드 높이는 내용이고 같은 줄은 같은 높이(격자 기본 stretch).
  */
-export const CARD_GRID = 'grid-cols-[repeat(auto-fill,minmax(max(18rem,calc((100%_-_0.75rem)/2)),1fr))] phone:grid-cols-[repeat(auto-fill,minmax(min(100%,max(18rem,calc((100%_-_0.75rem)/2))),1fr))]';
+export const CARD_GRID = 'grid-cols-[repeat(auto-fill,minmax(max(18rem,calc((100%_-_var(--space-card-gap))/2)),1fr))] phone:grid-cols-[repeat(auto-fill,minmax(min(100%,max(18rem,calc((100%_-_var(--space-card-gap))/2))),1fr))]';
 
 /**
  * 툴팁 (v2.69.0 — `ui/Tooltip` · `ui/InfoTip` 이 함께 쓴다 · 사용자 결정 2026-11-10). 시간 · 크기 · 상자 모양은 여기 한 곳.
@@ -226,14 +226,14 @@ export const DIALOG_SWIPE_CLOSE_PX = 80;
  * 바탕 bg-secondary · 둥근 12 · 안 여백 위아래 12 / 옆 16 · 줄 사이 8 · 숫자 고정 폭 · 카드 사이 8.
  * 카드 위 이름표 글은 `text-secondary`(테마 1-1 — `text-muted` 는 bg-secondary 위 4.22 라 쓰지 않음).
  */
-export const DATA_CARD = 'rounded-card bg-bg-secondary px-4 py-3 space-y-2 tabular-nums';
-export const DATA_CARD_LIST = 'flex flex-col gap-2';
+export const DATA_CARD = 'rounded-card bg-bg-secondary px-(--space-card-x) py-(--space-card-y) space-y-(--space-card-line) tabular-nums';
+export const DATA_CARD_LIST = 'flex flex-col gap-(--space-card-gap)';
 /** 펼치는 카드(v2.77.0 매수 판단)의 누르는 곳 — 줄 사이 8 그대로(바깥 카드가 바탕 · 여백을 맡음) */
-export const DATA_CARD_PRESS = 'cursor-pointer space-y-2';
+export const DATA_CARD_PRESS = 'cursor-pointer space-y-(--space-card-line)';
 /** 카드 안 2 × 2 값 칸(v2.77.0 매수 판단 — 손절가 · 목표가 / 손익비 · 비중) — 칸 사이 가로 16 · 세로 6 */
 export const DATA_CARD_GRID = 'grid grid-cols-2 gap-x-4 gap-y-1.5';
 /** 창 안 카드(v2.84.0 · 새 규칙 창 조건) — 창 바탕이 bg-secondary 라 카드 바탕은 창 안 「고급 설정」 상자와 같은 어두운 바탕(숫자 칸 bg-tertiary 가 보이게 · 나머지는 `DATA_CARD` 와 같음) */
-export const DATA_CARD_IN_DIALOG = 'rounded-card bg-bg-primary/40 px-4 py-3 space-y-2 tabular-nums';
+export const DATA_CARD_IN_DIALOG = 'rounded-card bg-bg-primary/40 px-(--space-card-x) py-(--space-card-y) space-y-(--space-card-line) tabular-nums';
 
 /**
  * 손가락 화면 단추 줄 사이(v2.76.0 · 테마 6 「12 이상」) — 마우스 화면(1280 이상 포함)은 그대로.
@@ -249,14 +249,17 @@ export const TOUCH_FIELD_INNER = 'touch:-my-px touch:h-[calc(100%+2px)]';
  * 공통 13절 부품 크기(v2.95.4 · 테마 「공통 13절」 · 값은 `index.css` 한 곳) — 부품만 쓴다.
  * - `TAB_H` 탭 40 · `TAB_GAP` 탭 사이 20 / `CHIP_SHAPE` 누르는 칩 32 · 좌우 12 · 글 14 · 모서리 16(손가락 누르는 칸 44 는 `TOUCH_HIT`)
  * - `CHIP_REMOVE` 지우기 칩의 × 자리 24 · `SEARCH_CLEAR` 검색 칸 지우기 24(× 14)
- * - `CARD` 카드 바탕 · 모서리 · 안 여백 / `CARD_PRESS` 누르는 카드의 올림 · 누름 바탕
+ * - `CARD_PAD` 카드 안 여백 위아래 12 / 좌우 16 · `CARD_LINES` 카드 안 줄 사이 8 · `CARD_GAP` 카드 사이 8 · `CARD` 카드 바탕 · 모서리 · 안 여백 / `CARD_PRESS` 누르는 카드의 올림 · 누름 바탕
  */
 export const TAB_H = 'h-(--size-tab)';
 export const TAB_GAP = 'gap-(--space-tab-gap)';
 export const CHIP_SHAPE = 'h-(--size-chip) shrink-0 whitespace-nowrap rounded-chip text-xs';
 export const CHIP_REMOVE = 'size-6';
 export const SEARCH_CLEAR = 'size-6';
-export const CARD = 'rounded-card bg-bg-secondary p-(--space-card)';
+export const CARD_PAD = 'px-(--space-card-x) py-(--space-card-y)';
+export const CARD_LINES = 'space-y-(--space-card-line)';
+export const CARD_GAP = 'gap-(--space-card-gap)';
+export const CARD = `rounded-card bg-bg-secondary ${CARD_PAD}`;
 export const CARD_PRESS = 'cursor-pointer transition-colors hover:bg-bg-tertiary active:bg-bg-elevated';
 /** 손가락 화면에서 위 탭 줄 바로 밑에 붙은 단추 줄의 위아래 안 여백(누르는 칸이 위 탭과 겹치지 않게) */
 export const TOUCH_BAR_PAD = 'touch:py-3';

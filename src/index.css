@@ -148,14 +148,17 @@
   --size-view-pick: 28px;
   --size-field: 32px;
   /*
-   * 공통 13절(v2.95.4 · 테마 「공통 13절」) — 탭 40 · 탭 사이 20 · 딱지 20 · 누르는 칩 32 · 카드 안 여백 16 · 표 줄 40(손가락 44) · 스크롤 막대 8.
+   * 공통 13절(v2.95.4 · 테마 「공통 13절」) — 탭 40 · 탭 사이 20 · 딱지 20 · 누르는 칩 32 · 카드 안 여백 위아래 12 / 좌우 16 · 카드 줄 사이 8 · 카드 사이 8 · 표 줄 40(손가락 44) · 스크롤 막대 8.
    * 부품(`ui/Tabs` · `ui/Badge` · `ui/Chip` · `ui/Panel` · `tokens.LIST_TABLE_ROW`)만 쓴다.
    */
   --size-tab: 40px;
   --space-tab-gap: 20px;
   --size-badge: 20px;
   --size-chip: 32px;
-  --space-card: 16px;
+  --space-card-y: 12px;
+  --space-card-x: 16px;
+  --space-card-line: 8px;
+  --space-card-gap: 8px;
   --size-table-row: 40px;
   --size-scrollbar: 8px;
   /* 떠 있는 것(알림 한 줄 · 끌어서 잡은 줄)의 그림자 — 테마 10절 */

@@ -1,4 +1,4 @@
-import { CARD, CARD_PRESS } from '../ui/tokens';
+import { CARD, CARD_PAD, CARD_PRESS } from '../ui/tokens';
 import { useEffect, useMemo, useState } from 'react';
 import { ListRemoveButton, RemoveAllButton, Button } from '../ui';
 import { usePaperAccounts } from '../../hooks/usePaperTrading';
@@ -277,7 +277,7 @@ function SymbolGrid({
    */
   const touch = useLayoutMode() !== 'desk';
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-(--space-card-gap) sm:grid-cols-3">
       {symbols.map((symbol) => {
         const quote = quotes[symbol];
         const rate = quote?.changeRate ?? null;
@@ -295,15 +295,15 @@ function SymbolGrid({
             onClick={() => onSelect(symbol)}
             className={
               touch
-                ? `flex min-w-0 flex-1 flex-col items-start rounded-card p-(--space-card) text-left phone:pr-0 ${CARD_PRESS}`
-                : `flex h-full w-full flex-col items-start text-left ${CARD} ${CARD_PRESS} ${
+                ? `flex min-w-0 flex-1 flex-col items-start gap-(--space-card-line) rounded-card ${CARD_PAD} text-left phone:pr-0 ${CARD_PRESS}`
+                : `flex h-full w-full flex-col items-start gap-(--space-card-line) text-left ${CARD} ${CARD_PRESS} ${
                     // 긴 이름이 휴지통 밑으로 들어가지 않게 자리를 비운다.
                     onRemove ? 'pr-10' : ''
                   }`
             }
           >
             {/* 폰: 이름 옆에 티커가 안 들어가면 티커를 다음 줄로 — 짧은 이름이 말줄임되지 않게 · 이름만으로 넘치면 말줄임 */}
-            <span className="flex min-w-0 items-baseline gap-1.5 phone:max-w-full phone:flex-wrap phone:gap-y-0">
+            <span className="flex min-w-0 max-w-full items-baseline gap-1.5 phone:flex-wrap phone:gap-y-0">
               <span className="truncate text-sm font-semibold text-text-primary">
                 {nameOf(symbol) || symbol}
               </span>

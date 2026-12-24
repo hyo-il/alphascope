@@ -1,3 +1,5 @@
+import { CARD, CARD_GAP } from '../ui/tokens';
+
 /**
  * 스켈레톤 로더.
  *
@@ -42,9 +44,9 @@ export function SkeletonCards({
   className?: string;
 }) {
   return (
-    <div className={`grid gap-3 ${className}`} aria-hidden>
+    <div className={`grid ${CARD_GAP} ${className}`} aria-hidden>
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="rounded-card bg-bg-secondary p-4">
+        <div key={index} className={CARD}>
           <Skeleton className="mb-2 h-3 w-16" />
           <Skeleton className="h-6 w-28" />
         </div>

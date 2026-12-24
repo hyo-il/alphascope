@@ -6,7 +6,7 @@ import { isUsed, type TradingRule } from '../../types/tradingRule';
 import { usageText } from './usage';
 import { modal, toast } from '../../store/uiStore';
 import { Button, IconButton, PageHeader, ShortNote } from '../ui';
-import { LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_ONE_LINE_TOUCH, TABLE_HEAD } from '../ui/tokens';
+import { CARD, LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_ONE_LINE_TOUCH, TABLE_HEAD } from '../ui/tokens';
 import { SkeletonText } from '../common/SkeletonLoader';
 import RuleDialog from './RuleDialog';
 import ScrollTable from '../ui/ScrollTable';
@@ -107,7 +107,7 @@ export default function RulesView() {
         )}
 
         {r.rules?.length === 0 && (
-          <div className="flex flex-col items-start gap-3 rounded-card bg-bg-secondary p-4">
+          <div className={`flex flex-col items-start gap-(--space-card-line) ${CARD}`}>
             <p className="text-xs text-text-secondary">매매 규칙이 없습니다. 규칙이 없으면 자동매매가 동작하지 않습니다.</p>
             <Button icon={Plus} onClick={() => setOpen('new')}>
               새 규칙 만들기

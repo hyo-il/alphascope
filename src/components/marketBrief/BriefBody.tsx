@@ -29,7 +29,7 @@ export default function BriefBody({ brief, outlook, onOpen }: { brief: MarketBri
   const basis = brief.data.assets[basisKey]?.data_date;
   const collectedAt = Date.parse(brief.data.collectedAt ?? brief.createdAt);
   return (
-    <div className="space-y-3">
+    <div className="space-y-(--space-card-gap)">
       {/* 만든 시각 · 데이터 기준 */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-muted" data-brief-meta>
         <Badge>{EDITION_LABEL[brief.edition]}</Badge>

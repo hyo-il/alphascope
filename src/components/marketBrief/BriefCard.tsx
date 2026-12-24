@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { InfoTip, Panel, SectionTitle } from '../ui';
+import { CARD_LINES } from '../ui/tokens';
 import { clean, LABEL_W } from './briefText';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 /** 칸 하나의 껍데기 — 제목(+ 곁말 · 설명) + 내용. `data-brief-card` = 칸 이름(점검이 찾는다) */
 export function BriefCard({ title, aside, info, children, id }: { title: string; aside?: ReactNode; info?: ReactNode; children: ReactNode; id: string }) {
   return (
-    <Panel data-brief-card={id} className="space-y-2">
+    <Panel data-brief-card={id} className={CARD_LINES}>
       <SectionTitle aside={aside} info={info}>
         {title}
       </SectionTitle>

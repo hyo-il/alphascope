@@ -1,6 +1,6 @@
 import Badge from '../ui/Badge';
 import { type BadgeTone } from '../ui/Badge';
-import { CARD_GRID, LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
+import { CARD, CARD_GAP, CARD_GRID, CARD_LINES, LIST_TABLE_ROW, TABLE_NAME_COL, TABLE_NUM_COL, TABLE_NUM_GAP } from '../ui/tokens';
 import Button from '../ui/Button';
 import AutoTradeIcon from '../ui/AutoTradeIcon';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
@@ -460,7 +460,7 @@ export default function AccountsOverview({
       ) : shownView === 'list' && accounts.length > 0 ? (
         phone ? renderPhoneList(shown ?? []) : renderList(shown ?? [])
       ) : (
-      <div data-testid="accounts-grid" className={`grid gap-3 ${desk ? 'grid-cols-3' : CARD_GRID}`}>
+      <div data-testid="accounts-grid" className={`grid ${CARD_GAP} ${desk ? 'grid-cols-3' : CARD_GRID}`}>
         {(shown ?? []).map((item, _index, list) => {
           const found = strategyOf(item.account.id);
           const strategy = found?.strategy;
@@ -485,7 +485,7 @@ export default function AccountsOverview({
                 덮어쓰면 카드를 보려고 마우스를 올리는 순간 상태 표시가 사라진다.
                 hover 는 배경으로만 알린다.
               */
-              className={`relative rounded-card bg-bg-secondary p-(--space-card) text-left phone:min-w-0 transition-colors hover:bg-bg-tertiary active:bg-bg-elevated ${BORDER[view.state]} ${
+              className={`relative ${CARD} ${CARD_LINES} text-left phone:min-w-0 transition-colors hover:bg-bg-tertiary active:bg-bg-elevated ${BORDER[view.state]} ${
                 list.length > 1 ? 'cursor-grab active:cursor-grabbing' : ''
               }`}
             >
@@ -500,10 +500,10 @@ export default function AccountsOverview({
               </header>
 
               {item.error ? (
-                <LoadError className="mt-2">평가 실패: {item.error}</LoadError>
+                <LoadError>평가 실패: {item.error}</LoadError>
               ) : (
                 <>
-                  <p className="mt-2 text-sm font-semibold tabular-nums text-text-primary">
+                  <p className="text-sm font-semibold tabular-nums text-text-primary">
                     {formatPrice(item.totalValue ?? 0, currency)}
                   </p>
                   <p
@@ -513,7 +513,7 @@ export default function AccountsOverview({
                   </p>
                   {desk ? (
                     // 이름(왼쪽) · 값(오른쪽 맞춤) 두 줄 — 값은 계좌 상세의 「현금」 · 「주식 평가액」 과 같은 식(quickorderui:test)
-                    <dl className="mt-2 space-y-0.5 text-caption">
+                    <dl className={`${CARD_LINES} text-caption`}>
                       <div className="flex justify-between gap-2">
                         <dt className="text-text-secondary">현금</dt>
                         <dd data-testid="card-cash" className="tabular-nums text-text-primary">{formatPrice(item.account.currentCash, currency)}</dd>
@@ -525,7 +525,7 @@ export default function AccountsOverview({
                       {item.pendingOrders > 0 && <p className="text-right text-text-secondary">대기 주문 {item.pendingOrders}건</p>}
                     </dl>
                   ) : (
-                  <p className="mt-1 text-caption text-text-muted">
+                  <p className="text-caption text-text-muted">
                     현금 {formatPrice(item.account.currentCash, currency)} · 주식{' '}
                     {formatPrice(item.stockValue ?? 0, currency)}
                     {item.pendingOrders > 0 && ` · 대기 주문 ${item.pendingOrders}건`}
@@ -539,13 +539,13 @@ export default function AccountsOverview({
                 "켜기" 를 눌러도 돌지 않는다는 것을 모르면 고장으로 읽는다.
               */}
               {status && status.serverEnabled === false && !on && (
-                <p className="mt-2 px-2 py-1 text-caption">
+                <p className="px-2 py-1 text-caption">
                   <FeatureOff what={AUTO_TRADING_OFF_WHAT} />
                 </p>
               )}
 
               {/* 자동매매는 네 가지 상태다 — 가동 중 / 대기 / 멈춤 / 꺼짐 (utils/autoTradeStatus) */}
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-(--space-card-line) border-t border-border pt-(--space-card-line)">
                 {/* 자동매매 현황을 받기 전에는 「꺼짐」 으로 그리지 않는다 */}
                 {strategies === null ? (
                   <Skeleton className="h-5 w-24" />
@@ -592,7 +592,7 @@ export default function AccountsOverview({
 
               </div>
               {/* 손절·익절·트레일링 한 줄 — 안전장치를 모아보기에서도 한눈에. 이 계좌 규칙의 값(utils/ruleText) */}
-              <div className="mt-1.5 flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5">
                 {strategy && ruleOf(strategy.ruleId) && (
                   <p className="min-w-0 text-caption font-medium text-text-secondary">{ruleSafetyText(ruleOf(strategy.ruleId)!)}</p>
                 )}
