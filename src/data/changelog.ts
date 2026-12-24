@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.95.6',
+    date: '2026-12-24',
+    title: '보이는 변화 없음 — 문서 정리 명령(옛 파일 정리)',
+    description: '',
+    changes: [],
+  },
+  {
     version: 'v2.95.5',
     date: '2026-12-24',
     title: '카드 안 여백과 줄 사이를 고르게 맞췄어요',
