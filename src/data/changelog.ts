@@ -23,6 +23,16 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.95.5',
+    date: '2026-12-24',
+    title: '카드 안 여백과 줄 사이를 고르게 맞췄어요',
+    description: '',
+    changes: [
+      '계좌 · 종목 탐색 · 오늘 시황 카드의 위아래 여백과 줄 사이, 카드 사이를 같은 값으로 맞췄어요',
+      '종목 탐색에서 아주 긴 종목 이름이 카드 밖으로 나가지 않아요',
+    ],
+  },
+  {
     version: 'v2.95.4',
     date: '2026-12-24',
     title: '탭 · 딱지 · 표 · 검색 칸 모양과 동작을 하나로 맞췄어요',
