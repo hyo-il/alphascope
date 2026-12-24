@@ -11,7 +11,7 @@ import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import TrashIcon from '../common/TrashIcon';
 import IconButton from '../ui/IconButton';
 import { useDragReorder } from '../../hooks/useDragReorder';
-import { useLayoutMode } from '../../hooks/useLayoutMode';
+import { useLayoutMode, useTouchScreen } from '../../hooks/useLayoutMode';
 import SyncStatusLine from './SyncStatusLine';
 import type { WatchFolder } from '../../types/watchlist';
 import type { useWatchlist } from '../../hooks/useWatchlist';
@@ -61,6 +61,7 @@ export default function WatchlistManager({
 }) {
   const { folders } = watch;
   const phone = useLayoutMode() === 'phone';
+  const touchScreen = useTouchScreen();
 
   const [selectedFolderId, setSelectedFolderId] = useState<string>(LOOSE);
   const isLoose = selectedFolderId === LOOSE;
@@ -642,7 +643,7 @@ export default function WatchlistManager({
             </div>
 
             <p className="shrink-0 border-t border-border px-4 py-2 text-caption text-text-muted">
-              변경은 바로 저장됩니다 · 끌어서 순서·폴더를 바꿉니다 (Alt + ↑↓ 로도 이동) ·
+              변경은 바로 저장됩니다 · 끌어서 순서·폴더를 바꿉니다{touchScreen ? '' : ' (Alt + ↑↓ 로도 이동)'} ·
               폴더에 넣지 않은 종목은 목록 맨 위에 그대로 보입니다.
             </p>
 
