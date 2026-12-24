@@ -47,7 +47,7 @@ const orderButtonBlock = (() => {
   return start < 0 ? '' : panel.slice(start, panel.indexOf('</Button>', start));
 })();
 check('[색-1] 주문 단추 하나 — 매수 = Button buy(ORDER_BUY_COLOR) · 매도 = Button sell(ORDER_SELL_COLOR)', orderButtonBlock.includes("variant={pickSide === 'BUY' ? 'buy' : 'sell'}"), orderButtonBlock.slice(0, 200));
-check('[색-1] 빠른 주문에 직접 그린 <button> 0(꺼짐 disabled:opacity-40 · 굵기는 공용 Button 한 곳)', !panel.includes('<button'));
+check('[색-1] 빠른 주문에 직접 그린 <button> 0(꺼짐 disabled:opacity-blocked · 굵기는 공용 Button 한 곳)', !panel.includes('<button'));
 
 /** 118-1차 전(9f64c61) 네 단추의 막힘 조건 — 단추 하나의 `orderDisabled` 가 같은 식을 고른 쪽 · 종류로 쓴다 */
 const DISABLED_LINES = [
@@ -60,7 +60,7 @@ check('[색-2] 주문 단추 막힘 조건 = 9f64c61 네 단추 식(지정가: �
 const allSrc = sources('src');
 const defined = (needle: string) => allSrc.filter((s) => s.text.includes(needle)).map((s) => s.file);
 check('[색-4] 빠른 주문 매수 색 글자(bg-bullish text-bg-primary)는 tokens.ts 한 곳', defined('bg-bullish text-bg-primary').join() === 'src/components/ui/tokens.ts', defined('bg-bullish text-bg-primary').join());
-check('[색-4] 빠른 주문 매도 색 글자(bg-bearish text-bg-primary)는 tokens.ts 한 곳(확인 창 위험 단추 Button danger 는 따로)', defined('bg-bearish text-bg-primary').every((f) => f === 'src/components/ui/tokens.ts' || f === 'src/components/ui/Button.tsx') && defined('bg-bearish text-bg-primary').includes('src/components/ui/tokens.ts'), defined('bg-bearish text-bg-primary').join());
+check('[색-4] 빠른 주문 매도 색 글자(bg-bearish text-bg-primary)는 tokens.ts 한 곳', defined('bg-bearish text-bg-primary').join() === 'src/components/ui/tokens.ts', defined('bg-bearish text-bg-primary').join());
 const orderFiles = panel;
 check('[색-4] 주문 버튼에 bg-bearish/15 · bg-accent/15 글자 0곳', !orderFiles.includes('bg-bearish/15') && !orderFiles.includes('bg-accent/15'));
 const button = read('src/components/ui/Button.tsx');
@@ -157,7 +157,7 @@ try {
     await off.page.waitForTimeout(300);
     offButtons.push({ disabled: await b.isDisabled(), ...(await look(b)) });
   }
-  check('[색-1] 꺼진 단추만 옅음(opacity 0.4)', offButtons.every((s) => s.disabled && s.opacity === '0.4'), JSON.stringify(offButtons.map((s) => s.opacity)));
+  check('[색-1] 꺼진 단추만 옅음(막힘 흐림 --opacity-blocked 0.45)', offButtons.every((s) => s.disabled && s.opacity === '0.45'), JSON.stringify(offButtons.map((s) => s.opacity)));
   await off.ctx.close();
 } finally {
   await guard.step('브라우저 닫기', () => browser.close());

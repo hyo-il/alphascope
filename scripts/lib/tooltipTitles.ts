@@ -6,6 +6,7 @@
  *   우리 부품의 속성(`Dialog` · `PageHeader` 의 `title` 등)이면 툴팁이 아니다. `iframe` 의 `title` 은 화면 읽기 이름이라 툴팁이 아니다.
  * - `iconButtonSizeHits`: `<IconButton>` 에 `size` 를 주거나(크기는 하나 — v2.94.0 공통 9-1) `className` 에 높이 · 폭 덧칠.
  * - `controlHeightHits`: 화면 코드(부품 폴더 `ui/` 밖)의 단추 · 입력 칸 태그에 적은 높이 숫자(v2.94.0 공통 9-1 「화면 코드에 높이 숫자 0」).
+ * - `dangerToneHits`: 위험 동작(삭제 · 초기화 · 휴지통) 단추 · 확인 창이 위험 옵션(주황)을 쓰는지(v2.95.2 공통 12절).
  * - `iconTextButtons`: 아이콘 + 글자 버튼(`<Button icon={…}>글자</Button>` · 아이콘을 품은 맨 `<button>` + 글자 — 여러 줄로 쓴 것까지).
  */
 import fs from 'node:fs';
@@ -226,6 +227,87 @@ export function iconTextButtons(files: string[]): IconTextButton[] {
           const text = textOf(n.children);
           if (icon && text) out.push({ file: path.relative(ROOT, file), line, kind: 'button', icon, text });
         }
+      }
+      ts.forEachChild(n, visit);
+    };
+    visit(sf);
+  }
+  return out;
+}
+
+// ───────── 위험 동작 색(v2.95.2 · 공통 12절 — 주황) ─────────
+/** 되돌릴 수 없는 일의 낱말 — 이 글 · 이름이 든 단추 · 메뉴 항목 · 확인 창은 위험 옵션을 쓴다 */
+const DANGER_WORD = /삭제|초기화|지우기|비우기|연결 끊기/;
+/** 위험 동작이 아닌 낱말 — 이것만 있는 단추 · 확인 창이 위험 옵션을 쓰면 실패(「저장하지 않고 닫기」 는 바꾼 것을 버리는 일이라 뺀다) */
+const SAFE_WORD = /로그아웃|취소|(?<!저장하지 않고 )닫기|끄기|연결 해제/;
+const TRASH_ICON = /^(?:TrashIcon|Trash2?|Eraser)$/;
+/** 단추로 보는 태그 — `ListRemoveButton`(×)은 목록에서만 빼는 부품이라 회색 · `RemoveAllButton` 은 부품 안에서 주황 */
+const BUTTON_TAG = /^(?:button|Button|IconButton|LinkButton)$/;
+/** 낱말은 위험이지만 되돌릴 수 있는 곳(이름 붙은 목록 · 까닭) — `has` = 그 단추 글에 든 글 */
+export const DANGER_TONE_OK: { file: string; has: string; why: string }[] = [
+  { file: 'src/App.tsx', has: 'starIconOf(', why: '관심 별 켜고 끄기 — 다시 누르면 담긴다' },
+  { file: 'src/components/chart/ChartToolbar.tsx', has: 'onResetView', why: '차트 확대 · 위치만 처음으로 — 지우는 것 없음' },
+  { file: 'src/components/chart/PhoneChartBar.tsx', has: 'onResetView', why: '차트 확대 · 위치만 처음으로 — 지우는 것 없음' },
+  { file: 'src/components/layout/Settings.tsx', has: 'clearStorage(', why: '이 브라우저 캐시만 — 서버 목록에서 다시 받는다' },
+  { file: 'src/components/backtest/ConditionForm.tsx', has: 'removeMethod(', why: '실행 전 고르는 줄 하나 빼기 — 저장한 것이 없고 다시 더할 수 있음' },
+];
+
+/** 요소 안(속성 포함)의 글자 — 화면에 보이는 글 · 이름만(식 안의 문자열은 className 을 뺀다) */
+function wordsOf(el: ts.JsxElement | ts.JsxSelfClosingElement): string {
+  const out: string[] = [];
+  const visit = (n: ts.Node) => {
+    if (ts.isJsxAttribute(n) && !/^(?:label|aria-label|children)$/.test(n.name.getText())) return;
+    if (ts.isJsxText(n) || ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) out.push(n.text);
+    ts.forEachChild(n, visit);
+  };
+  visit(el);
+  return out.join(' ');
+}
+/** 요소에 휴지통 아이콘이 있나(`icon={Trash2}` · 안에 든 `<TrashIcon>`) */
+function hasTrash(el: ts.Node): boolean {
+  let found = false;
+  const visit = (n: ts.Node) => {
+    if (ts.isIdentifier(n) && TRASH_ICON.test(n.text)) found = true;
+    if (!found) ts.forEachChild(n, visit);
+  };
+  visit(el);
+  return found;
+}
+
+/**
+ * 위험 동작이 위험 옵션(`Button` danger · danger-text · `IconButton` danger · `tokens.DANGER_*` · 확인 창 `danger: true`)을 쓰는지 — 구문만 본다.
+ * 거꾸로 위험 아닌 낱말(로그아웃 · 취소 · 닫기 · 끄기)만 있는 곳이 위험 옵션을 쓰면 실패.
+ */
+export function dangerToneHits(files: string[], program?: ts.Program): SizeHit[] {
+  const out: SizeHit[] = [];
+  for (const file of files) {
+    const rel = path.relative(ROOT, file);
+    if (rel.startsWith('src/components/ui/')) continue;
+    const sf = program?.getSourceFile(file) ?? ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const lines = sf.text.split('\n');
+    const hit = (n: ts.Node, why: string) => {
+      const line = sf.getLineAndCharacterOfPosition(n.getStart()).line + 1;
+      out.push({ file: rel, line, text: lines[line - 1].trim().slice(0, 140), why });
+    };
+    const judge = (n: ts.Node, words: string, trash: boolean, danger: boolean, how: string) => {
+      const risky = trash || DANGER_WORD.test(words);
+      if (risky && !danger && !DANGER_TONE_OK.some((o) => o.file === rel && n.getText().includes(o.has))) hit(n, `위험 동작 「${words.trim().replace(/\s+/g, ' ').slice(0, 30)}」 — ${how}`);
+      if (!risky && danger && SAFE_WORD.test(words)) hit(n, '로그아웃 · 취소 · 닫기 · 끄기는 위험 동작이 아님 — 보통 단추');
+    };
+    const visit = (n: ts.Node) => {
+      if (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)) {
+        const open = ts.isJsxElement(n) ? n.openingElement : n;
+        if (BUTTON_TAG.test(tagName(open))) {
+          const attrs = open.attributes.properties.filter(ts.isJsxAttribute);
+          const text = (name: string) => attrs.find((a) => a.name.getText() === name)?.initializer?.getText() ?? '';
+          const flag = attrs.some((a) => a.name.getText() === 'danger' && a.initializer?.getText() !== '{false}');
+          const danger = flag || /['"]danger(?:-text)?['"]/.test(text('variant')) || /\bDANGER_\w+_COLOR\b/.test(text('className'));
+          judge(n, wordsOf(n), hasTrash(n), danger, 'Button danger(하나뿐인 바탕 단추) · danger-text(줄마다 · 여럿) · IconButton danger 를 쓴다');
+        }
+      }
+      if (ts.isCallExpression(n) && n.expression.getText() === 'modal.confirm' && n.arguments[0] && ts.isObjectLiteralExpression(n.arguments[0])) {
+        const prop = (name: string) => (n.arguments[0] as ts.ObjectLiteralExpression).properties.find((p): p is ts.PropertyAssignment => ts.isPropertyAssignment(p) && p.name.getText() === name)?.initializer.getText() ?? '';
+        judge(n, prop('confirmText'), false, prop('danger') === 'true', '확인 창에 danger: true 를 준다');
       }
       ts.forEachChild(n, visit);
     };

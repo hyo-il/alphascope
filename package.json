@@ -95,6 +95,7 @@
     "phonewidth:test": "tsx scripts/phoneWidthSelfTest.ts",
     "phoneshell:test": "tsx scripts/phoneShellSelfTest.ts",
     "watchmanager:test": "tsx scripts/watchManagerSelfTest.ts",
+    "dangertone:test": "tsx scripts/dangerToneSelfTest.ts",
     "imagesize:test": "tsx scripts/imageSizeSelfTest.ts"
   },
   "dependencies": {

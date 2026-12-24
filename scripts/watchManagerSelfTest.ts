@@ -5,6 +5,7 @@
  *
  * [모양] 폭 여섯 × 높이 둘: 차례(폴더 칩 → 고른 폴더 줄 → 도구 → 찾기 칸 → 종목 → 안내 → 동기화) · 보통 길이 폴더 이름 말줄임 없음 ·
  *        찾기 칸 폭 전체 · 누르는 칸(보이지 않는 바깥 칸까지) 44 이상 · 서로 겹치지 않음 · 종목 칸 네 줄 이상.
+ *        안내 글에 키 안내(Alt + ↑↓) 없음(v2.95.2 · 마우스 화면은 있음 — `dangertone:test` [키 안내]) ·
  *        가로 넘침 · 흔들림 · 글 겹침은 `phonewidth:test` 「관심 목록 관리 창」 두 장면이 잰다.
  * [동작] 402 × 874: 폴더 고르기 · 추가 · 이름 바꾸기 · 삭제(확인 창) · 군 이동 · 종목 추가 · 삭제 · 정렬 · 순서 바꾸기(종목 · 폴더 · 폴더 위에 놓기) · 서버와 다시 맞추기.
  *        저장은 가짜 서버(메모리)가 받은 폴더로 본다. 끌기는 크롬 = 손가락(길게 누르기 · CDP) · WebKit = 마우스(손가락 끌기를 보낼 수 없음).
@@ -129,6 +130,7 @@ const shape = (page: Page) =>
         const [ox, oy] = [Math.min(p.r, q.r) - Math.max(p.l, q.l), Math.min(p.b, q.b) - Math.max(p.t, q.t)];
         if (ox > 1 && oy > 1) bad.push(`겹침 ${p.n} ↔ ${q.n} (${Math.round(ox)}×${Math.round(oy)})`);
       }
+    if (/Alt|↑↓/.test((text('변경은 바로') as HTMLElement | undefined)?.innerText ?? '')) bad.push('안내 글에 키 안내(손가락 화면 — 테마 9-1 R9)');
     return { bad, hits: hits.length };
   });
 

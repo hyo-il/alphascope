@@ -6,8 +6,8 @@
  * - 화면(1 · 2 · 3 · 4 · 5): 사본 DB 로 시험 서버(4117 · 스위치 끔 `testServerEnv`)와 Vite(5197 · 프록시만 그 서버로)를 이 시험이 띄우고,
  *   154차 `designReviewShots` 의 **모든 장면**(메뉴 · 탭 · 창 · 판 — 같은 여는 코드 · 같은 가짜 응답)을 1440 × 900 · 402 × 874(손가락) 두 크기로
  *   **함께**(맥락 둘) 연다. 찍지 않고 장면마다 잰다:
- *   1 밝은 파랑(`--color-accent`) 바탕 단추 0 · 2 빨간(bearish · danger) 글 · 바탕 요소는 모두 뜻 표시(`data-tone` = down · sell · invalid ·
- *   danger-confirm · 오류 알림 error — 조상 포함) 또는 음수 숫자 글(− · ▼ 로 시작하거나 − 숫자) · 4 화면 글 + 툴팁 글(`data-tip` · `data-tip-clip` · `aria-label` ·
+ *   1 밝은 파랑(`--color-accent`) 바탕 단추 0 · 2 빨간(bearish · invalid) 글 · 바탕 요소는 모두 뜻 표시(`data-tone` = down · sell · invalid ·
+ *   오류 알림 error — 조상 포함) 또는 음수 숫자 글(− · ▼ 로 시작하거나 − 숫자) · 4 화면 글 + 툴팁 글(`data-tip` · `data-tip-clip` · `aria-label` ·
  *   `placeholder`)에 개발용 글 0. 클래스로 찾지 않는다(계산된 색 + `data-*` · 역할 이름).
  * - 코드(4 · 5 · 6 · 7 · 8): [ⓘ] 안 글은 DOM 에 없어서 화면 코드 글을 함께 훑는다 · 확인 창 수 · 바뀐 파일의 배치 클래스 · 매매 코드 범위 · `design:lint` 새 규칙.
  * - 외부 호출: Gemini 0(서버 스위치 끔 + 부르는 주소 가짜) · 토스 주문 0.
@@ -41,8 +41,8 @@ const SIZES = (process.env.SIZES ?? '1440x900,402x874').split(',').map((s) => {
 });
 /** 개발용 글(테마 9-1 R4) — 화면 글 · 툴팁 글 · 화면 코드 글 */
 const DEV_TEXT = /_ENABLED\b|CLIENT_ID|CLIENT_SECRET|(^|[^\w])\.env\b|npm run|(^|[^\w/])db\/|yfinance|\/candles|\/api\//i;
-/** 빨강의 뜻 — 하락 · 매도 · 틀린 칸 · 확인 창 위험 단추 + 오류 알림 글(불러오기 · 저장 실패 — 「틀림」 쪽으로 봄 · 155차 정함) */
-const TONES = ['down', 'sell', 'invalid', 'danger-confirm', 'error'];
+/** 빨강의 뜻 — 하락 · 매도 · 틀린 칸 + 오류 알림 글(불러오기 · 저장 실패 — 「틀림」 쪽으로 봄 · 155차 정함) */
+const TONES = ['down', 'sell', 'invalid', 'error'];
 
 const guard = createBrowserStepGuard();
 let pass = 0;
@@ -111,7 +111,7 @@ const git = (args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'u
   const overview = fs.readFileSync(path.join(root, 'src/components/paper-trading/AccountsOverview.tsx'), 'utf8');
   check('[155-5] 자동매매 끄기 = 보조 단추 · 누르면 바로 toggle(확인 창 없음 그대로)', /variant=\{on \? 'secondary' : 'primary'\}\s*onClick=\{\(\) => void toggle\(\)\}/.test(bar) && /variant="secondary"[\s\S]{0,200}onClick=\{\(\) => void toggle\(item, !on\)\}/.test(overview));
   const removeAll = fs.readFileSync(path.join(root, 'src/components/ui/RemoveAllButton.tsx'), 'utf8');
-  check('[155-5] 「모두 삭제」 글 단추 = 회색 글(빨강 0) · 확인 창은 쓰는 쪽이 정함(그대로)', /text-text-secondary/.test(removeAll) && !/danger/.test(removeAll.replace(/\/\*[\s\S]*?\*\//g, '')));
+  check('[155-5] 「모두 삭제」 글 단추 = 위험 동작 주황 글(v2.95.2 공통 12절 · 빨강 0) · 확인 창은 쓰는 쪽이 정함(그대로)', /\$\{DANGER_TEXT_COLOR\}/.test(removeAll) && !/bearish|invalid/.test(removeAll));
 }
 
 // [155-6] 1280 이상 배치 — 바뀐 화면 파일의 배치 클래스(여백 · 크기 · 칸 · 글자 크기)가 기준 커밋과 같다(색 · 글 · 아이콘만 바뀜)
@@ -166,12 +166,12 @@ const git = (args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'u
   console.log(`      (알림) 바뀐 서버 파일 — 안내 글만: ${serverText.join(' · ')}`);
 }
 
-// [155-8] design:lint 새 규칙 — 밝은 파랑 단추 · danger-text · 화면 글 *_ENABLED 를 잡는다
+// [155-8] design:lint 새 규칙 — 밝은 파랑 단추 · 위험 옵션을 쓴 취소 · 화면 글 *_ENABLED 를 잡는다
 {
   const tmp = path.join(os.tmpdir(), `designrules-${process.pid}.tsx`);
   fs.writeFileSync(tmp, [
     'export const A = () => <button className="rounded bg-accent px-2 text-white">x</button>;',
-    'export const B = () => <Button variant="danger-text">x</Button>;',
+    'export const B = () => <Button variant="danger-text">취소</Button>;',
     'export const C = () => <p>꺼짐(GEMINI_ENABLED=false)</p>;',
     '// 주석 안의 AUTO_TRADING_ENABLED 는 괜찮다',
     'export const D = () => <div className="h-full bg-accent" />;',
@@ -180,8 +180,8 @@ const git = (args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'u
   fs.rmSync(tmp, { force: true });
   const out = r.stdout ?? '';
   const mine = out.split('\n').filter((l) => l.includes(path.basename(tmp)));
-  check('[155-8] design:lint — 가짜 파일의 밝은 파랑 단추 · danger-text · 화면 글 *_ENABLED 를 실패로(주석 · 진행 막대는 통과)',
-    r.status === 1 && mine.length === 3 && mine.some((l) => l.includes('[밝은 파랑 단추]')) && mine.some((l) => l.includes('[danger-text]')) && mine.some((l) => l.includes('[화면 글 설정 이름]')), mine.join(' / ') || out.slice(-300));
+  check('[155-8] design:lint — 가짜 파일의 밝은 파랑 단추 · 위험 옵션을 쓴 취소 · 화면 글 *_ENABLED 를 실패로(주석 · 진행 막대는 통과)',
+    r.status === 1 && mine.length === 3 && mine.some((l) => l.includes('[밝은 파랑 단추]')) && mine.some((l) => l.includes('[위험 동작 색]')) && mine.some((l) => l.includes('[화면 글 설정 이름]')), mine.join(' / ') || out.slice(-300));
   const real = spawnSync('npx', ['tsx', 'scripts/designLint.ts'], { cwd: root, encoding: 'utf8' });
   check('[155-8] design:lint — 지금 코드는 0건', real.status === 0, (real.stdout ?? '').slice(-300));
 }
@@ -315,7 +315,7 @@ async function runSize(browser: Browser, token: string, size: { w: number; h: nu
   return res;
 }
 
-const COLOR = { bullish: 'rgb(51, 196, 99)', bearish: 'rgb(255, 91, 91)', bgPrimary: 'rgb(20, 20, 20)' };
+const COLOR = { bullish: 'rgb(51, 196, 99)', bearish: 'rgb(255, 91, 91)', bgPrimary: 'rgb(20, 20, 20)', primary: 'rgb(27, 100, 218)' };
 /** [155-3] 빠른 주문 주문 단추의 바탕 · 글 색 — 1280 이상은 [매수 | 매도] · [지정가 | 시장가] 를 골라 단추 하나(v2.90.0 · P5) · 넷을 차례로 고른 뒤 처음(매수 · 지정가)으로 */
 async function quickOrderColors(page: Page): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
@@ -338,7 +338,7 @@ async function tradeBadges(page: Page): Promise<Record<string, string>> {
     return { 거래내역: JSON.stringify(rows.slice(0, 40)) };
   });
 }
-/** [155-5] 「모든 기기에서 로그아웃」 — 바깥 단추는 빨강 아님 · 확인 창이 뜨고 마지막 단추만 빨강(누르지 않고 Esc) */
+/** [155-5] 「모든 기기에서 로그아웃」 — 바깥 단추는 빨강 아님 · 확인 창이 뜨고 마지막 단추는 파랑(누르지 않고 Esc) */
 async function confirmDialog(page: Page): Promise<Record<string, string>> {
   await page.evaluate(() => (location.hash = '#/settings-app'));
   await settle(page, 1500);
@@ -417,7 +417,7 @@ try {
       for (const x of r.reds) uniq.set(x, (uniq.get(x) ?? 0) + 1);
       console.log(`      (알림) ${w} 빨강 뜻 없음 목록:\n${[...uniq].map(([k, n]) => `        ${k}${n > 1 ? ` ×${n}` : ''}`).join('\n')}`);
     }
-    check(`[155-2] ${w} — 빨간 글 · 바탕은 하락 · 매도 · 틀린 칸(오류 알림 포함) · 확인 창 위험 단추에만(뜻 표시 data-tone 또는 음수 숫자) — 그 밖 0`, r.reds.length === 0, `${r.reds.length}개: ${r.reds.slice(0, 15).join(' · ')}`);
+    check(`[155-2] ${w} — 빨간 글 · 바탕은 하락 · 매도 · 틀린 칸(오류 알림 포함) · 에만(뜻 표시 data-tone 또는 음수 숫자) — 그 밖 0`, r.reds.length === 0, `${r.reds.length}개: ${r.reds.slice(0, 15).join(' · ')}`);
     check(`[155-4] ${w} — 모든 장면 화면 글 · 툴팁 글에 개발용 글 0`, r.dev.length === 0, r.dev.slice(0, 12).join(' · '));
     check(`[155-4] ${w} — 꺼진 기능 자리에 「${FEATURE_OFF_TEXT}」(${r.featureOff.length}장면) · [ⓘ] 를 누르면 「${FEATURE_OFF_HOW}」`, r.featureOff.length > 0 && r.featureTip.includes(FEATURE_OFF_HOW), `${r.featureOff.join(' · ')} / 툴팁 「${r.featureTip}」`);
     const badges = JSON.parse(r.r3['거래내역'] ?? '[]') as { side: string; text: string; color: string; tone: string }[];
@@ -430,8 +430,8 @@ try {
       check(`[155-3] ${w} — 빠른 주문 [매수] 바탕 초록(bullish) · [매도] 바탕 빨강(bearish) · 글 bg-primary`, buyOk && sellOk, JSON.stringify(q));
       const dlg = JSON.parse(q['로그아웃창'] ?? '[]') as string[];
       const last = dlg[dlg.length - 1] ?? '';
-      check(`[155-5] ${w} — 「모든 기기에서 로그아웃」: 바깥 단추 빨강 아님 · 확인 창이 뜨고 마지막 단추만 빨강 바탕(bearish) + 글 bg-primary · Esc 로 닫힘(로그아웃 안 함)`,
-        !q['로그아웃바깥']?.includes('255, 91, 91') && dlg.length >= 2 && last.endsWith(`|${COLOR.bearish}|${COLOR.bgPrimary}|danger-confirm`) && dlg.slice(0, -1).every((b) => !b.includes('255, 91, 91')) && q['로그아웃닫힘'] === 'true',
+      check(`[155-5] ${w} — 「모든 기기에서 로그아웃」: 바깥 단추 빨강 아님 · 확인 창이 뜨고 마지막 단추는 보통 주 단추(파랑 — 로그아웃은 위험 동작이 아님 · v2.95.2) · Esc 로 닫힘(로그아웃 안 함)`,
+        !q['로그아웃바깥']?.includes('255, 91, 91') && dlg.length >= 2 && last.startsWith(`로그아웃|${COLOR.primary}|`) && dlg.every((b) => !b.includes('255, 91, 91')) && q['로그아웃닫힘'] === 'true',
         `${q['로그아웃바깥']} / ${dlg.join(' · ')}`);
     }
   }

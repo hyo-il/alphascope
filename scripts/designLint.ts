@@ -26,7 +26,9 @@
  *      (배치용 표처럼 미는 표가 아닌 것은 그 줄 위에 `design-lint-ignore: <이유>`). 부품 파일(`ui/ScrollTable.tsx`)은 예외.
  *  14. 밝은 파랑 단추 바탕(v2.81.0 · 테마 9-1 R1) — 맨 `bg-accent` 와 `text-white` · `hover:bg-accent-hover` 가 같은 줄이면 실패. 주 단추 바탕은
  *      `tokens.PRIMARY_BUTTON_COLOR`(`bg-accent-button`) 하나 — `ui/Button` `primary` 를 쓴다(진행 막대 · 점 · 끌기 선은 대상 밖).
- *  15. `danger-text`(빨간 글 단추 — v2.81.0 에 지움) — 화면 안 삭제 · 로그아웃 · 끄기는 `ghost` · `secondary`(테마 9-1 R2).
+ *  15. 위험 동작 색(v2.95.2 · 공통 12절 — 주황) — 「삭제 · 초기화」 글 · 이름이나 휴지통 아이콘이 든 단추 · 메뉴 항목과 확인 창이 위험 옵션을 쓰는지
+ *      (`Button` danger · danger-text · `IconButton` danger · `tokens.DANGER_*` · `danger: true`). 로그아웃 · 취소 · 닫기 · 끄기가 위험 옵션을 써도 실패.
+ *      낱말만 같고 되돌릴 수 있는 곳은 `scripts/lib/tooltipTitles.ts` `DANGER_TONE_OK`(까닭과 함께). 화면 코드에 색 이름(`text-danger` · `bg-danger` …)을 직접 쓰면 실패(부품 `ui/` 안은 됨).
  *  16. 화면 글 안의 설정 이름 `*_ENABLED`(v2.81.0 · 테마 9-1 R4) — 주석 밖에 있으면 실패. 꺼진 기능 안내는 `ui/FeatureOff`.
  *  17. 간격 숫자 직접 쓰기(v2.95.0 · 공통 0절 「칸 가장자리 줄 맞춤」) — 화면 코드의 `p-[13px]` · `gap-[…]` · `mt-[…]` 등. 간격은 정한 이름(`p-3` · `gap-2` …)으로,
  *      안전 영역 · 키보드 여백은 `var(--safe-*)` · `var(--keyboard-*)` 로. 공용 부품(`ui/`)이 자기 칸을 맞추는 값은 대상 밖.
@@ -36,7 +38,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { appProgram, controlHeightHits, iconButtonSizeHits, titleAttrs } from './lib/tooltipTitles';
+import { appProgram, controlHeightHits, dangerToneHits, iconButtonSizeHits, titleAttrs } from './lib/tooltipTitles';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const FILES: string[] = [];
@@ -81,8 +83,12 @@ const RULES: { id: string; test: (line: string, file: string) => boolean; why: s
     test: (l) => (/(?<![\w:-])bg-accent(?![\w/-])/.test(l) && /\btext-white\b/.test(l)) || /\bhover:bg-accent-hover\b/.test(l),
     why: '맨 bg-accent 단추 바탕 — 주 단추는 ui/Button primary(tokens.PRIMARY_BUTTON_COLOR · bg-accent-button) 하나',
   },
-  // 15 — 빨간 글 단추(v2.81.0 에 지움 · 테마 9-1 R2)
-  { id: 'danger-text', test: (l) => /\bdanger-text\b/.test(l), why: 'danger-text — 빨강은 하락 · 매도 · 틀린 칸에만. 화면 안 삭제 · 로그아웃 · 끄기는 ghost · secondary' },
+  // 15 — 위험 색 이름 직접 쓰기(v2.95.2 · 공통 12절). 단추가 위험 옵션을 쓰는지는 아래 `dangerToneHits`
+  {
+    id: '위험 색 직접',
+    test: (l, f) => !f.includes('/ui/') && /(?<![\w-])(?:text|bg|border|ring|fill|stroke|outline|decoration)-(?:on-)?danger(?:-soft)?\b/.test(l),
+    why: '화면 코드의 text-danger · bg-danger — Button danger · danger-text · IconButton danger(또는 tokens.DANGER_*)를 쓴다. 틀린 칸 · 오류 글은 invalid',
+  },
   // 16 — 화면 글 안의 설정 이름(v2.81.0 · 테마 9-1 R4). 같은 줄 끝 주석(// · {/* */})은 뺀다
   {
     id: '화면 글 설정 이름',
@@ -245,6 +251,9 @@ for (const file of FILES) {
     hits.push({ file: a.file, line: a.line, id: '툴팁용 title', text: a.text, why: '브라우저 기본 툴팁 — data-tip(설명) · data-tip-clip(잘렸을 때만)을 쓴다' });
   }
   for (const h of iconButtonSizeHits(scan, program)) hits.push({ file: h.file, line: h.line, id: '아이콘 버튼 크기', text: h.text, why: h.why });
+  // 확인 창은 .ts(훅 · store)에서도 띄운다 — src 전체를 본다
+  const all = [...new Set([...scan, ...program.getSourceFiles().map((f) => f.fileName).filter((f) => f.startsWith(path.join(ROOT, 'src') + path.sep) && !f.endsWith('.d.ts'))])];
+  for (const h of dangerToneHits(all, program)) hits.push({ file: h.file, line: h.line, id: '위험 동작 색', text: h.text, why: h.why });
   for (const h of controlHeightHits(scan, program)) hits.push({ file: h.file, line: h.line, id: '단추 높이 숫자', text: h.text, why: h.why });
 }
 
