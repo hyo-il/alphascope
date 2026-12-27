@@ -4,7 +4,7 @@
  * - 기록 = 그때의 코드 상태(검사가 보는 파일들 — git 이 추적하는 파일 + 무시 목록 밖 새 파일 — 의 **내용 해시** · 커밋 번호는 넣지 않음)를 한 값(`key`)으로
  *   줄인 것 · 범위 · 버전 · 걸린 시간. 검사를 통과한 뒤 같은 내용을 커밋만 해도 같은 열쇠다(공통 일하는 법 7-1).
  *   Stop 훅은 지금 코드가 기록과 같으면 검사를 다시 돌리지 않는다(끝 점검의 마지막 검사와 두 번 돌지 않게 — 공통 일하는 법 7절).
- * - 자리: `<저장소>/reports/machine-check/check-passed.json` · Stop 훅 실행 기록 `hooks.log`(같은 폴더 · 최근 50줄) — `reports/` 는 `.gitignore`.
+ * - 자리: `<저장소>/reports/machine-check/check-passed.json` — `reports/` 는 `.gitignore`. Stop 훅 실행 기록은 `~/Library/Caches/Alphascope/hooks.log`(최근 50줄 — 공통 일하는 법 7-1 ③).
  *   Stop 훅이 검사를 실제로 도는 동안만 「검사 중」 표시 `~/Library/Caches/Alphascope/checking/stop-<pid>.json`(끝 · 실패 · 시간 넘음 · 꺼짐에 지움).
  *   시험 실행(`ALPHASCOPE_HOOK_TEST=1`)은 `ALPHASCOPE_CHECK_PASS_FILE`(절대 경로 · 진짜 기록과 다른 파일)만 쓴다 · 실행 기록 · 「검사 중」 은 그 옆 ·
  *   없으면 쓰지도 읽지도 않음(null).
@@ -161,8 +161,11 @@ export function fullCovered(entries: Record<string, LedgerEntry>, required: stri
 
 // ───────── Stop 훅 실행 기록 · 「검사 중」 표시 ─────────
 export const HOOK_LOG_LINES = 50;
-/** 실행 기록 자리 — 통과 기록 옆 `hooks.log`(시험 실행은 가짜 기록 옆 · 없으면 null) */
-function hookLogPath(repo: string, env: NodeJS.ProcessEnv = process.env): string | null {
+/** 저장소 밖 자리(실행 기록 · 「검사 중」) 한 곳 — `~/Library/Caches/Alphascope` */
+const cacheDir = () => path.join(os.homedir(), 'Library', 'Caches', 'Alphascope');
+/** 실행 기록 자리 — 진짜 = `~/Library/Caches/Alphascope/hooks.log`(AgentOffice 「보고 점검」 이 읽음) · 시험 실행은 가짜 기록 옆(없으면 null) */
+export function hookLogPath(repo: string, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (!testing(env)) return path.join(cacheDir(), 'hooks.log');
   const file = recordPath(repo, env);
   return file ? path.join(path.dirname(file), 'hooks.log') : null;
 }
@@ -195,7 +198,7 @@ export function hookLog(repo: string, startedMs: number, result: string, env: No
 
 /** 「검사 중」 폴더 — 진짜 = `~/Library/Caches/Alphascope/checking` · 시험 실행은 가짜 기록 옆 `checking`(없으면 null) */
 export function checkingDir(repo: string, env: NodeJS.ProcessEnv = process.env): string | null {
-  if (!testing(env)) return path.join(os.homedir(), 'Library', 'Caches', 'Alphascope', 'checking');
+  if (!testing(env)) return path.join(cacheDir(), 'checking');
   const file = recordPath(repo, env);
   return file ? path.join(path.dirname(file), 'checking') : null;
 }

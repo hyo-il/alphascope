@@ -9,7 +9,7 @@
  *   ③ stop_hook_active 참 · seen 과 같은 코드 · 그때 실패(고치지 않고 끝내려 함) → 0(같은 실패로 또 막지 않음 · 다음 차례에 다시 검사)
  *   ④ 그 밖 → check:quick(돌리는 동안만 「검사 중」 표시) · 실패면 실패 요약을 표준 오류로 + 종료 코드 2 · 통과면 0 + 통과 기록
  *      · 한도(`LIMIT_SEC` — 설정 timeout 보다 조금 짧게 · 빠른 검사 평소 약 181초의 2배 안)를 넘으면 검사 프로세스 무리를 끄고 막지 않음(0)
- * 한 번마다 실행 기록 한 줄(`hooks.log` · 최근 50줄 — `checkPass.ts` hookLog). git 을 읽지 못하는 등 판단할 수 없으면 막지 않는다(0).
+ * 한 번마다 실행 기록 한 줄(`~/Library/Caches/Alphascope/hooks.log` · 최근 50줄 — `checkPass.ts` hookLog). git 을 읽지 못하는 등 판단할 수 없으면 막지 않는다(0).
  * 시험 실행(`ALPHASCOPE_HOOK_TEST=1`)에서만 `ALPHASCOPE_STOP_REPO` · `ALPHASCOPE_STOP_CHECK_CMD`(JSON {cmd,args}) · `ALPHASCOPE_STOP_LIMIT_MS` 로
  * 가짜 저장소 · 가짜 검사 · 짧은 한도를 쓴다(캡처 찾기는 `ALPHASCOPE_CAPTURE_PROCS` — `captureProcs.ts`).
  */

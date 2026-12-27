@@ -4,7 +4,7 @@
  * - Bash 실행 전 훅 `scripts/hooks/bashGuard.sh`: Claude Code 와 같은 모양의 입력(`{"tool_input":{"command":"…"}}`)으로
  *   ① 검사 출력 자르기 ② `rm` + 글자 `*` — 막을 명령은 종료 코드 2 · 막지 않을 명령은 0.
  * - Stop 훅 `scripts/hooks/stopCheck.ts`: 가짜 저장소 · 가짜 검사(`ALPHASCOPE_HOOK_TEST=1`)로 네 차례(통과 기록 같음 · 본 코드 통과 ·
- *   다시 일하는 중 같은 실패 · 그 밖 검사) + v2.92.1 내용 해시 열쇠(커밋만 바뀌면 다시 안 돎) · 한도 넘김(막지 않음 · 검사 무리 꺼짐) · 실행 기록 50줄 ·
+ *   다시 일하는 중 같은 실패 · 그 밖 검사) + v2.92.1 내용 해시 열쇠(커밋만 바뀌면 다시 안 돎) · 한도 넘김(막지 않음 · 검사 무리 꺼짐) · 실행 기록 50줄 · 자리 ·
  *   「검사 중」 파일(도는 동안만) · 캡처 중 건너뜀(가짜 프로세스 목록 `ALPHASCOPE_CAPTURE_PROCS` — 통과 · 본 코드 기록 안 남김). 진짜 세션을 끝내는 시험은 하지 않는다.
  * - 고치기 전 훅(같은 `bashGuard.sh`): 캡처 중 Work 안 Edit · Write · MultiEdit 막힘 · 안 돌 때 통과 · Work 밖 통과(가짜 Work `ALPHASCOPE_WORK_ROOT`). 가짜 저장소는 `os.tmpdir()` 아래 `mkdtemp`(맥 `/var/folders/…/T` — `/tmp` 아님 · 다른 시험과 같은 자리 · 저장소가 iCloud 「문서」 안이라 저장소 안에 만들고 지우면 빈 폴더가 다시 생긴 적 있음) · 끝나면 지운다.
  * - 캡처 중 Bash 읽기만(같은 `bashGuard.sh` 4번 · v2.92.1): 캡처 중 쓰기 · 목록 밖 · 바꿔 넣기 · 다른 PID kill 막힘 · 읽기 · 캡처 명령 · 캡처 PID kill 통과 ·
@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-import { checkingDir, HOOK_LOG_LINES, realRecordPath, recordPath } from './lib/checkPass';
+import { checkingDir, HOOK_LOG_LINES, hookLogPath, realRecordPath, recordPath } from './lib/checkPass';
 import { captureFiles, captureScriptNames, matchCapture } from './lib/captureProcs';
 import { GIT_OPTS, GIT_READ, READ_CMDS } from './hooks/readOnlyBash.ts';
 import { LIMIT_SEC, SETTINGS_TIMEOUT_SEC } from './hooks/stopCheck';
@@ -337,6 +337,21 @@ try {
     r = stop(false);
     const lines = fs.readFileSync(logFile, 'utf8').trim().split('\n');
     check(`[훅③ 기록] 한 번마다 한 줄(시작 → 끝 · 초 · 결과) · 최근 ${HOOK_LOG_LINES}줄만`, lines.length === HOOK_LOG_LINES && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d → \d{4}-\d\d-\d\d \d\d:\d\d:\d\d · [\d.]+초 · stop · /.test(lines[lines.length - 1]) && lines[0] === '옛 줄 21', `${lines.length}줄 · 끝 ${lines[lines.length - 1]} · 첫 ${lines[0]}`);
+  }
+  // ── v2.95.8 실행 기록 자리: 시험 아닌 실행 = ~/Library/Caches/Alphascope/hooks.log(HOME 을 임시 폴더로 바꿔 경로만 봄 · 파일은 쓰지 않음)
+  {
+    const home = path.join(work, 'home');
+    const oldHome = process.env.HOME;
+    let real: string | null = null;
+    try {
+      process.env.HOME = home;
+      real = hookLogPath(root, {});
+    } finally {
+      if (oldHome === undefined) delete process.env.HOME;
+      else process.env.HOME = oldHome;
+    }
+    check('[훅③ 기록] 진짜 자리 = ~/Library/Caches/Alphascope/hooks.log(경로만 · 파일 안 만듦)', real === path.join(home, 'Library', 'Caches', 'Alphascope', 'hooks.log') && !fs.existsSync(home), String(real));
+    check('[훅③ 기록] 시험 실행은 가짜 기록 옆(가짜 자리 없으면 null) — 진짜 기록을 쓰지 않음', hookLogPath(repo, env) === path.join(work, 'hooks.log') && hookLogPath(root, { ALPHASCOPE_HOOK_TEST: '1' }) === null, String(hookLogPath(repo, env)));
   }
   const nMissing = runs();
   r = stop(false, { ...env, ALPHASCOPE_STOP_REPO: path.join(work, '없는-폴더') });
