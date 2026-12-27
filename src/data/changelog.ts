@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.95.8',
+    date: '2026-12-27',
+    title: '보이는 변화 없음 — 훅 기록 자리 옮김',
+    description: '',
+    changes: [],
+  },
+  {
     version: 'v2.95.7',
     date: '2026-12-27',
     title: '보이는 변화 없음 — 안내 문서 정리',
