@@ -155,7 +155,10 @@ try {
   const tick = await buyJudgeTick(now);
   const dates = (db.prepare(`SELECT DISTINCT market_date FROM buy_judgments WHERE symbol IN ('AAPL','NVDA','MSFT','005930')`).all() as { market_date: string }[]).map((r) => r.market_date).sort();
   const want = [latestRecordDay('US', now), latestRecordDay('KR', now)].sort();
-  check('④ 놓친 날이 많아도 시장마다 가장 최근 날짜 하나만', JSON.stringify([...new Set(dates)]) === JSON.stringify([...new Set(want)]), `기록된 날짜 ${dates.join(',')} · 기대 ${want.join(',')} · ${JSON.stringify(tick.recorded)}`);
+  // 낮에 돌리면 시험 시계가 20:15 — 국내는 오늘 봉이 이미 끝나 어제 날짜로는 0줄이다. 두 시장의 날이 다르면(한쪽만 쉰 날 뒤) 줄 날짜만으로는 못 견준다 → 고른 날은 `tick.recorded` 로, 줄은 그 밖의 날짜가 없는지로 본다(v2.95.9)
+  const recorded = tick.recorded as Partial<Record<'US' | 'KR', { day: string }>>;
+  const latest = (['US', 'KR'] as const).every((m) => recorded[m]?.day === latestRecordDay(m, now));
+  check('④ 놓친 날이 많아도 시장마다 가장 최근 날짜 하나만', latest && dates.length > 0 && dates.every((d) => want.includes(d)), `기록된 날짜 ${dates.join(',')} · 기대 ${want.join(',')} · ${JSON.stringify(tick.recorded)}`);
   const again = await buyJudgeTick(now);
   check('④ 같은 날 다시 돌면 기록하지 않음', Object.keys(again.recorded).length === 0, JSON.stringify(again.recorded));
 

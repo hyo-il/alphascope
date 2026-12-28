@@ -173,7 +173,7 @@ const split = splitTests(root, names);
   const swing = selectChanged(root, ['src/components/swing/BuyJudgeView.tsx'], bt);
   check('[154-4] 매수 판단 화면 파일 → mobilebuyjudge 고름 · 일정 전용 시험(mobilesched) 안 고름', swing.picks.some((p) => p.test === 'mobilebuyjudge:test') && !swing.picks.some((p) => p.test === 'mobilesched:test'));
   const onScreen = (f: string) => selectChanged(root, [f], bt).picks.some((p) => p.test === SCREEN_TEST);
-  check('[v2.95.9] 화면 파일을 바꾼 차수 → 1px 정렬 시험(screenalign)을 고름 · 서버 · 데이터 파일은 안 고름', ['src/components/swing/BuyJudgeView.tsx', 'src/components/ui/tokens.ts', calendarFile].every(onScreen) && !['server/db.ts', 'src/utils/fx.ts'].some(onScreen));
+  check('[v2.95.9] 화면 파일을 바꾼 차수 → 1px 정렬 시험(screenalign)을 고름 · 화면 밖 파일(환율 계산 · 지표 엔진)은 안 고름', ['src/components/swing/BuyJudgeView.tsx', 'src/components/ui/tokens.ts', calendarFile].every(onScreen) && !['src/utils/fx.ts', 'python/indicators.py'].some(onScreen));
   const pkg = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
   const obj = JSON.parse(pkg) as { scripts: Record<string, string>; dependencies: Record<string, string> };
   const onlyScripts = JSON.stringify({ ...obj, scripts: { ...obj.scripts, 'new:test': 'tsx scripts/x.ts' } });
