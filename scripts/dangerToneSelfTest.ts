@@ -8,7 +8,7 @@
  * [화면] 402 × 874(손가락) · 1440 × 900 — 화면 · 창마다 「삭제 · 초기화」 단추가 모양대로 주황(바탕 / 글 / 아이콘) · 로그아웃 · 취소 · 닫기는 주황 아님.
  * [확인 창] 삭제 = 주황 바탕 + 어두운 글 600 · 로그아웃 = 보통(파랑) · [취소] 는 색 없음. [틀린 칸] 빨간 테두리 · 글 그대로.
  *
- * `/api` 는 모두 가짜 응답(사용자 서버 · 토스 · Gemini 0). 화면은 이 시험이 띄운 Vite. `--shot <폴더>` = 확인 창 · 휴지통 · 글 단추 사진.
+ * `/api` 는 모두 가짜 응답(사용자 서버 · 토스 · Gemini 0). 화면은 이 시험이 띄운 Vite. `--shot [폴더]`(안 적으면 `docs/design-check/<지금 버전>`) = 확인 창 · 휴지통 · 글 단추 사진.
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { testPort } from './lib/testServerEnv';
@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
+import { shotDir } from './lib/sceneList';
 import { settle } from './lib/settle';
 import { PAGES, POPUPS, press, reply, seq, type Scene } from './lib/phoneScenes';
 import { DANGER_TONE_OK } from './lib/tooltipTitles';
@@ -24,7 +25,7 @@ import { DANGER_TONE_OK } from './lib/tooltipTitles';
 const root = path.resolve(import.meta.dirname, '..');
 const PORT = testPort(5190); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
-const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
+const SHOT = shotDir();
 const ORANGE = 'rgb(255, 167, 38)';
 const DARK = 'rgb(20, 20, 20)';
 const RED = 'rgb(255, 91, 91)';

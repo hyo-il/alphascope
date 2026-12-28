@@ -18,13 +18,14 @@
  * 이어서 입력 칸 글자 16 이상(손가락 · 마우스 좁은 창) · WebKit 에서 입력 칸을 눌러도 확대 1 · [손짓] 옆으로 밀려야 하는 것은 그대로 밀림(크롬 402 × 660).
  *
  * `/api` 는 모두 가짜 응답(기록한 견본 · 모르는 주소 503 · 쓰기 503 — 사용자 서버 · 토스 · Gemini 0). 화면은 이 시험이 띄운 Vite.
- * 손으로 볼 때: `--only <장면 정규식>` · `--engine chrome|webkit` · `--part 1/2`(나눠 돌리기) · `--edge`([줄] 만) · `--table`(실패를 표로) · `--shot <폴더>`(320 · 402 × 660 사진).
+ * 손으로 볼 때: `--only <장면 정규식>` · `--engine chrome|webkit` · `--part 1/2`(나눠 돌리기) · `--edge`([줄] 만) · `--table`(실패를 표로) · `--shot [폴더]`(안 적으면 `docs/design-check/<지금 버전>` · 320 · 402 × 660 사진).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { testPort } from './lib/testServerEnv';
 import path from 'node:path';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
+import { shotDir } from './lib/sceneList';
 import { settle } from './lib/settle';
 import { edgeGaps } from './lib/edgeAlignProbe';
 import { DIALOG, PAGES, POPUPS, reply, type Scene } from './lib/phoneScenes';
@@ -46,7 +47,7 @@ const ENGINE = argOf('--engine');
 const TABLE = process.argv.includes('--table');
 /** 줄 맞춤만 — 1440 의 어긋난 곳은 찍기만 */
 const EDGE_ONLY = process.argv.includes('--edge');
-const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
+const SHOT = shotDir();
 
 const guard = createBrowserStepGuard();
 /** 창 · 옆 판의 덮개가 화면 네 변까지 닿는지 — 창이 없으면 null · 다 덮으면 빈 글(v2.95.0 — 부른 화면의 쌓기 간격이 덮개에 붙어 아래 8px 이 비치던 것) */

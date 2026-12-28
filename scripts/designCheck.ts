@@ -2187,7 +2187,7 @@ async function main() {
   // 기획서 그림 — 이번에 찍은 기본 장면 + (버전 폴더면) 옛 폴더에서 새 폴더에 없는 장면 복사
   if (Object.keys(sceneShots).length || versionKey(path.basename(OUT))) {
     const list = recordScenes(OUT, sceneShots);
-    const got = versionKey(path.basename(OUT)) ? mergeOlder(path.dirname(OUT), path.basename(OUT), 'copy') : [];
+    const got = versionKey(path.basename(OUT)) ? mergeOlder(path.dirname(OUT), path.basename(OUT)) : [];
     const count = Object.keys(list).length + got.length;
     console.log(`장면목록.json — 이번에 찍은 기본 장면 ${Object.keys(sceneShots).length}개${got.length ? ` · 옛 폴더에서 합친 ${got.length}개` : ''} · 모두 ${count} / ${planNames.size}`);
   }

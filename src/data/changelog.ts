@@ -23,6 +23,13 @@ interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v2.95.10',
+    date: '2026-12-28',
+    title: '보이는 변화 없음 — 옛 화면 점검 사진 정리 도구',
+    description: '',
+    changes: [],
+  },
+  {
     version: 'v2.95.9',
     date: '2026-12-28',
     title: '화면 줄 맞춤 — 1px 까지',

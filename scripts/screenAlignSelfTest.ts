@@ -10,7 +10,7 @@
  * 고치지 못한 곳은 `EXEMPT`(자리 · 차이 · 까닭) — 더 어긋나거나 다른 자리면 실패 · 쓰이지 않는 줄이 남아도 실패(고쳤으면 지운다).
  *
  * `/api` 는 모두 가짜 응답(`lib/phoneScenes` — 사용자 서버 · 토스 · Gemini 0). 화면은 이 시험이 띄운 Vite.
- * 손으로 볼 때: `--only <장면 정규식>` · `--size pc|pad|phone` · `--shot <폴더>`(장면마다 사진).
+ * 손으로 볼 때: `--only <장면 정규식>` · `--size pc|pad|phone` · `--shot [폴더]`(안 적으면 `docs/design-check/<지금 버전>` · 장면마다 사진).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { testPort } from './lib/testServerEnv';
@@ -18,6 +18,7 @@ import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
 import './lib/chromeLaunch'; // 크롬이 멈추면 끄고 다시 띄움
 import { createBrowserStepGuard } from './lib/browserStepGuard';
+import { shotDir } from './lib/sceneList';
 import { settle } from './lib/settle';
 import { edgeGaps } from './lib/edgeAlignProbe';
 import { measure } from './designCheck';
@@ -51,7 +52,7 @@ const argOf = (name: string) => {
 };
 const ONLY = argOf('--only') ? new RegExp(argOf('--only')!) : null;
 const ONE_SIZE = argOf('--size');
-const SHOT = argOf('--shot');
+const SHOT = shotDir();
 
 const guard = createBrowserStepGuard();
 let pass = 0;

@@ -17,7 +17,7 @@ const PLACES = [
 ];
 
 /** 맥 휴지통으로(`/usr/bin/trash` — 휴지통에 같은 이름이 있어도 덮지 않음). 실패하면 던진다 */
-function macTrash(file: string) {
+export function macTrash(file: string) {
   const r = spawnSync('/usr/bin/trash', [file], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error((r.stderr || r.error?.message || `종료 코드 ${r.status}`).trim());
 }

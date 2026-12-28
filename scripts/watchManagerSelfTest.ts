@@ -10,13 +10,14 @@
  * [동작] 402 × 874: 폴더 고르기 · 추가 · 이름 바꾸기 · 삭제(확인 창) · 군 이동 · 종목 추가 · 삭제 · 정렬 · 순서 바꾸기(종목 · 폴더 · 폴더 위에 놓기) · 서버와 다시 맞추기.
  *        저장은 가짜 서버(메모리)가 받은 폴더로 본다. 끌기는 크롬 = 손가락(길게 누르기 · CDP) · WebKit = 마우스(손가락 끌기를 보낼 수 없음).
  *
- * `/api` 는 모두 가짜 응답(사용자 서버 · 토스 · Gemini 0). 화면은 이 시험이 띄운 Vite. `--engine chrome|webkit` · `--shot <폴더>`.
+ * `/api` 는 모두 가짜 응답(사용자 서버 · 토스 · Gemini 0). 화면은 이 시험이 띄운 Vite. `--engine chrome|webkit` · `--shot [폴더]`(안 적으면 `docs/design-check/<지금 버전>`).
  */
 import './lib/requireCopyDb'; // ⚠️ 맨 첫 import — 사본 DB 가 아니면 여기서 멈춘다
 import { testPort } from './lib/testServerEnv';
 import path from 'node:path';
 import { chromium, webkit, type Browser, type Locator, type Page } from 'playwright';
 import { createBrowserStepGuard } from './lib/browserStepGuard';
+import { shotDir } from './lib/sceneList';
 import { settle, until } from './lib/settle';
 import { POPUPS, press, reply, WATCH_FOLDER_SAMPLE } from './lib/phoneScenes';
 
@@ -27,7 +28,7 @@ const WIDTHS = [320, 375, 390, 402, 430, 440];
 const HEIGHTS = [874, 660];
 const argOf = (n: string) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : undefined);
 const ENGINE = argOf('--engine');
-const SHOT = argOf('--shot');
+const SHOT = shotDir();
 
 const guard = createBrowserStepGuard();
 let pass = 0;

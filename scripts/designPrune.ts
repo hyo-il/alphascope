@@ -1,41 +1,38 @@
 /**
- * `npm run design:prune` — `docs/design-check` 를 「최근 버전 폴더 하나만」 으로 정리(v2.92.1 · design.md 「디자인 점검 세 겹」).
- * 옛 버전 폴더의 기획서 그림(`scene-<화면 id>.png`)과 `장면목록.json` 줄 가운데 남길 폴더에 없는 것을 옮겨 합친 뒤 옛 버전 폴더를 지운다
- * (지우기 · 옮기기 한 곳 `scripts/lib/sceneList.ts` `pruneDesignChecks`). 남길 폴더 = `KEEP` 또는 `src/data/changelog.ts` 맨 앞 버전.
- * `--dry-run` 이면 지울 폴더 · 옮길 장면만 낸다. DB 를 쓰지 않는다.
- * 종료 코드: 할 일 없음(지금 버전 폴더 없음 · 옛 버전 폴더 없음) = 0 + 「정리할 것 없음」 한 줄(아무것도 옮기거나 지우지 않음) · 읽기 · 옮기기 · 지우기 실패 = 1.
+ * `npm run design:prune` — `docs/design-check` 를 「최근 버전 폴더 하나만」 으로 정리(design.md 「디자인 점검 세 겹」).
+ * 남길 폴더 = 지금 버전(`KEEP` 또는 `src/data/changelog.ts` 맨 앞) · 그 폴더가 없으면(캡처를 찍지 않은 차수) 가장 새 버전 폴더.
+ * 옛 버전 폴더의 기획서 그림(`scene-<화면 id>.png`)과 `장면목록.json` 줄 가운데 남길 폴더에 없는 것을 복사해 합친 뒤 옛 버전 폴더를 맥 휴지통으로 옮긴다
+ * (지우지 않음 · 한 곳 `scripts/lib/sceneList.ts` `pruneDesignChecks`). `--dry-run` 이면 옮길 폴더 · 합칠 장면만 낸다. DB 를 쓰지 않는다.
+ * `DESIGN_ROOT` · `TRASH_TO`(휴지통 대신 옮길 폴더)는 시험에서만.
+ * 종료 코드: 옛 버전 폴더 없음 = 0 + 「정리할 것 없음」 한 줄 · 읽기 · 복사 · 휴지통으로 옮기기 실패 = 1.
  */
+import fs from 'node:fs';
 import path from 'node:path';
 import { CHANGELOG } from '../src/data/changelog';
-import { pruneDesignChecks, readSceneList, versionDirs } from './lib/sceneList';
+import { keepDirOf, planScenes, pruneDesignChecks, readSceneList, versionDirs } from './lib/sceneList';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DESIGN = path.resolve(ROOT, process.env.DESIGN_ROOT ?? '../../docs/design-check');
-const keep = process.env.KEEP ?? CHANGELOG[0].version;
-const shown = path.relative(ROOT, DESIGN) || '.';
+const TRASH_TO = process.env.TRASH_TO;
+const trash = TRASH_TO ? (file: string) => fs.renameSync(file, path.join(TRASH_TO, path.basename(file))) : undefined;
+const current = process.env.KEEP ?? CHANGELOG[0].version;
 try {
-  const dirs = versionDirs(DESIGN);
-  const old = dirs.filter((d) => d !== keep);
-  // 할 일 없음은 실패가 아니다(디자인 점검을 돌리지 않은 차수) — 안내 한 줄 + 종료 0 · 아무것도 옮기거나 지우지 않는다.
-  // 지금 폴더가 없고 옛 폴더만 있으면 기획서 그림(장면목록.json)을 지키려고 옛 폴더를 그대로 둔다(다음 design:check 때 합친다).
-  if (!dirs.includes(keep)) {
-    console.log(`design:prune — 정리할 것 없음 — 지금 버전 폴더 ${keep} 가 ${shown} 에 없습니다(옛 폴더 ${old.length ? old.join(', ') : '없음'} 그대로)`);
-    process.exit(0);
-  }
-  if (!old.length) {
-    console.log(`design:prune — 정리할 것 없음 — 옛 버전 폴더가 없습니다(남길 폴더 ${keep} 그대로)`);
-    process.exit(0);
-  }
-  if (process.argv.includes('--dry-run')) {
+  const keep = keepDirOf(DESIGN, current);
+  const old = versionDirs(DESIGN).filter((d) => d !== keep);
+  const kept = keep === current ? `남길 폴더 ${keep}` : `남길 폴더 ${keep}(지금 버전 ${current} 폴더가 없어 가장 새 것)`;
+  if (!keep || !old.length) {
+    console.log(`design:prune — 정리할 것 없음 — ${keep ? `옛 버전 폴더가 없습니다(${kept} 그대로)` : '버전 폴더가 없습니다'}`);
+  } else if (process.argv.includes('--dry-run')) {
     const have = readSceneList(path.join(DESIGN, keep));
-    const move = [...new Set(old.flatMap((d) => Object.keys(readSceneList(path.join(DESIGN, d)))))].filter((s) => !have[s]).sort();
-    console.log(`남길 폴더 ${keep} · 지울 폴더 ${old.join(', ')} · 옮겨 합칠 장면 ${move.length ? move.join(', ') : '없음'}`);
-    process.exit(0);
+    const menu = new Set(planScenes());
+    const add = [...new Set(old.flatMap((d) => Object.keys(readSceneList(path.join(DESIGN, d)))))].filter((s) => menu.has(s) && !have[s]).sort();
+    console.log(`${kept} · 휴지통으로 옮길 폴더 ${old.join(', ')} · 합칠 장면 ${add.join(', ') || '없음'}`);
+  } else {
+    const r = pruneDesignChecks(DESIGN, keep, trash);
+    console.log(`${kept} · 휴지통으로 옮긴 폴더 ${r.removed.join(', ')} · 합친 장면 ${r.merged.join(', ') || '없음'} · 장면목록 ${Object.keys(readSceneList(path.join(DESIGN, keep))).length}개`);
   }
-  const r = pruneDesignChecks(DESIGN, keep);
-  console.log(`남길 폴더 ${keep} · 지운 폴더 ${r.removed.length ? r.removed.join(', ') : '없음'} · 옮겨 합친 장면 ${r.merged.length ? r.merged.join(', ') : '없음'} · 장면목록 ${Object.keys(readSceneList(path.join(DESIGN, keep))).length}개`);
 } catch (e) {
-  // 진짜 실패(폴더를 읽을 수 없음 · 옮기기 · 지우기 실패)는 0 이 아닌 종료 코드
+  // 진짜 실패(폴더를 읽을 수 없음 · 복사 · 옮기기 실패)는 0 이 아닌 종료 코드
   console.error(`design:prune — 실패: ${e instanceof Error ? e.message : String(e)}`);
-  process.exit(1);
+  process.exitCode = 1;
 }
