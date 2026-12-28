@@ -367,7 +367,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
 
-      <div className={`flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5 phone:px-4 pad:px-4 ${TOUCH_BAR_PAD}`}>
+      <div className={`flex shrink-0 items-center gap-2 border-b border-border px-4 py-1.5 ${TOUCH_BAR_PAD}`}>
         <Button variant="secondary" size="sm"
           onClick={() => setView('overview')}>
           ← 계좌 모아보기
@@ -402,7 +402,7 @@ export default function PaperTradingDashboard({ onSelectSymbol }: Props) {
         </div>
       )}
 
-      <div className="flex min-h-[320px] flex-1 flex-col gap-3 overflow-hidden p-3 phone:px-4 pad:px-4">
+      <div className="flex min-h-[320px] flex-1 flex-col gap-3 overflow-hidden px-4 py-3">
         <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-hidden">
           {!detail && <SkeletonCards count={4} className="shrink-0 grid-cols-2 md:grid-cols-4" />}
           {detail && (

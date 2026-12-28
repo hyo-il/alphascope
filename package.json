@@ -92,6 +92,7 @@
     "dragreorder:test": "tsx scripts/dragReorderSelfTest.ts",
     "zerotone:test": "tsx scripts/zeroToneSelfTest.ts",
     "popupscroll:test": "tsx scripts/popupScrollUiSelfTest.ts",
+    "screenalign:test": "tsx scripts/screenAlignSelfTest.ts",
     "phonewidth:test": "tsx scripts/phoneWidthSelfTest.ts",
     "phoneshell:test": "tsx scripts/phoneShellSelfTest.ts",
     "watchmanager:test": "tsx scripts/watchManagerSelfTest.ts",

@@ -3,6 +3,7 @@
 /**
  * 휴대폰 시험들이 함께 쓰는 장면과 가짜 응답(v2.95.0 에 `phoneWidthSelfTest` 에서 나눔 · `phonewidth:test` · `phoneshell:test`).
  * `/api` 는 모두 기록한 견본 — 모르는 주소 · 쓰기는 503(사용자 서버 · 토스 · Gemini 0). 값은 긴 견본(`fixtures/phoneWidth`).
+ * v2.95.9 — `screenalign:test` 가 같은 장면을 PC 폭(1280 이상)에서도 연다: 폰 틀에만 있는 단추(서랍 · 관심 판 · 차트 아래 탭)는 `onPc` 로 가른다(폰에서 여는 길은 그대로).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -92,18 +93,26 @@ export const press = (name: string | RegExp, role: 'button' | 'radio' | 'tab' = 
 export const seq = (...acts: Act[]): Act => async (page) => {
   for (const a of acts) await a(page);
 };
+/** PC 틀(1280 이상) — 메뉴 · 관심 패널 · 호가 · 빠른 주문이 늘 떠 있어 여는 길이 다르다 */
+const onPc = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1280;
+const phoneOnly = (act: Act): Act => async (page) => {
+  if (!onPc(page)) await act(page);
+};
 const openAccount: Act = async (page) => {
   await page.locator('article[role="button"]').first().click({ timeout: 6000 });
   await settle(page, 1800);
 };
 /** 종목 탐색 카드(긴 이름) → 차트 */
 const openChart: Act = async (page) => {
-  await page.locator('[data-layout-body]').getByRole('button', { name: /Berkshire/ }).first().click({ timeout: 8000 });
+  const from = onPc(page) ? page.getByTestId('watch-panel') : page.locator('[data-layout-body]');
+  await from.getByRole('button', { name: /Berkshire/ }).first().click({ timeout: 8000 });
   await settle(page, 3000);
 };
 const chartTab = (t: string) => seq(openChart, press(t, 'tab'));
+/** 호가 · 빠른 주문 — PC 는 차트 옆에 늘 있다 */
+const chartSide = (t: string) => seq(openChart, phoneOnly(press(t, 'tab')));
 const expandFirstJudge: Act = async (page) => {
-  await page.locator('[data-card]').first().click({ timeout: 6000 });
+  await page.locator(onPc(page) ? '[data-buy-judge-table] tbody tr' : '[data-card]').first().click({ timeout: 6000 });
   await settle(page, 900);
 };
 export const DIALOG = '[role="dialog"]';
@@ -177,8 +186,8 @@ const firstName = (symbol: string, name: string) => (u: string): Reply => {
 export const PAGES: Scene[] = [
   { name: '종목 탐색', hash: '#/home' },
   { name: '차트', hash: '#/home', act: openChart },
-  { name: '차트 · 호가', hash: '#/home', act: chartTab('호가') },
-  { name: '차트 · 빠른 주문', hash: '#/home', act: chartTab('빠른 주문') },
+  { name: '차트 · 호가', hash: '#/home', act: chartSide('호가') },
+  { name: '차트 · 빠른 주문', hash: '#/home', act: chartSide('빠른 주문') },
   { name: '차트 · 기업정보', hash: '#/home', act: chartTab('기업정보') },
   { name: '차트 · 투자자 동향', hash: '#/home', act: chartTab('투자자 동향') },
   { name: '차트 · 뉴스', hash: '#/home', act: chartTab('뉴스') },
@@ -214,7 +223,7 @@ export const PAGES: Scene[] = [
 /** 관심 목록 관리 창 — 폴더를 고르고 찾기 칸을 연다(뒤 관심 판에도 같은 이름의 폴더 · [종목 추가] 가 있어 창 안에서 찾는다) */
 const pickFolderAndAdd: Act = async (page) => {
   const dlg = page.getByRole('dialog', { name: '관심 종목 편집' });
-  await dlg.getByRole('button', { name: /^미국 반도체/ }).click({ timeout: 15_000 });
+  await dlg.getByRole('button', { name: /^미국 반도체/ }).first().click({ timeout: 15_000 });
   await dlg.getByRole('button', { name: '종목 추가', exact: true }).click({ timeout: 15_000 });
   await settle(page, 1200);
 };
@@ -235,8 +244,8 @@ export const POPUPS: Scene[] = [
   { name: '관심 목록 판', hash: '#/portfolio', act: press('관심 목록'), popup: DIALOG },
   { name: '종목 찾기 창', hash: '#/portfolio', act: press(/종목 찾기/), popup: DIALOG },
   { name: '시황 펼침', hash: '#/portfolio', act: press('시황 펼치기'), popup: DIALOG },
-  { name: '관심 목록 관리 창', hash: '#/portfolio', act: seq(press('관심 목록'), press(/관심 목록 관리/)), popup: DIALOG },
-  { name: '관심 목록 관리 창 · 종목 추가', hash: '#/portfolio', override: WATCH_FOLDERS, act: seq(press('관심 목록'), press(/관심 목록 관리/), pickFolderAndAdd), popup: DIALOG },
+  { name: '관심 목록 관리 창', hash: '#/portfolio', act: seq(phoneOnly(press('관심 목록')), press(/관심 목록 관리/)), popup: DIALOG },
+  { name: '관심 목록 관리 창 · 종목 추가', hash: '#/portfolio', override: WATCH_FOLDERS, act: seq(phoneOnly(press('관심 목록')), press(/관심 목록 관리/), pickFolderAndAdd), popup: DIALOG },
   { name: '새 규칙 창', hash: '#/rules', act: press('새 규칙 만들기'), popup: DIALOG },
   { name: '규칙 조건 보기 창', hash: '#/rules', act: press('조건 보기'), popup: DIALOG },
   { name: '자동매매 처음 켜기 창', hash: '#/portfolio/paper', fixed: ACC_CLOCK, act: seq(press(/자동매매 처음 켜기/), press(/있는 계좌 고르기/)), popup: DIALOG },
@@ -244,10 +253,10 @@ export const POPUPS: Scene[] = [
   { name: '계좌 복사 창', hash: '#/portfolio/paper', fixed: ACC_CLOCK, act: seq(openAccount, press('계좌 복사')), popup: DIALOG },
   { name: '입금 창', hash: '#/portfolio/paper', fixed: ACC_CLOCK, act: seq(openAccount, press('입금')), popup: DIALOG },
   { name: '계좌 삭제 확인 창', hash: '#/portfolio/paper', fixed: ACC_CLOCK, act: seq(openAccount, press('삭제')), popup: DIALOG },
-  { name: '매수 입력 확인 창', hash: '#/home', act: seq(chartTab('빠른 주문'), press(/^(시장가|지정가) 매수$/)), popup: DIALOG },
+  { name: '매수 입력 확인 창', hash: '#/home', act: seq(chartSide('빠른 주문'), press(/^(시장가|지정가) 매수$/)), popup: DIALOG },
   { name: '차트 캡처 창', hash: '#/home', act: seq(chartTab('AI 분석'), press('분석 방식·프롬프트 수정 보기'), press(/상세 캡처/)), popup: DIALOG },
   { name: '목표 바꾸기 창', hash: '#/swing/list', fixed: BJ_CLOCK, act: seq(expandFirstJudge, press('조건 바꾸기')), popup: DIALOG },
   { name: '종목 추가 창', hash: '#/backtest', act: press('종목 추가'), popup: DIALOG },
   { name: '지도 보기 설정 창', hash: '#/heatmap', act: press(/^보기:/), popup: DIALOG },
-  { name: '날짜 고르기', hash: '#/calendar', fixed: '2026-11-27T05:00:00.000Z', act: press(/날짜 고르기$/) },
+  { name: '날짜 고르기', hash: '#/calendar', fixed: '2026-11-27T05:00:00.000Z', act: (page) => press(onPc(page) ? '2026년 11월' : /날짜 고르기$/)(page) },
 ];

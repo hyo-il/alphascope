@@ -21,7 +21,7 @@ import { PAGES, POPUPS, reply, type Scene } from './lib/phoneScenes';
 import { PARTS13_NAMES_OK, PARTS13_OK, parts13Hits } from './lib/parts13';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = testPort(5217); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
+const PORT = testPort(5192); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const guard = createBrowserStepGuard();
 let pass = 0;

@@ -156,7 +156,7 @@ export default function HeatmapViewMenu({ mode = 'desk', top, onTopChange, secto
               {sectors.map((s) => (
                 <li key={s.name}>
                   <label className="flex min-h-11 items-center gap-2.5">
-                    <Checkbox checked={!off.has(s.name)} onChange={() => toggle(s.name)} />
+                    <Checkbox nudge={false} checked={!off.has(s.name)} onChange={() => toggle(s.name)} />
                     <span className={off.has(s.name) ? 'text-text-muted' : 'text-text-primary'}>{s.name}</span>
                     <span className="tabular-nums text-text-muted">{s.count}</span>
                   </label>

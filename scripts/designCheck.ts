@@ -1931,7 +1931,9 @@ export function measure() {
       /^(BUTTON|INPUT|SELECT|svg|IMG)$/i.test(k.tagName) || k.matches('[role=tab], [role=radio], [role=radiogroup], [role=checkbox], [data-badge]') || (paintedBox(k) && k.getBoundingClientRect().height <= 32);
     if (!kids.some(isControl)) continue; // 글만 있는 줄 — 밑선 맞춤 허용
     const centers = kids.map((k, i) => {
-      if (isControl(k) || !k.textContent?.trim()) return { el: k, y: boxes[i].top + boxes[i].height / 2 };
+      // 두 줄짜리 글 단추(바탕 · 테두리 없음 — 일정 줄의 「종목 이름 / 실적」)는 상자가 보이지 않는다 — 글처럼 아래에서 첫 줄로 잰다(v2.95.9)
+      const textButton = k.tagName === 'BUTTON' && !paintedBox(k) && !!contentBox(k) && !singleLine(k, contentBox(k)!);
+      if ((isControl(k) && !textButton) || !k.textContent?.trim()) return { el: k, y: boxes[i].top + boxes[i].height / 2 };
       // 여러 줄 글: 가운데 맞춤 줄(`items-center` — 단추 옆 줄바꿈된 안내)은 묶음 중심 · 그 밖(이름 + 설명 옆 체크 상자)은 **첫 줄** 중심
       const first = firstLine(k);
       if (!first) return { el: k, y: boxes[i].top + boxes[i].height / 2 };

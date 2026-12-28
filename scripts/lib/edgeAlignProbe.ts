@@ -109,7 +109,9 @@ export const edgeGaps = (page: Page) =>
       const b = up.getBoundingClientRect();
       const s = cs(up);
       if (!surface(el) && !(parseFloat(cs(el).borderTopWidth) > 0 || parseFloat(cs(el).borderBottomWidth) > 0) && !el.matches(PART)) return false;
-      return parseFloat(s.paddingLeft) === 0 && Math.abs(a.left - b.left) < 1 && Math.abs(a.right - b.right) < 1;
+      // 부모의 옆 테두리 안쪽 끝까지면 꽉 찬 것(오른쪽 관심 패널 — 왼쪽 선 1 · v2.95.9)
+      const [bl, br] = [b.left + (parseFloat(s.borderLeftWidth) || 0), b.right - (parseFloat(s.borderRightWidth) || 0)];
+      return parseFloat(s.paddingLeft) === 0 && Math.abs(a.left - bl) < 1 && Math.abs(a.right - br) < 1;
     };
     /** 숫자 · 단추 · 상자처럼 끝이 분명한 칸인가(여러 줄로 꺾이는 글은 오른쪽 끝이 줄마다 다르다) */
     const solid = (el: Element): boolean => {

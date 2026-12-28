@@ -21,7 +21,7 @@ import { DIALOG, PAGES, POPUPS, press, reply, type Scene } from './lib/phoneScen
 import { settle } from './lib/settle';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = testPort(5213); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
+const PORT = testPort(5187); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const LANES = 5;
 const argOf = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);

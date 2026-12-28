@@ -21,7 +21,7 @@ import { settle, until } from './lib/settle';
 import { POPUPS, press, reply, WATCH_FOLDER_SAMPLE } from './lib/phoneScenes';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = testPort(5214); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
+const PORT = testPort(5188); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const WIDTHS = [320, 375, 390, 402, 430, 440];
 const HEIGHTS = [874, 660];

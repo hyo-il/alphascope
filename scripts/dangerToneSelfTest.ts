@@ -22,7 +22,7 @@ import { PAGES, POPUPS, press, reply, seq, type Scene } from './lib/phoneScenes'
 import { DANGER_TONE_OK } from './lib/tooltipTitles';
 
 const root = path.resolve(import.meta.dirname, '..');
-const PORT = testPort(5216); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
+const PORT = testPort(5190); // 함께 돌리기 자리마다 다른 포트(lib/testServerEnv)
 const WEB = `http://127.0.0.1:${PORT}`;
 const SHOT = process.argv.includes('--shot') ? process.argv[process.argv.indexOf('--shot') + 1] : null;
 const ORANGE = 'rgb(255, 167, 38)';

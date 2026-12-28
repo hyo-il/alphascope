@@ -29,7 +29,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import { ALWAYS, DEFAULT_BROWSER_SEC, DEFAULT_JOBS, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, jobsFor, makespan, packageJsonScriptsOnly, parallelSeconds, planBatches, planParallel, selectChanged, selectQuick, depsOf, splitTests, testFiles, usesBrowser } from './lib/checkScope';
+import { ALWAYS, SCREEN_TEST, DEFAULT_BROWSER_SEC, DEFAULT_JOBS, DEFAULT_PLAIN_SEC, LONG_SEC, estimateSec, jobsFor, makespan, packageJsonScriptsOnly, parallelSeconds, planBatches, planParallel, selectChanged, selectQuick, depsOf, splitTests, testFiles, usesBrowser } from './lib/checkScope';
 import { MAX_TEST_SLOT, testPort } from './lib/testServerEnv';
 import { allScenes, DESKTOP_GROUPS, DESKTOP_SIZES, fixtureFile, sizeKey } from './lib/desktopScenes';
 import { codeState, fullCovered } from './lib/checkPass';
@@ -156,7 +156,7 @@ const split = splitTests(root, names);
   // v2.93.0 — 본보기 화면을 지운 화면에서 증시 일정으로
   const calendarFile = 'src/components/calendar/CalendarView.tsx';
   const r = selectChanged(root, [calendarFile], bt);
-  const picked = r.picks.map((p) => p.test);
+  const picked = r.picks.map((p) => p.test).filter((t) => t !== SCREEN_TEST); // 1px 정렬은 화면 파일이면 늘 — 아래 [v2.95.9]
   const hasCalendar = (n: string) => /#\/calendar(?![\w-])|CalendarView/.test(fs.readFileSync(bt[n], 'utf8'));
   check(`[154-4] 증시 일정 화면 파일 → 전부 아님 · 고른 ${picked.length}개 모두 일정 화면을 엶(#/calendar)`, r.full.length === 0 && picked.length > 0 && picked.every(hasCalendar), JSON.stringify(r));
   check('[154-4] 폰 일정 브라우저 시험(mobilesched)은 고름', picked.includes('mobilesched:test'), picked.join(', '));
@@ -172,6 +172,8 @@ const split = splitTests(root, names);
   check('[v2.93.3] 앱 틀 · 빌드 설정 · 검사 도구 파일 → 「전부」', ['src/App.tsx', 'vite.config.ts', 'scripts/lib/requireCopyDb.ts', 'scripts/machineCheck.ts'].every((f) => selectChanged(root, [f], bt).full.length === 1));
   const swing = selectChanged(root, ['src/components/swing/BuyJudgeView.tsx'], bt);
   check('[154-4] 매수 판단 화면 파일 → mobilebuyjudge 고름 · 일정 전용 시험(mobilesched) 안 고름', swing.picks.some((p) => p.test === 'mobilebuyjudge:test') && !swing.picks.some((p) => p.test === 'mobilesched:test'));
+  const onScreen = (f: string) => selectChanged(root, [f], bt).picks.some((p) => p.test === SCREEN_TEST);
+  check('[v2.95.9] 화면 파일을 바꾼 차수 → 1px 정렬 시험(screenalign)을 고름 · 서버 · 데이터 파일은 안 고름', ['src/components/swing/BuyJudgeView.tsx', 'src/components/ui/tokens.ts', calendarFile].every(onScreen) && !['server/db.ts', 'src/utils/fx.ts'].some(onScreen));
   const pkg = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
   const obj = JSON.parse(pkg) as { scripts: Record<string, string>; dependencies: Record<string, string> };
   const onlyScripts = JSON.stringify({ ...obj, scripts: { ...obj.scripts, 'new:test': 'tsx scripts/x.ts' } });

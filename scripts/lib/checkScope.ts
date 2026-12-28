@@ -12,7 +12,7 @@
  *    - 공용 부품(`ui/` 등)도 같다 — 그 부품을 쓰는 화면의 시험만 고른다. 고른 것이 브라우저 시험의 2/3 를 넘으면 「전체에 가까움」 한 줄.
  *    - **전부**(`FULL_RULES`): 앱 틀(어느 화면에도 닿지 않는 화면 파일 · `App.tsx` · 전역 CSS) · 매매 · 서버 공통 · 빌드 설정을 건드렸을 때
  *      「전부」 안내(`CLAUDE.md` 2-4 ② — 「배포 전」 은 지시서 머리가 정한다).
- *    - `ALWAYS`(`desktop:test` — 1280 그대로)는 늘 넣는다.
+ *    - `ALWAYS`(`desktop:test` — 1280 그대로)는 늘 넣는다 · 화면 파일이 하나라도 바뀌면 `SCREEN_TEST`(`screenalign:test` — 1px 정렬)도 넣는다.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -209,6 +209,9 @@ const FULL_RULES: { re: RegExp; why: string }[] = [
 ];
 /** `--changed` 가 늘 넣는 시험 — 1280 그대로(차수마다) */
 export const ALWAYS = ['desktop:test'];
+/** 화면을 바꾼 차수(화면 부품 · 스타일 파일)마다 넣는 시험 — 1px 정렬(한 줄 세로 가운데 · 단추 안 글 가운데 · 칸 가장자리 · v2.95.9 사용자 결정) */
+export const SCREEN_TEST = 'screenalign:test';
+const SCREEN_FILE = /^src\/(components\/.+\.tsx?|.+\.(tsx|css))$/;
 /** 고른 것이 브라우저 시험의 이만큼을 넘으면 「전체에 가까움」 */
 const NEAR_FULL = 2 / 3;
 
@@ -349,6 +352,7 @@ export function selectChanged(root: string, changed: string[], browserTests: Rec
       continue;
     }
     const short = (f: string) => `\`${f.replace(/^src\/components\//, '').replace(/^src\//, '')}\``;
+    if (SCREEN_FILE.test(file) && browserTests[SCREEN_TEST]) pick(SCREEN_TEST, `바뀐 ${short(file)} → 화면을 바꾼 차수(1px 정렬) → ${SCREEN_TEST}`);
     for (const [n, text] of Object.entries(texts)) {
       for (const [p, chain] of reach) {
         if (hashRe(p).test(text)) pick(n, `바뀐 ${chain.map(short).join(' → ')} → \`#/${p}\` → ${n}`);

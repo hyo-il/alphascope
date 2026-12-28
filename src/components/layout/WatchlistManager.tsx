@@ -403,7 +403,7 @@ export default function WatchlistManager({
               읽히고, 바로 아래 그룹 행들과 구분되지 않았다. 목록(`flex-1`)이 남은 높이를
               가져가므로 그룹이 적어도 이 버튼은 컬럼 바닥에 붙는다.
             */}
-            <div className="mt-auto shrink-0 border-t border-border p-3 phone:px-4 pad:px-4">
+            <div className="mt-auto shrink-0 border-t border-border px-4 py-3">
               {newFolder === null ? (
                 <Button variant="secondary" size="md"
                   onClick={() => setNewFolder('')}

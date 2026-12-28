@@ -63,7 +63,8 @@ const eventText = (e: CalendarEvent) =>
 function EventLine({ e, onSelectSymbol }: { e: CalendarEvent; onSelectSymbol: (symbol: string) => void }) {
   return (
     <>
-      <span className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${DOT[e.type]}`} aria-hidden />
+      {/* 위 6 + 점 반 3 = 글 첫 줄(18)의 가운데 9 */}
+      <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${DOT[e.type]}`} aria-hidden />
       {e.type === 'earnings' && e.symbol ? (
         <button
           type="button"
