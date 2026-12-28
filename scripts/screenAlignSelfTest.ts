@@ -108,6 +108,18 @@ async function runScene(browser: Browser, scene: Scene, size: Size) {
     const { page, ctx } = await open(browser, scene, size);
     if (scene.popup) check(`[창] ${label} — 창이 열려 있음`, (await page.locator(scene.popup).count()) > 0);
     const g = await guard.step(`재기 ${label}`, () => gaps(page));
+    if (scene.name === '증시 일정') {
+      // 그날 일정 줄 — 긴 종목 이름이 줄 칸을 넘거나 「미국 날짜」 와 겹치지 않음(v2.95.9)
+      const over = await page.evaluate(() =>
+        [...document.querySelectorAll('li')].flatMap((li) => {
+          const name = li.querySelector('button [data-tip-clip]')?.getBoundingClientRect();
+          if (!name) return [];
+          const limit = li.querySelector('[data-us-date]')?.getBoundingClientRect().left ?? li.getBoundingClientRect().right;
+          return [{ right: Math.round(name.right), limit: Math.round(limit) }];
+        }),
+      );
+      check(`[이름] ${label} — 긴 종목 이름이 칸 안 · 「미국 날짜」 와 안 겹침`, over.length > 0 && over.every((o) => o.right <= o.limit), JSON.stringify(over));
+    }
     if (SHOT) await page.screenshot({ path: path.join(SHOT, `${label.replace(/[^\w가-힣]+/g, '_')}.png`) });
     counted.scenes++;
     counted.edges += g.counted;

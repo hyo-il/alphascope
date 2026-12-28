@@ -72,7 +72,7 @@ function EventLine({ e, onSelectSymbol }: { e: CalendarEvent; onSelectSymbol: (s
           className="touch-hit min-w-0 text-left hover:underline"
           data-tip="이 종목 차트로"
         >
-          <StockName symbol={e.symbol} name={e.name ?? undefined} size="sm" className="text-text-primary" />
+          <StockName symbol={e.symbol} name={e.name ?? undefined} size="sm" className="max-w-full text-text-primary" />
           <span className="block text-text-muted">{e.label}</span>
         </button>
       ) : (

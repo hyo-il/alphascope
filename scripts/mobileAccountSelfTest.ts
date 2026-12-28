@@ -265,7 +265,8 @@ try {
       const retry = p5.getByRole('button', { name: '다시 시도' });
       const none2 = await p5.getByText('보유 중인 종목이 없습니다').count();
       mode = 'ok';
-      if (await retry.count()) await retry.first().click();
+      // 모의 계좌는 1초마다 다시 받는다 — 누르기 전에 저절로 회복돼 단추가 사라질 수 있다(그때도 아래에서 카드 3장을 본다)
+      if (await retry.count()) await retry.first().click({ timeout: 2000 }).catch(() => {});
       await settle(p5, 1500);
       const after = await p5.locator('[data-card]').count();
       check('[149-7] 모의 보유 받기 실패 — 오류 + [다시 시도](「없음」 아님) · 누르면 다시 받아 카드', err === 1 && none2 === 0 && after === 3, `오류 ${err} · 없음 ${none2} · 다시 받은 뒤 카드 ${after}`);
